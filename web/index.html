@@ -63,6 +63,11 @@
     display: flex; flex-direction: column; gap: 4px; background: var(--bg);
   }
   .rail .rail-label { font-size: .75rem; color: var(--muted); padding: 0 10px 6px; letter-spacing: .06em; }
+  .rail-link {
+    display: block; padding: 7px 10px; border-radius: 6px; font-size: .92rem;
+    color: var(--text-2); text-decoration: none;
+  }
+  .rail-link:hover { background: var(--bg-hover); color: var(--text); }
   .game-chip {
     display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
     padding: 9px 10px; border: 1px solid transparent; border-radius: 6px;
@@ -195,9 +200,38 @@
       <button type="button" class="game-chip" data-game="hk4e"><span class="dot"></span>原神</button>
       <button type="button" class="game-chip" data-game="hkrpg"><span class="dot"></span>崩壞：星穹鐵道</button>
       <button type="button" class="game-chip" data-game="nap"><span class="dot"></span>絕區零</button>
+      <div class="rail-label" style="margin-top:12px">頁面</div>
+      <a class="rail-link" href="#h-stats">統計</a>
+      <a class="rail-link" href="#h-records">已存紀錄</a>
+      <a class="rail-link" href="#h-fetch">抓取連結</a>
+      <a class="rail-link" href="#h-import">匯入舊檔</a>
       <p class="rail-note">點遊戲可快速填入該遊戲的連結提示。資料只存本機瀏覽器，authkey 不會上傳。</p>
     </nav>
     <main>
+      <section aria-labelledby="h-stats">
+        <div class="section-head">
+          <h2 id="h-stats">統計與匯出</h2>
+          <p>各池總數、S 數、平均出 S、目前墊數與保底進度。</p>
+        </div>
+        <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
+        <div class="toolbar-row" style="margin-top:12px">
+          <button id="btnExportUigf" type="button" disabled>匯出 UIGF v4（.json）</button>
+          <button id="btnExportCsv" type="button" disabled>匯出 CSV</button>
+          <button id="btnClear" type="button" disabled>清除本機紀錄</button>
+        </div>
+      </section>
+      <section aria-labelledby="h-records">
+        <div class="section-head">
+          <h2 id="h-records">已存紀錄（最新 100 筆）</h2>
+        </div>
+        <div class="card">
+          <div class="filter-row">
+            <label for="poolFilter">篩選池</label>
+            <select id="poolFilter"><option value="">全部</option></select>
+          </div>
+          <div id="records"><p class="muted">無紀錄。</p></div>
+        </div>
+      </section>
       <section aria-labelledby="h-fetch">
         <div class="section-head">
           <h2 id="h-fetch">抓取連結</h2>
@@ -229,20 +263,6 @@
           <div id="log" hidden></div>
         </div>
       </section>
-
-      <section aria-labelledby="h-stats">
-        <div class="section-head">
-          <h2 id="h-stats">統計與匯出</h2>
-          <p>各池總數、S 數、平均出 S、目前墊數與保底進度。</p>
-        </div>
-        <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
-        <div class="toolbar-row" style="margin-top:12px">
-          <button id="btnExportUigf" type="button" disabled>匯出 UIGF v4（.json）</button>
-          <button id="btnExportCsv" type="button" disabled>匯出 CSV</button>
-          <button id="btnClear" type="button" disabled>清除本機紀錄</button>
-        </div>
-      </section>
-
       <section aria-labelledby="h-import">
         <div class="section-head">
           <h2 id="h-import">匯入舊檔（合併，不會蓋掉舊紀錄）</h2>
@@ -251,19 +271,6 @@
         <div class="card">
           <input type="file" id="importFile" accept=".json,.csv">
           <p id="importReport" class="muted"></p>
-        </div>
-      </section>
-
-      <section aria-labelledby="h-records">
-        <div class="section-head">
-          <h2 id="h-records">已存紀錄（最新 100 筆）</h2>
-        </div>
-        <div class="card">
-          <div class="filter-row">
-            <label for="poolFilter">篩選池</label>
-            <select id="poolFilter"><option value="">全部</option></select>
-          </div>
-          <div id="records"><p class="muted">無紀錄。</p></div>
         </div>
       </section>
     </main>
