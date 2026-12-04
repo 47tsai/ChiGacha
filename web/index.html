@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChiGacha — 抽卡紀錄（原神 / 崩鐵 / 絕區零）</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; line-height: 1.6; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.15rem; margin-top: 28px; border-bottom: 1px solid #8884; padding-bottom: 4px; }
+  textarea, input[type=text], input[type=url] { width: 100%; box-sizing: border-box; padding: 8px; font-size: .9rem; }
+  textarea { min-height: 90px; font-family: monospace; }
+  button { padding: 8px 16px; margin: 4px 4px 4px 0; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .card { border: 1px solid #8884; border-radius: 8px; padding: 12px; margin: 10px 0; }
+  .muted { color: #888; font-size: .85rem; }
+  .ok { color: #0a7d3b; } .err { color: #c00; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border: 1px solid #8884; padding: 4px 8px; text-align: left; }
+  #log { white-space: pre-wrap; background: #8881; border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; font-size: .85rem; }
+  progress { width: 100%; }
+  ol.steps li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<h1>ChiGacha — 抽卡紀錄</h1>
+<p class="muted">原神 / 崩壞：星穹鐵道 / 絕區零。核心邏輯與 HoYo.Gacha 相同：用抽卡連結的 authkey 打官方 API，一池 20 筆、用 end_id 翻頁抓完 180 天。authkey 只留在你的瀏覽器記憶體，不會上傳到任何第三方。</p>
+
+<h2>1. 抓取連結</h2>
+<div class="card">
+  <p><b>手機（Android）：</b>用 Ascent 抓連結</p>
+  <ol class="steps">
+    <li>開 Ascent → 配對 → 輸入無線偵錯的 IP:port 與 6 位配對碼 → 連線。</li>
+    <li>開遊戲 → 進抽卡／調頻紀錄頁，Ascent 通知會跳出連結，複製。</li>
+    <li>貼到下面，連結開頭是 <code>https://gs.hoyoverse.com/…</code>（絕區零）或 webstatic 連結。</li>
+  </ol>
+  <p><b>電腦：</b>HoYo.Gacha 桌面版可直接讀 Chromium 快取抓連結；或在遊戲內開抽卡紀錄後用同樣方式貼連結。</p>
+  <label>抽卡連結<br><textarea id="gachaUrl" placeholder="貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結"></textarea></label>
+  <div>
+    <button id="btnPaste" type="button">從剪貼簿貼上（Ascent 複製的連結）</button>
+  </div>
+  <label>轉發 Proxy（選填）<br>
+    <input type="url" id="proxyUrl" placeholder="例如 https://你的-worker.你的帳號.workers.dev">
+  </label>
+  <p class="muted">瀏覽器直連官方 API 通常會被 CORS 擋下。Proxy 請用你自己部署的 Cloudflare Worker（範本見 <code>worker-proxy.js</code>），只轉發到官方 API，不存任何資料。留空會先試直連，失敗再提示。</p>
+  <div>
+    <button id="btnParse">解析連結</button>
+    <button id="btnFetch" disabled>開始抓取全部（四池）</button>
+    <button id="btnFetchNew" disabled>只抓新增（增量）</button>
+  </div>
+  <p id="parsedInfo" class="muted"></p>
+  <progress id="progress" value="0" max="100" hidden></progress>
+  <div id="log" hidden></div>
+</div>
+
+<h2>2. 統計與匯出</h2>
+<div class="card">
+  <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
+  <div>
+    <button id="btnExportUigf" disabled>匯出 UIGF v4（.json）</button>
+    <button id="btnExportCsv" disabled>匯出 CSV</button>
+    <button id="btnClear" disabled>清除本機紀錄</button>
+  </div>
+</div>
+
+<h2>3. 匯入舊檔（合併，不會蓋掉舊紀錄）</h2>
+<div class="card">
+  <p>支援 <b>UIGF v2.0–v4.2</b>、<b>SRGF v1.0</b>（崩鐵專用）、<b>CSV</b>（HoYo.Gacha 匯出欄位）。匯入前先驗 UID 一致，合併按 id 去重，舊紀錄優先保留——像 180 天外抓不到的舊抽，只能靠舊檔補回來。</p>
+  <input type="file" id="importFile" accept=".json,.csv">
+  <p id="importReport" class="muted"></p>
+</div>
+
+<h2>4. 已存紀錄（最新 100 筆）</h2>
+<div class="card">
+  <label>篩選池 <select id="poolFilter"><option value="">全部</option></select></label>
+  <div id="records"><p class="muted">無紀錄。</p></div>
+</div>
+
+<script type="module">
+import {
+  parseGachaUrl, buildApiUrl, fetchAllPools, mergeRecords, parseImportFile,
+  exportUigfV4, exportCsv, summarize, findIncomplete, GAMES,
+} from './core.mjs';
+
+// ---- IndexedDB（本機儲存；桌面版對應 SQLite，見 ARCHITECTURE.md）----
+const DB_NAME = 'chigacha';
+const STORE = 'records';
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbTx(mode, fn) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE, 'meta'], mode);
+    const done = fn(tx);
+    tx.oncomplete = () => { db.close(); resolve(done); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function loadAll() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => { db.close(); resolve(req.result || []); };
+    req.onerror = () => { db.close(); reject(req.error); };
+  });
+}
+async function saveRecords(records) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    for (const r of records) store.put(r);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function getMeta(key) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readonly');
+    const req = tx.objectStore('meta').get(key);
+    req.onsuccess = () => { db.close(); resolve(req.result?.value ?? null); };
+    req.onerror = () => { db.close(); reject(req.error); };
+  });
+}
+async function setMeta(key, value) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({ key, value });
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function clearAll() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE, 'meta'], 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.objectStore('meta').clear();
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+
+// ---- UI ----
+const $ = (id) => document.getElementById(id);
+const logEl = $('log');
+let parsed = null;
+let currentUid = null;
+let currentGame = 'nap';
+
+function log(msg, cls = '') {
+  logEl.hidden = false;
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function download(filename, text, mime = 'application/json') {
+  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function refreshView() {
+  const records = await loadAll();
+  currentUid = await getMeta('uid');
+  currentGame = (await getMeta('game')) || 'nap';
+  const sum = summarize(records);
+  const game = GAMES[currentGame];
+  const poolName = (uigf) => game.pools.find((p) => String(p.uigf) === String(uigf))?.name || uigf;
+  if (records.length === 0) {
+    $('summary').innerHTML = '<p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p>';
+    $('records').innerHTML = '<p class="muted">無紀錄。</p>';
+  } else {
+    const rows = Object.entries(sum.byPool).map(([gt, p]) =>
+      `<tr><td>${poolName(gt)}</td><td>${p.count}</td><td>${p.s}</td><td>${p.pity}</td></tr>`).join('');
+    $('summary').innerHTML = `<p>總數 <b>${sum.total}</b> 抽 ｜ 最早 ${sum.earliest} ｜ 最晚 ${sum.latest}</p>
+      <table><tr><th>池</th><th>抽數</th><th>S 數</th><th>墊（距上次 S）</th></tr>${rows}</table>`;
+    const filter = $('poolFilter').value;
+    const shown = records
+      .filter((r) => !filter || r.gacha_type === filter)
+      .sort((a, b) => a.time < b.time ? 1 : -1)
+      .slice(0, 100);
+    $('records').innerHTML = `<table><tr><th>時間</th><th>池</th><th>名稱</th><th>星級</th></tr>${
+      shown.map((r) => `<tr><td>${r.time}</td><td>${poolName(r.gacha_type)}</td><td>${r.name}</td><td>${r.rank_type === '5' ? 'S' : r.rank_type === '4' ? 'A' : 'B'}</td></tr>`).join('')
+    }</table>`;
+    const sel = $('poolFilter');
+    sel.innerHTML = '<option value="">全部</option>' +
+      Object.keys(sum.byPool).map((gt) => `<option value="${gt}" ${gt === filter ? 'selected' : ''}>${poolName(gt)}</option>`).join('');
+  }
+  const has = records.length > 0;
+  $('btnExportUigf').disabled = !has;
+  $('btnExportCsv').disabled = !has;
+  $('btnClear').disabled = !has;
+}
+
+$('btnPaste').onclick = async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) { log('剪貼簿是空的：請先在 Ascent 點複製連結', 'err'); return; }
+    $('gachaUrl').value = text.trim();
+    log('已從剪貼簿貼上連結，按「解析連結」檢查');
+    $('btnParse').click();
+  } catch (e) {
+    log('讀不到剪貼簿（瀏覽器權限）：請手動長按貼上', 'err');
+  }
+};
+
+// metadata 種子表（絕區零 zh-tw，64 個物品，由使用者自己的 675 抽檔產生；
+// API 回空欄位時用 item_id 查表補回。其他遊戲／新物品待上游 metadata 表補齊。）
+let metadataCache = null;
+async function loadMetadata(gameId) {
+  if (gameId !== 'nap') return null;
+  if (metadataCache) return metadataCache;
+  try {
+    const res = await fetch('./metadata-nap-zh-tw.json');
+    if (!res.ok) return null;
+    const data = await res.json();
+    metadataCache = data.items || null;
+    if (metadataCache) log(`metadata 種子表已載入：${data.count} 個物品（絕區零）`);
+    return metadataCache;
+  } catch {
+    return null; // 沒有種子表也能抓，只是空欄位補不到
+  }
+}
+
+$('btnParse').onclick = () => {
+  try {
+    parsed = parseGachaUrl($('gachaUrl').value);
+    $('parsedInfo').innerHTML = `遊戲：<b>${parsed.gameName}</b> ｜ 伺服器：${parsed.server === 'oversea' ? '國際服' : '國服'}（${parsed.region}） ｜ 語言：${parsed.lang} ｜ 初始池：${parsed.initLogGachaType || parsed.initGachaType || '—'}`;
+    $('parsedInfo').className = 'ok';
+    $('btnFetch').disabled = false;
+    $('btnFetchNew').disabled = false;
+    log(`連結解析成功：${parsed.gameName} / ${parsed.region}`);
+  } catch (e) {
+    parsed = null;
+    $('parsedInfo').textContent = `解析失敗：${e.message}`;
+    $('parsedInfo').className = 'err';
+    $('btnFetch').disabled = true;
+    $('btnFetchNew').disabled = true;
+  }
+};
+
+// 直連失敗時提示用自己的 Worker；proxy 格式：https://xxx.workers.dev?url=<encoded target>
+function makeFetchFn() {
+  const proxy = $('proxyUrl').value.trim().replace(/\/$/, '');
+  return async (url) => {
+    const target = proxy ? `${proxy}?url=${encodeURIComponent(url)}` : url;
+    let res;
+    try {
+      res = await fetch(target);
+    } catch (e) {
+      throw new Error(proxy
+        ? `Proxy 連線失敗：${e.message}`
+        : `直連失敗（可能是 CORS）：${e.message}。請填入自己部署的 Worker Proxy 再試。`);
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}（${proxy ? 'Proxy' : '直連'}）`);
+    return res.json();
+  };
+}
+
+async function doFetch(incremental) {
+  if (!parsed) return;
+  const btn = incremental ? $('btnFetchNew') : $('btnFetch');
+  btn.disabled = true; $('btnFetch').disabled = true; $('btnFetchNew').disabled = true;
+  $('progress').hidden = false;
+  try {
+    const existing = await loadAll();
+    const game = GAMES[parsed.game];
+    let stopAtEndIds = null;
+    if (incremental && existing.length > 0) {
+      // 各池最新一筆 id，當作 last_end_id，只收更新的
+      stopAtEndIds = {};
+      for (const pool of game.pools) {
+        const rows = existing.filter((r) => r.gacha_type === String(pool.uigf));
+        if (rows.length > 0) {
+          rows.sort((a, b) => (a.time < b.time ? 1 : -1));
+          stopAtEndIds[pool.api] = rows[0].id;
+        }
+      }
+      log('增量模式：只抓比已存最新一筆還新的紀錄');
+    }
+    const totalPools = game.pools.length;
+    let donePools = 0;
+    const metadata = await loadMetadata(parsed.game);
+    const incomplete = [];
+    const fetched = await fetchAllPools(makeFetchFn(), parsed, {
+      stopAtEndIds,
+      metadata,
+      onIncomplete: (row) => incomplete.push(row),
+      onProgress: ({ pool, phase, fetched: n }) => {
+        if (phase === 'done') {
+          donePools += 1;
+          $('progress').value = Math.round((donePools / totalPools) * 100);
+          log(`[${pool.name}] 抓完，共 ${n} 抽`);
+        }
+      },
+    });
+    const { merged, added, skipped, uid } = mergeRecords(existing, fetched, currentUid);
+    await saveRecords(merged);
+    await setMeta('uid', uid);
+    await setMeta('game', parsed.game);
+    log(`抓取完成：本輪 ${fetched.length} 抽，新增 ${added}、重複跳過 ${skipped}，庫內共 ${merged.length} 抽`, 'ok');
+    const stillIncomplete = findIncomplete(merged.filter((r) => fetched.some((f) => f.id === r.id)));
+    if (stillIncomplete.length > 0) {
+      log(`提醒：${stillIncomplete.length} 筆缺名稱／星級（API 回空且 metadata 種子表補不到），請匯入完整舊檔補齊`, 'err');
+    } else if (incomplete.length > 0) {
+      log(`metadata 補值：${incomplete.length} 筆空欄位已用種子表補回`, 'ok');
+    }
+    await refreshView();
+  } catch (e) {
+    log(`抓取失敗：${e.message}`, 'err');
+  } finally {
+    $('progress').hidden = true;
+    $('btnFetch').disabled = false;
+    $('btnFetchNew').disabled = false;
+  }
+}
+$('btnFetch').onclick = () => doFetch(false);
+$('btnFetchNew').onclick = () => doFetch(true);
+
+$('btnExportUigf').onclick = async () => {
+  const records = await loadAll();
+  const uid = await getMeta('uid');
+  const lang = (await getMeta('lang')) || 'zh-tw';
+  download(`gacha-${uid}-uigf-v4.json`, JSON.stringify(exportUigfV4(records, uid, lang), null, 2));
+};
+$('btnExportCsv').onclick = async () => {
+  const records = await loadAll();
+  download('gacha.csv', exportCsv(records), 'text/csv');
+};
+$('btnClear').onclick = async () => {
+  if (!confirm('確定清除本機全部紀錄？（不會影響已匯出的檔案）')) return;
+  await clearAll();
+  currentUid = null;
+  await refreshView();
+  log('已清除本機紀錄');
+};
+
+$('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const game = currentGame || 'nap';
+    const { uid, records, format } = parseImportFile(text, file.name, game);
+    const existing = await loadAll();
+    const { merged, added, skipped, uid: finalUid } = mergeRecords(existing, records, currentUid);
+    await saveRecords(merged);
+    await setMeta('uid', finalUid);
+    await setMeta('game', game);
+    $('importReport').innerHTML = `匯入成功（${format}）：檔案 ${records.length} 筆，新增 <b>${added}</b>、重複跳過 ${skipped}，庫內共 <b>${merged.length}</b> 抽。舊紀錄已保留。`;
+    $('importReport').className = 'ok';
+    log(`匯入 ${file.name}：新增 ${added}、跳過 ${skipped}，共 ${merged.length} 抽`, 'ok');
+    await refreshView();
+  } catch (err) {
+    $('importReport').textContent = `匯入失敗：${err.message}`;
+    $('importReport').className = 'err';
+    log(`匯入失敗：${err.message}`, 'err');
+  } finally {
+    e.target.value = '';
+  }
+});
+
+$('poolFilter').addEventListener('change', refreshView);
+refreshView();
+</script>
+</body>
+</html>
