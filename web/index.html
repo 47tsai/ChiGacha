@@ -1,79 +1,274 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChiGacha — 抽卡紀錄（原神 / 崩鐵 / 絕區零）</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; line-height: 1.6; }
-  h1 { font-size: 1.4rem; } h2 { font-size: 1.15rem; margin-top: 28px; border-bottom: 1px solid #8884; padding-bottom: 4px; }
-  textarea, input[type=text], input[type=url] { width: 100%; box-sizing: border-box; padding: 8px; font-size: .9rem; }
-  textarea { min-height: 90px; font-family: monospace; }
-  button { padding: 8px 16px; margin: 4px 4px 4px 0; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: wait; }
-  .card { border: 1px solid #8884; border-radius: 8px; padding: 12px; margin: 10px 0; }
-  .muted { color: #888; font-size: .85rem; }
-  .ok { color: #0a7d3b; } .err { color: #c00; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { border: 1px solid #8884; padding: 4px 8px; text-align: left; }
-  #log { white-space: pre-wrap; background: #8881; border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; font-size: .85rem; }
-  progress { width: 100%; }
+  /* ChiGacha 網頁版樣式：參考 HoYo.Gacha 的 Fluent UI 風格（深色為主、卡片＋徽章＋進度條），
+     CSS 為原創重寫，未複製上游 CSS 檔，也未使用任何遊戲圖片、立繪或 logo。 */
+  * { box-sizing: border-box; }
+  :root { color-scheme: dark; }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f1f1f; --bg-card: #2b2b2b; --bg-subtle: #262626; --bg-hover: #333333;
+    --stroke: #3d3d3d; --stroke-strong: #555555;
+    --text: #ffffff; --text-2: #d6d6d6; --muted: #a3a3a3;
+    --brand: #4cc2ff; --brand-bg: #0f6cbd; --brand-bg-hover: #115ea3; --brand-text: #ffffff;
+    --tint-brand: rgba(76, 194, 255, .14); --tint-success: rgba(108, 203, 95, .14);
+    --tint-severe: rgba(255, 146, 130, .14); --tint-gold: rgba(245, 197, 66, .14);
+    --tint-purple: rgba(196, 143, 246, .14); --tint-marigold: rgba(250, 193, 91, .14);
+    --success: #6ccb5f; --severe: #ff9780; --gold: #ffd84d; --purple: #c99aff;
+    --shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f5f5f5; --bg-card: #ffffff; --bg-subtle: #f0f0f0; --bg-hover: #ececec;
+    --stroke: #d1d1d1; --stroke-strong: #b0b0b0;
+    --text: #242424; --text-2: #424242; --muted: #616161;
+    --brand: #0f6cbd; --brand-bg: #0f6cbd; --brand-bg-hover: #115ea3; --brand-text: #ffffff;
+    --tint-brand: rgba(15, 108, 189, .10); --tint-success: rgba(14, 112, 62, .10);
+    --tint-severe: rgba(196, 49, 23, .10); --tint-gold: rgba(146, 104, 0, .12);
+    --tint-purple: rgba(103, 51, 161, .10); --tint-marigold: rgba(146, 104, 0, .10);
+    --success: #0e703e; --severe: #c43117; --gold: #926800; --purple: #6733a1;
+    --shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85em; background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; }
+
+  /* ---- App shell：頂列＋左側遊戲導覽（HoYo.Gacha AppLayout 的排版） ---- */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid var(--stroke);
+    background: var(--bg-card); position: sticky; top: 0; z-index: 10;
+  }
+  .topbar h1 { font-size: 1.25rem; margin: 0; letter-spacing: .02em; }
+  .topbar h1 .mark {
+    display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
+    margin-right: 8px; border-radius: 6px; background: var(--brand-bg); color: var(--brand-text);
+    font-size: .95rem; font-weight: 700; vertical-align: 2px;
+  }
+  .topbar .sub { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .spacer { flex: 1; }
+  .shell { display: flex; flex: 1; min-width: 0; }
+  .rail {
+    flex: 0 0 188px; padding: 16px 12px; border-right: 1px solid var(--stroke);
+    display: flex; flex-direction: column; gap: 4px; background: var(--bg);
+  }
+  .rail .rail-label { font-size: .75rem; color: var(--muted); padding: 0 10px 6px; letter-spacing: .06em; }
+  .game-chip {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 9px 10px; border: 1px solid transparent; border-radius: 6px;
+    background: transparent; color: var(--text-2); font-size: .95rem; cursor: pointer;
+  }
+  .game-chip:hover { background: var(--bg-hover); }
+  .game-chip.active { background: var(--tint-brand); color: var(--text); border-color: var(--stroke); }
+  .game-chip .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+  .game-chip[data-game="hk4e"] .dot { background: #7ec8e3; }
+  .game-chip[data-game="hkrpg"] .dot { background: #c99aff; }
+  .game-chip[data-game="nap"] .dot { background: #ffd84d; }
+  .rail .rail-note { margin-top: auto; font-size: .78rem; color: var(--muted); padding: 0 10px; line-height: 1.5; }
+  main { flex: 1; min-width: 0; padding: 20px 20px 40px; max-width: 1020px; width: 100%; margin: 0 auto; }
+  section { margin-bottom: 28px; }
+  .section-head { margin-bottom: 10px; }
+  .section-head h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .section-head p { margin: 0; color: var(--muted); font-size: .88rem; }
+
+  /* ---- 卡片（Fluent 卡片：細邊框、圓角、淺陰影） ---- */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--stroke);
+    border-radius: 8px; box-shadow: var(--shadow); padding: 16px;
+  }
+  .card + .card { margin-top: 12px; }
+
+  /* ---- Fluent 風格控制項 ---- */
+  textarea, input[type=text], input[type=url], select {
+    width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: .92rem;
+    color: var(--text); background: var(--bg); border: 1px solid var(--stroke);
+    border-radius: 4px; font-family: inherit;
+  }
+  textarea { min-height: 84px; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
+  label { display: block; font-size: .9rem; margin: 10px 0 4px; color: var(--text-2); }
+  button {
+    padding: 8px 16px; margin: 4px 4px 4px 0; font-size: .92rem; font-family: inherit;
+    border-radius: 4px; cursor: pointer; border: 1px solid var(--stroke-strong);
+    background: var(--bg-card); color: var(--text);
+  }
+  button:hover:not(:disabled) { background: var(--bg-hover); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .btn-primary { background: var(--brand-bg); border-color: var(--brand-bg); color: var(--brand-text); font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-bg-hover); }
+  .btn-icon { padding: 6px 10px; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .ok { color: var(--success); } .err { color: var(--severe); }
+  ol.steps { margin: 8px 0; padding-left: 20px; font-size: .92rem; }
   ol.steps li { margin-bottom: 4px; }
+
+  /* ---- 統計卡片網格（HoYo.Gacha Overview Grid：兩欄、徽章在右上角） ---- */
+  .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .stat-card {
+    position: relative; display: flex; flex-direction: column; gap: 8px;
+    background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px;
+    box-shadow: var(--shadow); padding: 16px; overflow: hidden;
+  }
+  .stat-card.total { grid-column: 1 / -1; }
+  .stat-badge {
+    position: absolute; top: 0; right: 0; padding: 3px 10px;
+    border-bottom-left-radius: 8px; font-size: .78rem; font-weight: 600;
+    background: var(--tint-success); color: var(--success); border-left: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke);
+  }
+  .stat-card.total .stat-badge { background: var(--tint-marigold); color: var(--gold); }
+  .stat-card h3 { margin: 0; font-size: 1.05rem; }
+  .stat-range { margin: 0; color: var(--muted); font-size: .85rem; }
+  .stat-big { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+  .stat-big small { font-size: .9rem; font-weight: 400; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+    border-radius: 999px; font-size: .85rem; font-weight: 600;
+    background: var(--tint-brand); color: var(--brand);
+    box-shadow: var(--shadow); white-space: nowrap;
+  }
+  .chip-s { background: var(--tint-success); color: var(--success); }
+  .chip-pity { background: var(--tint-severe); color: var(--severe); }
+  .chip-gold { background: var(--tint-gold); color: var(--gold); }
+  .pity { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--text-2); }
+  .pity-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--stroke); overflow: hidden; min-width: 60px; }
+  .pity-bar i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+  .pity-bar i.hot { background: var(--severe); }
+  .pity span { white-space: nowrap; }
+
+  /* ---- 紀錄列表（Fluent 表格風格） ---- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--stroke); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--bg-card); }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--stroke); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: .82rem; background: var(--bg-subtle); position: sticky; top: 0; }
+  tr:last-child td { border-bottom: none; }
+  td.name { white-space: normal; min-width: 110px; }
+  .rank { display: inline-block; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: .82rem; }
+  .rank-s { background: var(--tint-gold); color: var(--gold); }
+  .rank-a { background: var(--tint-purple); color: var(--purple); }
+  .rank-b { background: var(--bg-subtle); color: var(--muted); }
+  .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter-row label { margin: 0; }
+  .filter-row select { width: auto; min-width: 150px; }
+
+  #log {
+    white-space: pre-wrap; background: var(--bg-subtle); border: 1px solid var(--stroke);
+    border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; font-size: .85rem; margin-top: 12px;
+  }
+  progress { width: 100%; height: 6px; accent-color: var(--brand); margin-top: 10px; }
+  .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-top: 10px; }
+  footer { padding: 16px 20px 28px; color: var(--muted); font-size: .82rem; text-align: center; }
+
+  @media (max-width: 860px) {
+    .shell { flex-direction: column; }
+    .rail { flex: none; flex-direction: row; align-items: center; overflow-x: auto; padding: 8px 10px; border-right: none; border-bottom: 1px solid var(--stroke); gap: 6px; }
+    .rail .rail-label, .rail .rail-note { display: none; }
+    .game-chip { width: auto; white-space: nowrap; }
+    main { padding: 16px 12px 32px; }
+    .stat-grid { grid-template-columns: 1fr; }
+    .topbar .sub { display: none; }
+  }
 </style>
 </head>
 <body>
-<h1>ChiGacha — 抽卡紀錄</h1>
-<p class="muted">原神 / 崩壞：星穹鐵道 / 絕區零。核心邏輯與 HoYo.Gacha 相同：用抽卡連結的 authkey 打官方 API，一池 20 筆、用 end_id 翻頁抓完 180 天。authkey 只留在你的瀏覽器記憶體，不會上傳到任何第三方。</p>
+<div class="app">
+  <header class="topbar">
+    <h1><span class="mark">C</span>ChiGacha</h1>
+    <span class="sub">抽卡紀錄 · 原神 / 崩壞：星穹鐵道 / 絕區零</span>
+    <span class="spacer"></span>
+    <button id="btnTheme" type="button" class="btn-icon" title="切換深色／淺色">☀ 淺色</button>
+  </header>
+  <div class="shell">
+    <nav class="rail" aria-label="遊戲">
+      <div class="rail-label">遊戲</div>
+      <button type="button" class="game-chip" data-game="hk4e"><span class="dot"></span>原神</button>
+      <button type="button" class="game-chip" data-game="hkrpg"><span class="dot"></span>崩壞：星穹鐵道</button>
+      <button type="button" class="game-chip" data-game="nap"><span class="dot"></span>絕區零</button>
+      <p class="rail-note">點遊戲可快速填入該遊戲的連結提示。資料只存本機瀏覽器，authkey 不會上傳。</p>
+    </nav>
+    <main>
+      <section aria-labelledby="h-fetch">
+        <div class="section-head">
+          <h2 id="h-fetch">抓取連結</h2>
+          <p>用抽卡連結的 authkey 打官方 API，一池 20 筆、用 end_id 翻頁抓完 180 天。</p>
+        </div>
+        <div class="card">
+          <p><b>手機（Android）：</b>用 Ascent 抓連結</p>
+          <ol class="steps">
+            <li>開 Ascent → 配對 → 輸入無線偵錯的 IP:port 與 6 位配對碼 → 連線。</li>
+            <li>開遊戲 → 進抽卡／調頻紀錄頁，Ascent 通知會跳出連結，複製。</li>
+            <li>貼到下面，連結開頭是 <code>https://gs.hoyoverse.com/…</code>（絕區零）或 webstatic 連結。</li>
+          </ol>
+          <p><b>電腦：</b>HoYo.Gacha 桌面版可直接讀 Chromium 快取抓連結；或在遊戲內開抽卡紀錄後用同樣方式貼連結。</p>
+          <label for="gachaUrl">抽卡連結</label>
+          <textarea id="gachaUrl" placeholder="貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結"></textarea>
+          <div class="toolbar-row">
+            <button id="btnPaste" type="button">從剪貼簿貼上（Ascent 複製的連結）</button>
+          </div>
+          <label for="proxyUrl">轉發 Proxy（選填）</label>
+          <input type="url" id="proxyUrl" placeholder="例如 https://你的-worker.你的帳號.workers.dev">
+          <p class="muted">瀏覽器直連官方 API 通常會被 CORS 擋下。Proxy 請用你自己部署的 Cloudflare Worker（範本見 <code>worker-proxy.js</code>），只轉發到官方 API，不存任何資料。留空會先試直連，失敗再提示。</p>
+          <div class="toolbar-row">
+            <button id="btnParse" type="button" class="btn-primary">解析連結</button>
+            <button id="btnFetch" type="button" class="btn-primary" disabled>開始抓取全部（四池）</button>
+            <button id="btnFetchNew" type="button" disabled>只抓新增（增量）</button>
+          </div>
+          <p id="parsedInfo" class="muted"></p>
+          <progress id="progress" value="0" max="100" hidden></progress>
+          <div id="log" hidden></div>
+        </div>
+      </section>
 
-<h2>1. 抓取連結</h2>
-<div class="card">
-  <p><b>手機（Android）：</b>用 Ascent 抓連結</p>
-  <ol class="steps">
-    <li>開 Ascent → 配對 → 輸入無線偵錯的 IP:port 與 6 位配對碼 → 連線。</li>
-    <li>開遊戲 → 進抽卡／調頻紀錄頁，Ascent 通知會跳出連結，複製。</li>
-    <li>貼到下面，連結開頭是 <code>https://gs.hoyoverse.com/…</code>（絕區零）或 webstatic 連結。</li>
-  </ol>
-  <p><b>電腦：</b>HoYo.Gacha 桌面版可直接讀 Chromium 快取抓連結；或在遊戲內開抽卡紀錄後用同樣方式貼連結。</p>
-  <label>抽卡連結<br><textarea id="gachaUrl" placeholder="貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結"></textarea></label>
-  <div>
-    <button id="btnPaste" type="button">從剪貼簿貼上（Ascent 複製的連結）</button>
+      <section aria-labelledby="h-stats">
+        <div class="section-head">
+          <h2 id="h-stats">統計與匯出</h2>
+          <p>各池總數、S 數、平均出 S、目前墊數與保底進度。</p>
+        </div>
+        <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
+        <div class="toolbar-row" style="margin-top:12px">
+          <button id="btnExportUigf" type="button" disabled>匯出 UIGF v4（.json）</button>
+          <button id="btnExportCsv" type="button" disabled>匯出 CSV</button>
+          <button id="btnClear" type="button" disabled>清除本機紀錄</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-import">
+        <div class="section-head">
+          <h2 id="h-import">匯入舊檔（合併，不會蓋掉舊紀錄）</h2>
+          <p>支援 <b>UIGF v2.0–v4.2</b>、<b>SRGF v1.0</b>（崩鐵專用）、<b>CSV</b>（HoYo.Gacha 匯出欄位）。匯入前先驗 UID 一致，合併按 id 去重，舊紀錄優先保留——像 180 天外抓不到的舊抽，只能靠舊檔補回來。</p>
+        </div>
+        <div class="card">
+          <input type="file" id="importFile" accept=".json,.csv">
+          <p id="importReport" class="muted"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-records">
+        <div class="section-head">
+          <h2 id="h-records">已存紀錄（最新 100 筆）</h2>
+        </div>
+        <div class="card">
+          <div class="filter-row">
+            <label for="poolFilter">篩選池</label>
+            <select id="poolFilter"><option value="">全部</option></select>
+          </div>
+          <div id="records"><p class="muted">無紀錄。</p></div>
+        </div>
+      </section>
+    </main>
   </div>
-  <label>轉發 Proxy（選填）<br>
-    <input type="url" id="proxyUrl" placeholder="例如 https://你的-worker.你的帳號.workers.dev">
-  </label>
-  <p class="muted">瀏覽器直連官方 API 通常會被 CORS 擋下。Proxy 請用你自己部署的 Cloudflare Worker（範本見 <code>worker-proxy.js</code>），只轉發到官方 API，不存任何資料。留空會先試直連，失敗再提示。</p>
-  <div>
-    <button id="btnParse">解析連結</button>
-    <button id="btnFetch" disabled>開始抓取全部（四池）</button>
-    <button id="btnFetchNew" disabled>只抓新增（增量）</button>
-  </div>
-  <p id="parsedInfo" class="muted"></p>
-  <progress id="progress" value="0" max="100" hidden></progress>
-  <div id="log" hidden></div>
-</div>
-
-<h2>2. 統計與匯出</h2>
-<div class="card">
-  <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
-  <div>
-    <button id="btnExportUigf" disabled>匯出 UIGF v4（.json）</button>
-    <button id="btnExportCsv" disabled>匯出 CSV</button>
-    <button id="btnClear" disabled>清除本機紀錄</button>
-  </div>
-</div>
-
-<h2>3. 匯入舊檔（合併，不會蓋掉舊紀錄）</h2>
-<div class="card">
-  <p>支援 <b>UIGF v2.0–v4.2</b>、<b>SRGF v1.0</b>（崩鐵專用）、<b>CSV</b>（HoYo.Gacha 匯出欄位）。匯入前先驗 UID 一致，合併按 id 去重，舊紀錄優先保留——像 180 天外抓不到的舊抽，只能靠舊檔補回來。</p>
-  <input type="file" id="importFile" accept=".json,.csv">
-  <p id="importReport" class="muted"></p>
-</div>
-
-<h2>4. 已存紀錄（最新 100 筆）</h2>
-<div class="card">
-  <label>篩選池 <select id="poolFilter"><option value="">全部</option></select></label>
-  <div id="records"><p class="muted">無紀錄。</p></div>
+  <footer>ChiGacha · 以 HoYo.Gacha 為底改作 · 資料只存本機瀏覽器，不收集帳密</footer>
 </div>
 
 <script type="module">
@@ -161,6 +356,18 @@ let parsed = null;
 let currentUid = null;
 let currentGame = 'nap';
 
+// 保底上限（僅供進度條顯示用，各池官方硬保底；原神新手池 20 抽封頂）
+const HARD_PITY = {
+  hk4e: { '100': 20, '200': 90, '301': 90, '302': 80, '500': 90 },
+  hkrpg: { '1': 90, '2': 50, '11': 90, '12': 80 },
+  nap: { '2003': 90, '2001': 90, '2002': 80, '3001': 80 },
+};
+const GAME_PLACEHOLDER = {
+  hk4e: '貼上原神的抽卡連結（webstatic / public-operation-hk4e…）',
+  hkrpg: '貼上崩鐵的抽卡連結（webstatic / public-operation-hkrpg…）',
+  nap: '貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結',
+};
+
 function log(msg, cls = '') {
   logEl.hidden = false;
   const line = document.createElement('div');
@@ -182,25 +389,49 @@ async function refreshView() {
   const records = await loadAll();
   currentUid = await getMeta('uid');
   currentGame = (await getMeta('game')) || 'nap';
+  document.querySelectorAll('.game-chip').forEach((b) => b.classList.toggle('active', b.dataset.game === currentGame));
   const sum = summarize(records);
   const game = GAMES[currentGame];
   const poolName = (uigf) => game.pools.find((p) => String(p.uigf) === String(uigf))?.name || uigf;
+  const poolCap = (uigf) => (HARD_PITY[currentGame] || {})[String(uigf)] || 90;
   if (records.length === 0) {
     $('summary').innerHTML = '<p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p>';
     $('records').innerHTML = '<p class="muted">無紀錄。</p>';
   } else {
-    const rows = Object.entries(sum.byPool).map(([gt, p]) =>
-      `<tr><td>${poolName(gt)}</td><td>${p.count}</td><td>${p.s}</td><td>${p.pity}</td></tr>`).join('');
-    $('summary').innerHTML = `<p>總數 <b>${sum.total}</b> 抽 ｜ 最早 ${sum.earliest} ｜ 最晚 ${sum.latest}</p>
-      <table><tr><th>池</th><th>抽數</th><th>S 數</th><th>墊（距上次 S）</th></tr>${rows}</table>`;
+    const totalS = Object.values(sum.byPool).reduce((a, p) => a + p.s, 0);
+    const cards = Object.entries(sum.byPool).map(([gt, p]) => {
+      const cap = poolCap(gt);
+      const pct = Math.min(100, Math.round((p.pity / cap) * 100));
+      const avg = p.s > 0 ? (p.count / p.s).toFixed(1) : '—';
+      return `<div class="stat-card">
+        <span class="stat-badge">${poolName(gt)}</span>
+        <h3>${poolName(gt)}</h3>
+        <div class="stat-big">${p.count} <small>抽</small></div>
+        <div class="chips">
+          <span class="chip chip-s">S × ${p.s}</span>
+          <span class="chip chip-pity">墊 ${p.pity}</span>
+          <span class="chip">平均 ${avg} 抽 / S</span>
+        </div>
+        <div class="pity"><div class="pity-bar"><i class="${pct >= 80 ? 'hot' : ''}" style="width:${pct}%"></i></div><span>墊 ${p.pity} / 保底 ${cap}</span></div>
+      </div>`;
+    }).join('');
+    $('summary').innerHTML = `<div class="stat-grid">
+      <div class="stat-card total">
+        <span class="stat-badge">總計</span>
+        <h3>${game.name}</h3>
+        <p class="stat-range">${sum.earliest || ''} – ${sum.latest || ''}</p>
+        <div class="stat-big">${sum.total} <small>抽</small></div>
+        <div class="chips"><span class="chip chip-gold">S × ${totalS}</span><span class="chip">${Object.keys(sum.byPool).length} 個池</span></div>
+      </div>${cards}</div>`;
     const filter = $('poolFilter').value;
     const shown = records
       .filter((r) => !filter || r.gacha_type === filter)
       .sort((a, b) => a.time < b.time ? 1 : -1)
       .slice(0, 100);
-    $('records').innerHTML = `<table><tr><th>時間</th><th>池</th><th>名稱</th><th>星級</th></tr>${
-      shown.map((r) => `<tr><td>${r.time}</td><td>${poolName(r.gacha_type)}</td><td>${r.name}</td><td>${r.rank_type === '5' ? 'S' : r.rank_type === '4' ? 'A' : 'B'}</td></tr>`).join('')
-    }</table>`;
+    const rankBadge = (r) => r.rank_type === '5' ? '<span class="rank rank-s">S</span>' : r.rank_type === '4' ? '<span class="rank rank-a">A</span>' : '<span class="rank rank-b">B</span>';
+    $('records').innerHTML = `<div class="table-wrap"><table><tr><th>時間</th><th>池</th><th>名稱</th><th>星級</th></tr>${
+      shown.map((r) => `<tr><td>${r.time}</td><td>${poolName(r.gacha_type)}</td><td class="name">${r.name || '—'}</td><td>${rankBadge(r)}</td></tr>`).join('')
+    }</table></div>`;
     const sel = $('poolFilter');
     sel.innerHTML = '<option value="">全部</option>' +
       Object.keys(sum.byPool).map((gt) => `<option value="${gt}" ${gt === filter ? 'selected' : ''}>${poolName(gt)}</option>`).join('');
@@ -380,6 +611,29 @@ $('importFile').addEventListener('change', async (e) => {
 });
 
 $('poolFilter').addEventListener('change', refreshView);
+
+// ---- 樣式相關：深淺色切換、左側遊戲導覽（只改呈現，不動抓取／合併邏輯）----
+(function initTheme() {
+  const root = document.documentElement;
+  const btn = $('btnTheme');
+  const saved = localStorage.getItem('chigacha-theme');
+  root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  const syncLabel = () => { btn.textContent = root.dataset.theme === 'dark' ? '☀ 淺色' : '☾ 深色'; };
+  syncLabel();
+  btn.onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('chigacha-theme', root.dataset.theme);
+    syncLabel();
+  };
+})();
+document.querySelectorAll('.game-chip').forEach((b) => {
+  b.addEventListener('click', () => {
+    $('gachaUrl').placeholder = GAME_PLACEHOLDER[b.dataset.game] || '';
+    $('gachaUrl').focus();
+    document.getElementById('h-fetch').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
 refreshView();
 </script>
 </body>
