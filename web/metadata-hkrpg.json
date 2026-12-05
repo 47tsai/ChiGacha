@@ -469,6 +469,12 @@
    "type": "character",
    "icon": "https://static.nanoka.cc/assets/hsr/avatariconteam/1502.webp"
   },
+  "1503": {
+   "name": "真珠",
+   "rank": 5,
+   "type": "character",
+   "icon": "https://static.nanoka.cc/assets/hsr/avatariconteam/1503.webp"
+  },
   "1504": {
    "name": "不死途",
    "rank": 5,
@@ -510,6 +516,18 @@
    "rank": 5,
    "type": "character",
    "icon": "https://static.nanoka.cc/assets/hsr/avatariconteam/1510.webp"
+  },
+  "1511": {
+   "name": "星神★阿哈",
+   "rank": 5,
+   "type": "character",
+   "icon": "https://static.nanoka.cc/assets/hsr/avatariconteam/1511.webp"
+  },
+  "1512": {
+   "name": "知更鳥•晴歌",
+   "rank": 5,
+   "type": "character",
+   "icon": "https://static.nanoka.cc/assets/hsr/avatariconteam/1512.webp"
   },
   "8001": {
    "name": "{NICKNAME}",

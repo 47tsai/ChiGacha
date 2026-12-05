@@ -8,7 +8,7 @@ import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   isSRecord, sPulls, poolLabel, pityInfo, toTaipeiTime, buildBannerIndex,
-  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats,
+  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
 } from './core.mjs';
 
 const readWeb = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
@@ -451,12 +451,14 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
   const hsrSum = summarize(hsr.records, 'hkrpg');
-  assert.equal(hsrSum.total, 2685);
-  assert.equal(hsrSum.s, 42);
-  assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [1705, 27, 6]);
-  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [640, 10, 12]);
+  assert.equal(hsrSum.total, 3347);
+  assert.equal(hsrSum.s, 53);
+  assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2038, 33, 0]);
+  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [742, 11, 35]);
   assert.deepEqual([hsrSum.byPool['12'].count, hsrSum.byPool['12'].s, hsrSum.byPool['12'].pity], [290, 4, 60]);
   assert.deepEqual([hsrSum.byPool['2'].count, hsrSum.byPool['2'].s, hsrSum.byPool['2'].pity], [50, 1, 0]);
+  assert.deepEqual([hsrSum.byPool['21'].count, hsrSum.byPool['21'].s, hsrSum.byPool['21'].pity], [159, 3, 9]);
+  assert.deepEqual([hsrSum.byPool['22'].count, hsrSum.byPool['22'].s, hsrSum.byPool['22'].pity], [68, 1, 0]);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.equal(zzz.uid, '1302202179');
@@ -489,7 +491,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 42); // 橘福福
 });
 
-test('真實檔案：限定池不歪率（89 抽限定 S 全部可判定，零未判定）', () => {
+test('真實檔案：限定池不歪率（99 抽限定 S 全部可判定，零未判定）', () => {
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
@@ -498,8 +500,8 @@ test('真實檔案：限定池不歪率（89 抽限定 S 全部可判定，零�
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
-  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [17, 10, 0]);
-  assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
+  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [23, 13, 0]);
+  assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [3, 2, 0]);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
@@ -565,7 +567,7 @@ test('orderedPools：真實檔案——三款的池子全列出，且每池都�
       assert.ok(pityInfo(game, p), `${game} 池 ${p} 必須有保底數`);
     }
   }
-  // 目前已知的 0 抽池：原神新手／武器／集錄、崩鐵聯動角色／光錐
+  // 目前已知的 0 抽池：原神新手／武器／集錄（崩鐵聯動 21／22 自 2026-12-05 起有紀錄）
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giPools = orderedPools('hk4e', gi.records, orderOf('hk4e'));
   for (const p of ['100', '302', '500']) assert.ok(giPools.includes(p));
@@ -579,4 +581,18 @@ test('poolStats：0 抽的池回 0 值，不回 undefined', () => {
   assert.deepEqual(poolStats(byPool, '302'), { count: 0, s: 0, pity: 0 });
   assert.deepEqual(poolStats(byPool, '301'), { count: 10, s: 1, pity: 3 });
   assert.deepEqual(poolStats({}, '200'), { count: 0, s: 0, pity: 0 });
+});
+
+test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', () => {
+  const fake = JSON.stringify({
+    info: { uid: '123', export_app: 'x', version: 'v4.0' },
+    hk4e: [{ uid: '123', gacha_type: '301', item_id: '1001', id: '1', time: '2024-01-01 00:00:00', rank_type: '5', count: '1', name: 'A', item_type: '角色', lang: 'zh-tw' },
+      { uid: '123', gacha_type: '301', item_id: '2001', id: '2', time: '2024-01-02 00:00:00', rank_type: '3', count: '1', name: 'B', item_type: '角色', lang: 'zh-tw' }],
+  });
+  assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
+  // 真實檔案：原神 1788／28、絕區 3482／59（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
+  assert.deepEqual([gi.total, gi.s], [1788, 28]);
+  const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
+  assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
 });
