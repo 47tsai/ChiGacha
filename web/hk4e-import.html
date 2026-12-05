@@ -33,7 +33,6 @@
         <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">原神</span></div>
       </header>
-      <p class="sub">原神 —— 只看紀錄，不存帳密</p>
       <div id="app">
         <div class="card" id="dataCard"><div class="loading">載入中…</div></div>
 
@@ -48,7 +47,7 @@
             <button class="primary" id="fetchBtn">用連結讀取</button>
           </div>
           <div class="msg" id="ioMsg"></div>
-          <p class="note">連結讀取：瀏覽器直連官方 API 會被 CORS 擋下，需先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./hk4e-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。authkey 只留記憶體，絕不寫入檔案或 localStorage；匯入的紀錄只存你的瀏覽器本地。</p>
+          <p class="note">直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./hk4e-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。authkey 只留記憶體。</p>
         </div>
 
         <div class="card io">

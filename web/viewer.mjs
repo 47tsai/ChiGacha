@@ -176,10 +176,10 @@ function renderAll() {
 }
 
 const FOOT_NOTES = {
-  hk4e: '時間皆為台北時間（檔案原始時間為 UTC-8，已換算）。原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。頭像取自 HoYoLAB 官方圖源（simulator／rpgcalc／ZZZGachaInfo）與 nanoka 規律網址；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。',
+  hk4e: '時間皆為台北時間。原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。',
 };
 $('#footNote').textContent = FOOT_NOTES[GAME] ||
-  '時間皆為台北時間（檔案原始時間為 UTC-8，已換算）。頭像取自 HoYoLAB 官方圖源（simulator／rpgcalc／ZZZGachaInfo）與 nanoka 規律網址；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。';
+  '時間皆為台北時間。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。';
 
 Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'records')])
   .then(([bundle]) => {

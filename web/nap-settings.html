@@ -33,7 +33,6 @@
         <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">絕區零</span></div>
       </header>
-      <p class="sub">絕區零 —— 只看紀錄，不存帳密</p>
       <div id="app">
         <div class="card io">
           <h3 style="margin:0;font-size:14px;">外觀</h3>
@@ -51,7 +50,7 @@
           <input type="url" id="proxyInput" placeholder="https://你的worker.你的子網域.workers.dev">
           <div class="btn-row"><button class="primary" id="proxySaveBtn">儲存</button></div>
           <div class="msg" id="proxyMsg"></div>
-          <p class="note">瀏覽器直連官方 API 會被 CORS 擋下，需先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址。authkey 只留記憶體，絕不寫入檔案或 localStorage。</p>
+          <p class="note">直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址。authkey 只留記憶體。</p>
         </div>
 
         <div class="card io">
@@ -62,7 +61,7 @@
             <button id="clearBtn">清除本地紀錄</button>
           </div>
           <div class="msg" id="dataMsg"></div>
-          <p class="note">匯入的紀錄只存在你的瀏覽器本地（localStorage），不會上傳。清除後會回到內建的預設資料。</p>
+          <p class="note">紀錄只存在瀏覽器本地。清除後回到預設資料。</p>
         </div>
       </div>
     </div>
