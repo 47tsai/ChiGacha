@@ -8,7 +8,7 @@ import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   isSRecord, sPulls, poolLabel, pityInfo, toTaipeiTime, buildBannerIndex,
-  classifyLimitedPull, limitedStats, luckTitle,
+  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats,
 } from './core.mjs';
 
 const readWeb = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
@@ -504,7 +504,7 @@ test('真實檔案：限定池不歪率（89 抽限定 S 全部可判定，零�
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
   assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]);
-  assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [7, 1, 0]);
+  assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
@@ -519,4 +519,64 @@ test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metada
   assert.equal(yih.name, '儀玄'); // metadata 補名
   assert.equal(yih.rank_type, '4'); // rank 不動（絕區零匯入檔本來就是 API rank）
   assert.equal(withMeta.records.find((r) => r.item_id === '14160').name, '蜃炎夢火');
+});
+
+// ---- 全部池子都要顯示（0 抽的池不能省略）----
+test('orderedPools：只含部分池的紀錄也要列出全部池（含 0 抽的）', () => {
+  const recs = [
+    { gacha_type: '301', time: '2024-01-01 00:00:00', rank_type: '5', id: '1' },
+    { gacha_type: '200', time: '2024-01-02 00:00:00', rank_type: '3', id: '2' },
+  ];
+  // 原神：紀錄只有 301／200，也要列出 302／500／100／1000
+  assert.deepEqual(
+    orderedPools('hk4e', recs, ['301', '302', '200', '500', '100', '1000']),
+    ['301', '302', '200', '500', '100', '1000'],
+  );
+  // 崩鐵：沒有任何紀錄也要列出全部 6 池（含聯動 21／22）
+  assert.deepEqual(
+    orderedPools('hkrpg', [], ['11', '12', '1', '2', '21', '22']),
+    ['11', '12', '1', '2', '21', '22'],
+  );
+  // 絕區：沒有任何紀錄也要列出全部 6 池（含重映 102／103）
+  assert.deepEqual(
+    orderedPools('nap', [], ['2001', '2002', '2003', '3001', '102', '103']),
+    ['2001', '2002', '2003', '3001', '102', '103'],
+  );
+});
+
+test('orderedPools：紀錄裡的新池（設定還沒補）不會消失，排在最後', () => {
+  const recs = [{ gacha_type: '999', time: '2024-01-01 00:00:00', rank_type: '3', id: '1' }];
+  const pools = orderedPools('hk4e', recs, ['301', '302', '200', '500', '100', '1000']);
+  assert.equal(pools[pools.length - 1], '999');
+  assert.equal(pools.length, 7);
+});
+
+test('orderedPools：真實檔案——三款的池子全列出，且每池都有名稱與保底數', () => {
+  const manifest = JSON.parse(readWeb('games.json'));
+  const orderOf = (id) => manifest.games.find((g) => g.id === id).pools;
+  for (const [game, file] of [['hk4e', 'data-genshin.json'], ['hkrpg', 'data-hsr.json'], ['nap', 'data-zzz.json']]) {
+    const parsed = parseImportFile(readWeb(file), file, game);
+    const pools = orderedPools(game, parsed.records, orderOf(game));
+    const inRecords = [...new Set(parsed.records.map((r) => String(r.gacha_type)))];
+    for (const p of inRecords) assert.ok(pools.includes(p), `${game} 紀錄裡的池 ${p} 必須列出`);
+    for (const p of GAMES[game].pools.map((x) => String(x.uigf))) assert.ok(pools.includes(p), `${game} 標準池 ${p} 必須列出`);
+    for (const p of pools) {
+      assert.notEqual(poolLabel(game, p), `池 ${p}`, `${game} 池 ${p} 必須有名稱`);
+      assert.ok(pityInfo(game, p), `${game} 池 ${p} 必須有保底數`);
+    }
+  }
+  // 目前已知的 0 抽池：原神新手／武器／集錄、崩鐵聯動角色／光錐
+  const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
+  const giPools = orderedPools('hk4e', gi.records, orderOf('hk4e'));
+  for (const p of ['100', '302', '500']) assert.ok(giPools.includes(p));
+  const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
+  const hsrPools = orderedPools('hkrpg', hsr.records, orderOf('hkrpg'));
+  for (const p of ['21', '22']) assert.ok(hsrPools.includes(p));
+});
+
+test('poolStats：0 抽的池回 0 值，不回 undefined', () => {
+  const byPool = { 301: { count: 10, s: 1, pity: 3 } };
+  assert.deepEqual(poolStats(byPool, '302'), { count: 0, s: 0, pity: 0 });
+  assert.deepEqual(poolStats(byPool, '301'), { count: 10, s: 1, pity: 3 });
+  assert.deepEqual(poolStats({}, '200'), { count: 0, s: 0, pity: 0 });
 });
