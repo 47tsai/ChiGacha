@@ -649,6 +649,16 @@ export function summarize(records, gameId = null) {
   return { total, s: sTotal, avgPity: sTotal > 0 ? total / sTotal : null, byPool, earliest, latest };
 }
 
+/**
+ * 解析一包遊戲紀錄 JSON 並算出摘要（首頁卡片／設定頁的資料概況用）：
+ * { uid, total, s, avgPity }。只回摘要，不回全部紀錄。
+ */
+export function summarizeGame(jsonText, filename, gameId) {
+  const parsed = parseImportFile(jsonText, filename, gameId);
+  const sum = summarize(parsed.records, gameId);
+  return { uid: parsed.uid, total: sum.total, s: sum.s, avgPity: sum.avgPity };
+}
+
 // ---- 顯示用：S 判定、墊數、池名、保底、UP/歪 ----
 
 /**
@@ -705,6 +715,31 @@ export function pityInfo(gameId, gachaType) {
   const hard = HARD_PITY[gameId]?.[String(gachaType)];
   if (!hard) return null;
   return { hard, soft: hard - 16 };
+}
+
+/**
+ * 某遊戲「全部」池子：有紀錄的＋0 抽的都要列出，不能省略。
+ * 來源：GAMES 的標準池 ＋ POOL_LABELS 的額外池（原神 1000、崩鐵 21／22、
+ * 絕區 102／103）＋紀錄裡實際出現的池（未來新池先有紀錄、設定還沒補也不會消失）。
+ * 順序：preferredOrder（games.json 裡各遊戲設定的顯示順序）優先，未列出的按池號排最後。
+ * 新增遊戲：只要在 GAMES／POOL_LABELS／HARD_PITY 補設定、games.json 加一筆，就會顯示。
+ */
+export function orderedPools(gameId, records, preferredOrder = []) {
+  const known = new Set([
+    ...(GAMES[gameId]?.pools || []).map((p) => String(p.uigf)),
+    ...Object.keys(POOL_LABELS[gameId] || {}),
+  ]);
+  for (const r of records || []) known.add(String(r.gacha_type));
+  const rank = (p) => {
+    const i = preferredOrder.indexOf(p);
+    return i >= 0 ? i : 1000 + Number(p);
+  };
+  return [...known].sort((a, b) => rank(a) - rank(b));
+}
+
+/** 某池統計；0 抽的池回 0 值，不回 undefined（空池也要顯示 0 抽／0 S／已墊 0 抽）。 */
+export function poolStats(byPool, pool) {
+  return byPool?.[String(pool)] || { count: 0, s: 0, pity: 0 };
 }
 
 /**

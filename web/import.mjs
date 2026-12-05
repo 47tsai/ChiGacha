@@ -1,0 +1,152 @@
+// ChiGacha 匯入分析頁（各遊戲獨立頁共用）：匯入檔案、貼連結讀取、匯出、恢復預設。
+// 展示只在紀錄頁，設定在設定頁，分工見 README。
+import {
+  GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
+  exportUigfV4, exportCsv, summarize, poolLabel,
+  orderedPools, poolStats,
+} from './core.mjs';
+import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid } from './common.mjs';
+import { renderSidebar } from './sidebar.mjs';
+
+const GAME = window.CHIGACHA_GAME;
+if (!GAME || !GAMES[GAME]) {
+  document.querySelector('#app').innerHTML =
+    `<div class="card"><div class="empty">這個頁面沒有指定遊戲（請從首頁選遊戲進入）。</div></div>`;
+  throw new Error(`未知的遊戲：${GAME}`);
+}
+
+const state = { bundle: null };
+const $ = (s) => document.querySelector(s);
+const ioMsg = $('#ioMsg');
+function say(msg, ok = true) { ioMsg.textContent = msg; ioMsg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+function renderSummary() {
+  const d = state.bundle;
+  const sum = summarize(d.records, GAME);
+  const pools = orderedPools(GAME, d.records, d.entry?.pools || []);
+  $('#dataCard').innerHTML = `
+    <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${d.imported ? '已匯入（本地保存）' : '預設資料'}</span></div>
+    <div class="big3">
+      <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+      <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
+      <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+    </div>
+    <div class="pool-counts">${pools.map((p) => {
+      const ps = poolStats(sum.byPool, p);
+      return `<div><span>${esc(poolLabel(GAME, p))}</span><b>${ps.count} 抽 · S ${ps.s}</b></div>`;
+    }).join('')}</div>`;
+}
+
+async function importText(text, filename) {
+  try {
+    const parsed = parseImportFile(text, filename, GAME, { metadata: state.bundle.meta });
+    const cur = state.bundle;
+    const { merged, added, skipped, uid } = mergeRecords(cur.records, parsed.records, cur.uid);
+    state.bundle = { ...cur, uid, records: merged, imported: true };
+    saveLocal(GAME, state.bundle);
+    const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
+    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}`);
+    renderSummary();
+  } catch (e) {
+    say(`匯入失敗：${e.message}`, false);
+  }
+}
+
+function proxyUrl() {
+  try { return localStorage.getItem('chigacha-proxy') || ''; } catch { return ''; }
+}
+
+function renderProxyState() {
+  const proxy = proxyUrl();
+  const pages = state.bundle.entry?.pages || {};
+  $('#proxyState').innerHTML = proxy
+    ? `已設定轉發 Proxy：${esc(proxy)}（<a href="${esc(pages.settings || './settings.html')}">去設定改</a>）`
+    : `還沒設定轉發 Proxy：瀏覽器直連官方 API 會被 CORS 擋下，請先到<a href="${esc(pages.settings || './settings.html')}">設定</a>填 Worker 網址，或改用 JSON 檔案匯入。`;
+}
+
+$('#fileInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  importText(await f.text(), f.name);
+  e.target.value = '';
+});
+const drop = $('#dropZone');
+drop.addEventListener('click', () => $('#fileInput').click());
+['dragover', 'dragenter'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f) importText(await f.text(), f.name);
+});
+
+$('#fetchBtn').addEventListener('click', async () => {
+  const rawUrl = $('#linkInput').value.trim();
+  const proxy = proxyUrl();
+  if (!rawUrl) { say('先貼上抽卡連結', false); return; }
+  if (!proxy) { say('沒有填轉發 Proxy：請先到設定頁部署 Worker 再填網址，或改用 JSON 檔案匯入。', false); return; }
+  let parsed;
+  try {
+    parsed = parseGachaUrl(rawUrl);
+  } catch (e) {
+    say(`連結解析失敗：${e.message}`, false);
+    return;
+  }
+  if (parsed.game !== GAME) {
+    say(`這是${parsed.gameName}的連結，請到${parsed.gameName}的匯入頁再讀取`, false);
+    return;
+  }
+  say('讀取中…（每池最多 20 筆一頁，翻完為止）');
+  try {
+    const fetchFn = async (url) => {
+      const res = await fetch(`${proxy.replace(/\/$/, '')}?url=${encodeURIComponent(url)}`);
+      return res.json();
+    };
+    const rows = await fetchAllPools(fetchFn, parsed, {
+      metadata: state.bundle.meta,
+      onProgress: ({ pool, page, fetched, phase }) => {
+        if (phase === 'fetching') say(`讀取 ${poolLabel(GAME, pool.uigf)}：第 ${page} 頁，已抓 ${fetched} 抽…`);
+      },
+    });
+    const cur = state.bundle;
+    const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
+    state.bundle = { ...cur, uid, records: merged, imported: true };
+    saveLocal(GAME, state.bundle);
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
+    renderSummary();
+  } catch (e) {
+    say(`讀取失敗：${e.message}`, false);
+  }
+});
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#exportJsonBtn').addEventListener('click', () => {
+  const d = state.bundle;
+  download(`chigacha-${GAME}-${d.uid}.json`, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
+});
+$('#exportCsvBtn').addEventListener('click', () => {
+  const d = state.bundle;
+  download(`chigacha-${GAME}-${d.uid}.csv`, exportCsv(d.records), 'text/csv');
+});
+$('#resetBtn').addEventListener('click', async () => {
+  clearLocal(GAME);
+  const bundle = await loadGameBundle(GAME);
+  state.bundle = bundle;
+  say('已恢復預設資料');
+  renderSummary();
+});
+
+Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'import')])
+  .then(([bundle]) => {
+    state.bundle = bundle;
+    renderSummary();
+    renderProxyState();
+  })
+  .catch((e) => {
+    $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
+  });

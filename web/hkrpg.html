@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 崩壞：星穹鐵道</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">崩壞：星穹鐵道</span></div>
+      </header>
+      <p class="sub">崩壞：星穹鐵道 —— 只看紀錄，不存帳密</p>
+      <div id="app"><div class="loading">載入中…</div></div>
+
+      <p class="note" id="footNote"></p>
+    </div>
+  </main>
+</div>
+<script>window.CHIGACHA_GAME = 'hkrpg';</script>
+<script type="module" src="./viewer.mjs"></script>
+</body>
+</html>

@@ -586,8 +586,10 @@ test('poolStats：0 抽的池回 0 值，不回 undefined', () => {
 test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', () => {
   const fake = JSON.stringify({
     info: { uid: '123', export_app: 'x', version: 'v4.0' },
-    hk4e: [{ uid: '123', gacha_type: '301', item_id: '1001', id: '1', time: '2024-01-01 00:00:00', rank_type: '5', count: '1', name: 'A', item_type: '角色', lang: 'zh-tw' },
-      { uid: '123', gacha_type: '301', item_id: '2001', id: '2', time: '2024-01-02 00:00:00', rank_type: '3', count: '1', name: 'B', item_type: '角色', lang: 'zh-tw' }],
+    hk4e: { uid: '123', list: [
+      { uid: '123', gacha_type: '301', item_id: '1001', id: '1', time: '2024-01-01 00:00:00', rank_type: '5', count: '1', name: 'A', item_type: '角色', lang: 'zh-tw' },
+      { uid: '123', gacha_type: '301', item_id: '2001', id: '2', time: '2024-01-02 00:00:00', rank_type: '3', count: '1', name: 'B', item_type: '角色', lang: 'zh-tw' },
+    ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
   // 真實檔案：原神 1788／28、絕區 3482／59（崩鐵合併中，總數由合併方維護，不在這裡寫死）

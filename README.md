@@ -2,13 +2,19 @@
 
 以 [HoYo.Gacha](https://github.com/lgou2w/HoYo.Gacha) 為底，改成同時兼容電腦、網頁、手機版的抽卡紀錄工具。支援原神、崩壞：星穹鐵道、絕區零。
 
-網頁版是**抽卡紀錄查看器**：三個遊戲同一套版面（UID＋歐氣稱號＋總抽數／平均出金／S 總數、標籤、統計列、限定／常駐頭像牆、池子分頁＋S 清單舊到新附墊數條）。內建三份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼 Ascent 抓到的抽卡連結直接讀（經自己部署的 Cloudflare Worker 轉發）。
+網頁版是**抽卡紀錄查看器**：先進首頁選遊戲（原神／崩鐵／絕區零），點卡片直接進該遊戲的頁面，沒有多一層確認。頁面分工明確：一個頁專門展示紀錄、一個頁做匯入分析、一個頁做設定，不全塞在同一頁。展示頁是同一套版面（UID＋歐氣稱號＋總抽數／平均出金／S 總數、標籤、統計列、限定／常駐頭像牆、池子分頁＋S 清單新到舊附墊數條，S 清單第一條是「目前已墊」）。內建三份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼 Ascent 抓到的抽卡連結直接讀（經自己部署的 Cloudflare Worker 轉發）。沒有抽記錄的卡池也會列出來（0 抽／0 S／已墊 0 抽，S 清單顯示「這個池還沒有抽卡紀錄」），不會省略。側邊欄照 merch 等 chi-system 站的做法（頂列右側收合開關、手機版標頭開抽屜）。
 
 ## 現在有什麼
 
-- `web/`：網頁版查看器（`index.html`，單頁，三遊戲共用版面；記錄列表在上面、統計在上面）。
-  - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定。
-  - `core.test.mjs`：`node --test`，32 項全過（含三份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
+- `web/`：網頁版查看器。頁面分工：首頁選遊戲 → 每遊戲三頁（紀錄展示／匯入分析／設定）。
+  - `index.html`：首頁，選遊戲（卡片由 `games.json` 驅動，點卡片直達各遊戲紀錄頁）。
+  - `hk4e.html`／`hkrpg.html`／`nap.html`：各遊戲紀錄展示頁（殼頁，只定遊戲 id，共用 `viewer.mjs`）。
+  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`）。
+  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`）。
+  - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
+  - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
+  - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
+  - `core.test.mjs`：`node --test`，37 項全過（含三份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
   - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`：預設紀錄（原神 1788 抽、崩鐵 2685 抽、絕區零 3482 抽）。
   - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`：名稱＋頭像種子表（由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示）。
   - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
@@ -19,10 +25,21 @@
 ## 顯示規則
 
 - 時間皆為台北時間：檔案原始時間為 UTC-8，顯示時 ＋16 小時換算（已用卡池開服時間驗證）。
-- 墊數按池分別算；S 清單舊到新；墊數條在軟保底（保底−16）以上變紅斜紋。
+- 墊數按池分別算；S 清單新到舊（最新在最上面），墊數在 `sPulls` 內照舊到新算好；墊數條在軟保底（保底−16）以上變紅斜紋。S 清單第一條是「目前已墊」行（當下墊數＋保底進度條），池子頂部的已墊數字仍保留。
+- 沒有抽記錄的卡池也會顯示（0 抽／0 S／已墊 0 抽），不會省略。
 - 限定池 UP／歪以「開始時間最晚、且開始時間 ≤ 抽卡時間」的卡池判定，不用 EndTime（上游 EndTime 有缺口／錯值）。
 - 歐氣稱號（純顯示）：平均出金 ≤60「小歐皇」、≤70「歐氣平平」、≤80「小非酋」、>80「大非酋」。
 - 原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。
+
+## 新增遊戲（以後擴充用）
+
+池子與遊戲的結構沒有寫死三款，新增遊戲只要加資料與設定：
+
+1. `web/core.mjs`：`GAMES` 加一款（id、名稱、端點、標準池 `pools`）；`POOL_LABELS` 補各池名稱、`HARD_PITY` 補各池保底數；限定池進 `LIMITED_CHAR_POOLS`／`LIMITED_WEAPON_POOLS`，常駐池進 `PERMANENT_POOLS`（沒有就留空陣列，統計會顯示 —）。
+2. `web/games.json` 加一筆：`{ "id", "page", "data", "meta", "pools" }`（`pools` 是池子顯示順序；沒列出的池會自動補在最後，紀錄裡的新池也不會消失）。
+3. 放上預設紀錄 `data-*.json`（UIGF v4）與名稱／頭像種子表 `metadata-*.json`（見 `web/tools/generate-metadata.mjs`）。
+4. 複製三份殼頁（紀錄／匯入分析／設定，如 `hk4e.html`／`hk4e-import.html`／`hk4e-settings.html`），改 `window.CHIGACHA_GAME`、`<title>`、副標題三處。
+5. 首頁卡片與側邊欄會自動出現；`node --test web/core.test.mjs` 要全過。
 
 ## 匯入
 

@@ -4,631 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>ChiGacha — 抽卡紀錄</title>
+<title>ChiGacha — 選遊戲</title>
 <script>
-  // 主題：chi-system 契約，key chi-theme-mode，三態 system／light／dark，預設跟隨系統。
-  // 放在 <head> 同步執行，首次繪製前套用，避免閃爍。
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
   (function () {
     try {
       var mode = localStorage.getItem('chi-theme-mode') || 'system';
       var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
         : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
     } catch (e) {
       document.documentElement.setAttribute('data-chi-theme', 'light');
     }
   })();
 </script>
-<style>
-  /*
-   * chi-system tokens — 釘版 v1.0.0，數值抄自 chi-system dist/tokens.css。
-   * ChiGacha 不是六站之一：品牌識別用 chi 藍 #4A88FC（只用於站名標記），
-   * 連結、主要按鈕、焦點環與互動狀態用共用 accent（淺 #2563EB／深 #6B9BFF），
-   * 語意色共用一組（成功／異常／錯誤，淺深兩套，皆過 AA）。
-   * 斷點 md 768px、lg 1024px，只用 min-width。
-   */
-  :root {
-    --chi-color-brand: #4A88FC;
-    --chi-color-accent: #2563EB;
-    --chi-color-accent-hover: #1D4ED8;
-    --chi-color-accent-active: #1E40AF;
-    --chi-color-on-accent: #FFFFFF;
-    --chi-color-focus-ring: #2563EB;
-    --chi-color-canvas: #F7F8FA;
-    --chi-color-surface: #FFFFFF;
-    --chi-color-surface-raised: #FFFFFF;
-    --chi-color-surface-sunken: #EDF0F4;
-    --chi-color-text-primary: #17191F;
-    --chi-color-text-secondary: #4A5568;
-    --chi-color-text-muted: #5F6B7A;
-    --chi-color-text-disabled: #9AA3AF;
-    --chi-color-border-subtle: #E2E6EC;
-    --chi-color-border-strong: #C6CDD6;
-    --chi-color-success: #05834E;
-    --chi-color-success-bg: #EBF5F1;
-    --chi-color-success-strong: #046F42;
-    --chi-color-warning: #9E6600;
-    --chi-color-warning-bg: #F7F3EB;
-    --chi-color-warning-strong: #865700;
-    --chi-color-danger: #D73220;
-    --chi-color-danger-bg: #FCEFED;
-    --chi-color-danger-strong: #B72A1B;
-    --chi-color-info: #3B63FB;
-    --chi-color-info-bg: #EFF3FF;
-    --chi-color-info-strong: #3254D5;
-    --chi-button-primary-background: #2563EB;
-    --chi-button-primary-background-hover: #1D4ED8;
-    --chi-button-primary-background-active: #1E40AF;
-    --chi-button-primary-text: #FFFFFF;
-    --chi-button-secondary-background: #EDF0F4;
-    --chi-button-secondary-text: #17191F;
-    --chi-button-ghost-background: #FFFFFF;
-    --chi-button-ghost-text: #17191F;
-    --chi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
-    --chi-font-size-body: 16px;
-    --chi-font-size-body-small: 14px;
-    --chi-font-size-caption: 12px;
-    --chi-font-size-label: 14px;
-    --chi-font-size-card-title: 16px;
-    --chi-font-size-section-title: 20px;
-    --chi-font-weight-body: 400;
-    --chi-font-weight-label: 600;
-    --chi-font-weight-card-title: 600;
-    --chi-font-weight-section-title: 700;
-    --chi-radius-sm: 6px;
-    --chi-radius-md: 8px;
-    --chi-radius-lg: 12px;
-    --chi-radius-full: 999px;
-    --chi-space-1: 4px;
-    --chi-space-2: 8px;
-    --chi-space-3: 12px;
-    --chi-space-4: 16px;
-    --chi-space-5: 24px;
-    --chi-size-control: 40px;
-    --chi-size-control-compact: 36px;
-    --chi-shadow-whisper: 0 1px 2px rgb(16 24 40 / 0.06);
-    --chi-focus-width: 2px;
-    --chi-focus-offset: 2px;
-  }
-  [data-chi-theme="dark"] {
-    --chi-color-accent: #6B9BFF;
-    --chi-color-accent-hover: #84ADFF;
-    --chi-color-accent-active: #4A88FC;
-    --chi-color-on-accent: #131519;
-    --chi-color-focus-ring: #6B9BFF;
-    --chi-color-canvas: #131519;
-    --chi-color-surface: #1B1E24;
-    --chi-color-surface-raised: #23272F;
-    --chi-color-surface-sunken: #0D0F12;
-    --chi-color-text-primary: #F2F4F7;
-    --chi-color-text-secondary: #B9C0CC;
-    --chi-color-text-muted: #8B94A1;
-    --chi-color-text-disabled: #5C6570;
-    --chi-color-border-subtle: #2A2F38;
-    --chi-color-border-strong: #3D434E;
-    --chi-color-success: #099D59;
-    --chi-color-success-bg: #12231F;
-    --chi-color-success-strong: #099D59;
-    --chi-color-warning: #BA7C00;
-    --chi-color-warning-bg: #241F16;
-    --chi-color-warning-strong: #BA7C00;
-    --chi-color-danger: #FC432E;
-    --chi-color-danger-bg: #2A1A1B;
-    --chi-color-danger-strong: #FC432E;
-    --chi-color-info: #5681FF;
-    --chi-color-info-bg: #1A2030;
-    --chi-color-info-strong: #5681FF;
-    --chi-button-primary-background: #6B9BFF;
-    --chi-button-primary-background-hover: #84ADFF;
-    --chi-button-primary-background-active: #4A88FC;
-    --chi-button-primary-text: #131519;
-    --chi-button-secondary-background: #0D0F12;
-    --chi-button-secondary-text: #F2F4F7;
-    --chi-button-ghost-background: #1B1E24;
-    --chi-button-ghost-text: #F2F4F7;
-    --chi-shadow-whisper: none;
-  }
-
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--chi-color-canvas); color: var(--chi-color-text-primary); font-family: var(--chi-font-sans); font-size: var(--chi-font-size-body-small); line-height: 22px; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 48px; }
-  :focus-visible { outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: var(--chi-focus-offset); }
-
-  /* Header：品牌標記（chi 藍）＋站名＋主題切換 */
-  .site-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 2px; }
-  .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .brand-mark { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
-  .brand-sub { font-size: var(--chi-font-size-body-small); font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); white-space: nowrap; }
-  .theme-btn {
-    flex: none; min-height: var(--chi-size-control-compact); padding: 0 12px;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
-    background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
-    font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
-  }
-  .sub { color: var(--chi-color-text-muted); font-size: var(--chi-font-size-caption); line-height: 18px; margin: 0 0 12px; }
-
-  /* Tabs（遊戲切換）：chi-system Tabs 契約——底線指示，選取態字重＋顏色並行 */
-  .tabs { display: flex; border-bottom: 1px solid var(--chi-color-border-subtle); margin-bottom: 12px; }
-  .tabs button {
-    flex: 1; padding: 12px 4px 10px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
-    background: none; color: var(--chi-color-text-secondary);
-    font-size: var(--chi-font-size-label); font-weight: var(--chi-font-weight-label); line-height: 20px; cursor: pointer;
-  }
-  .tabs button:hover { color: var(--chi-color-text-primary); }
-  .tabs button.on { color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-section-title); border-bottom-color: var(--chi-color-accent); }
-
-  .card { background: var(--chi-color-surface); border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-lg); padding: var(--chi-space-4); margin-bottom: 12px; box-shadow: var(--chi-shadow-whisper); }
-  .uid-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .uid { font-size: 15px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); }
-  .title-badge { color: var(--chi-color-accent); border: 1px solid var(--chi-color-accent); border-radius: var(--chi-radius-full); padding: 2px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); }
-  .big3 { display: flex; margin-top: 12px; }
-  .big3 > div { flex: 1; text-align: center; }
-  .big3 > div + div { border-left: 1px solid var(--chi-color-border-subtle); }
-  .big3 .num { font-size: 28px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-section-title); line-height: 36px; }
-  .big3 .num.accent { color: var(--chi-color-accent); }
-  .big3 .lbl { font-size: var(--chi-font-size-caption); color: var(--chi-color-text-muted); margin-top: 2px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-  .chip { background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-full); padding: 3px 10px; font-size: 12px; color: var(--chi-color-text-secondary); }
-  .chip b { color: var(--chi-color-text-primary); }
-  .stats { display: flex; margin-top: 4px; }
-  .stats > div { flex: 1; text-align: center; padding: 8px 2px; }
-  .stats > div + div { border-left: 1px solid var(--chi-color-border-subtle); }
-  .stats .num { font-size: 18px; font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); }
-  .stats .num.accent { color: var(--chi-color-accent); }
-  .stats .lbl { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
-  .wall h3, .pool-sec h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }
-  .wall h3 b, .pool-sec h3 b { color: var(--chi-color-accent); }
-  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
-  .wall-item { text-align: center; }
-  .wall-item .pic { position: relative; width: 56px; height: 56px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); }
-  .wall-item .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .wall-item .pic .initial {
-    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-    font-size: 24px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg);
-  }
-  .wall-item .cnt {
-    position: absolute; right: 0; bottom: 0; background: rgb(0 0 0 / .75); color: #fff;
-    font-size: 11px; padding: 0 4px; border-radius: 6px 0 0 0; line-height: 16px; font-weight: 600;
-  }
-  .wall-item .nm { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--chi-color-text-secondary); }
-  .pools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .pools button {
-    flex: 1 1 auto; padding: 8px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
-    background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
-  }
-  .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
-  .pools button.on { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
-  .pools button.on small { color: var(--chi-color-accent); }
-  .pity-line { font-size: 13px; color: var(--chi-color-text-secondary); margin: 0 0 8px; }
-  .pity-line b { color: var(--chi-color-accent); font-size: 16px; }
-  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--chi-color-border-subtle); }
-  .srow:first-of-type { border-top: 0; }
-  .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
-  .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
-  .srow .info { flex: 1; min-width: 0; }
-  .srow .nm { font-size: 14px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .srow .dt { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
-  /* 墊數條：拉長（flex 吃剩餘寬度），軌道用 sunken 底，填滿用語意色 */
-  .srow .bar-wrap { flex: 1 1 160px; min-width: 140px; max-width: 300px; text-align: right; }
-  .srow .bar { height: 10px; border-radius: var(--chi-radius-full); background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle); overflow: hidden; margin-top: 4px; }
-  .srow .bar i { display: block; height: 100%; background: var(--chi-color-success); }
-  .srow .bar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
-  .srow .pity-num { font-size: 13px; color: var(--chi-color-text-secondary); }
-  .srow .pity-num b { color: var(--chi-color-text-primary); font-size: 14px; }
-  .badge { display: inline-block; font-size: 11px; font-weight: var(--chi-font-weight-label); border-radius: var(--chi-radius-sm); padding: 2px 6px; margin-left: 6px; line-height: 16px; vertical-align: 1px; min-height: 24px; }
-  .badge.up { background: var(--chi-color-success-bg); color: var(--chi-color-success-strong); }
-  .badge.off { background: var(--chi-color-danger-bg); color: var(--chi-color-danger-strong); }
-  .empty { color: var(--chi-color-text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
-  .io label { display: block; font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); margin: 10px 0 4px; }
-  .io input[type="text"], .io input[type="url"] {
-    width: 100%; min-height: var(--chi-size-control); padding: 9px 10px; border-radius: var(--chi-radius-md);
-    border: 1px solid var(--chi-color-border-strong);
-    background: var(--chi-color-surface); color: var(--chi-color-text-primary); font-size: 13px;
-  }
-  .io input[type="text"]:focus, .io input[type="url"]:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
-  .drop {
-    border: 1px dashed var(--chi-color-border-strong); border-radius: var(--chi-radius-lg); padding: 18px 10px;
-    text-align: center; color: var(--chi-color-text-muted); font-size: 13px; cursor: pointer; margin-top: 6px;
-  }
-  .drop.over { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
-  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .btn-row button {
-    min-height: var(--chi-size-control); padding: 0 14px; border-radius: var(--chi-radius-md);
-    border: 1px solid var(--chi-color-border-subtle);
-    background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
-    font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
-  }
-  .btn-row button.primary { border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background); color: var(--chi-button-primary-text); }
-  .btn-row button.primary:hover { background: var(--chi-button-primary-background-hover); }
-  .btn-row button.primary:active { background: var(--chi-button-primary-background-active); }
-  .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
-  .msg.err { color: var(--chi-color-danger-strong); font-weight: var(--chi-font-weight-label); }
-  .msg.ok { color: var(--chi-color-success-strong); }
-  .note { font-size: 12px; color: var(--chi-color-text-muted); line-height: 18px; margin-top: 12px; }
-  .note a { color: var(--chi-color-accent); }
-  .loading { color: var(--chi-color-text-muted); text-align: center; padding: 40px 0; }
-
-  @media (min-width: 768px) {
-    .wrap { padding: 24px 24px 64px; }
-    .card { padding: var(--chi-space-5); }
-    .srow .bar-wrap { max-width: 340px; }
-    .brand-mark { font-size: 22px; }
-  }
-</style>
+<link rel="stylesheet" href="./viewer.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="site-head">
-    <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
-    <button class="theme-btn" id="themeBtn" type="button">跟隨系統</button>
-  </header>
-  <p class="sub">原神 · 崩壞：星穹鐵道 · 絕區零 —— 只看紀錄，不存帳密</p>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
+      </header>
+      <p class="sub">選一個遊戲查看抽卡紀錄 —— 只看紀錄，不存帳密</p>
+      <div class="home-grid" id="home"><div class="loading">載入中…</div></div>
 
-  <div class="tabs" id="gameTabs" role="tablist" aria-label="遊戲"></div>
-
-  <div id="app"><div class="loading">載入中…</div></div>
-
-  <div class="card io">
-    <h3 style="margin:0;font-size:14px;">匯入 / 讀取</h3>
-    <div class="drop" id="dropZone">把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID、舊紀錄優先保留</span></div>
-    <input type="file" id="fileInput" accept=".json,.csv" hidden>
-    <label for="linkInput">貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）</label>
-    <input type="url" id="linkInput" placeholder="https://gs.hoyoverse.com/…authkey=…">
-    <label for="proxyInput">轉發 Proxy（Cloudflare Worker 網址，見 web/worker-proxy.js）</label>
-    <input type="url" id="proxyInput" placeholder="https://你的worker.你的子網域.workers.dev">
-    <div class="btn-row">
-      <button class="primary" id="fetchBtn">用連結讀取</button>
-      <button id="exportJsonBtn">匯出 UIGF JSON</button>
-      <button id="exportCsvBtn">匯出 CSV</button>
-      <button id="resetBtn">恢復預設資料</button>
+      <p class="note">點卡片直接進該遊戲的查看頁，沒有多一層確認。新增遊戲時會自動出現在這裡。</p>
     </div>
-    <div class="msg" id="ioMsg"></div>
-    <p class="note">連結讀取：瀏覽器直連官方 API 會被 CORS 擋下，需先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址；不填就改用 JSON 檔案匯入。authkey 只留記憶體，絕不寫入檔案或 localStorage；匯入的紀錄只存你的瀏覽器本地。</p>
-  </div>
-
-  <p class="note" id="footNote"></p>
+  </main>
 </div>
-
 <script type="module">
-import {
-  GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
-  exportUigfV4, exportCsv, summarize, sPulls, poolLabel, pityInfo,
-  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, toTaipeiTime,
-  PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
-} from './core.mjs';
+import { GAMES, summarizeGame } from './core.mjs';
+import { loadManifest, esc, fmt, maskUid } from './common.mjs';
+import { renderSidebar } from './sidebar.mjs';
 
-const GAME_ORDER = ['hk4e', 'hkrpg', 'nap'];
-const DATA_FILES = { hk4e: './data-genshin.json', hkrpg: './data-hsr.json', nap: './data-zzz.json' };
-const META_FILES = { hk4e: './metadata-hk4e.json', hkrpg: './metadata-hkrpg.json', nap: './metadata-nap.json' };
-// 池子顯示順序：限定角色 → 限定武器 → 常駐 → 其他
-const POOL_ORDER = {
-  hk4e: ['301', '302', '200', '500', '100', '1000'],
-  hkrpg: ['11', '12', '1', '2', '21', '22'],
-  nap: ['2001', '2002', '2003', '3001', '102', '103'],
-};
-const LIMITED_SET = {
-  hk4e: new Set([...LIMITED_CHAR_POOLS.hk4e, ...LIMITED_WEAPON_POOLS.hk4e]),
-  hkrpg: new Set([...LIMITED_CHAR_POOLS.hkrpg, ...LIMITED_WEAPON_POOLS.hkrpg]),
-  nap: new Set([...LIMITED_CHAR_POOLS.nap, ...LIMITED_WEAPON_POOLS.nap]),
-};
+renderSidebar(null, 'home');
 
-const state = {
-  game: 'nap',
-  pool: null,
-  data: {},      // gameId -> { uid, records, imported: bool }
-  meta: {},      // gameId -> { items }
-  bannerIndex: {},
-};
-
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
-const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
-
-// ---- 主題切換（chi-system 契約：key chi-theme-mode，system／light／dark） ----
-const THEME_KEY = 'chi-theme-mode';
-const THEME_LABEL = { system: '跟隨系統', light: '淺色', dark: '深色' };
-const THEME_NEXT = { system: 'light', light: 'dark', dark: 'system' };
-function applyTheme(mode) {
-  const eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
-    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.setAttribute('data-chi-theme', eff);
-  const btn = $('#themeBtn');
-  if (btn) btn.textContent = THEME_LABEL[mode] || '跟隨系統';
-}
-function currentThemeMode() {
-  try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; }
-}
-$('#themeBtn').addEventListener('click', () => {
-  const next = THEME_NEXT[currentThemeMode()] || 'system';
-  try { localStorage.setItem(THEME_KEY, next); } catch {}
-  applyTheme(next);
-});
-applyTheme(currentThemeMode());
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (currentThemeMode() === 'system') applyTheme('system');
-});
-
-function metaOf(game, itemId) {
-  return state.meta[game]?.items?.[String(itemId)] || null;
-}
-function nameOf(game, rec) {
-  return rec.name || metaOf(game, rec.item_id)?.name || `#${rec.item_id}`;
-}
-function iconOf(game, rec) {
-  return metaOf(game, rec.item_id)?.icon || null;
-}
-function picHtml(game, rec) {
-  const icon = iconOf(game, rec);
-  const name = nameOf(game, rec);
-  const inner = icon
-    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
-    : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
-  return `<div class="pic">${inner}</div>`;
-}
-function wallPicHtml(game, itemId, count) {
-  const rec = { item_id: itemId, name: metaOf(game, itemId)?.name || '' };
-  const icon = iconOf(game, rec);
-  const name = nameOf(game, rec);
-  const inner = icon
-    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
-    : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
-  const badge = count > 1 ? `<span class="cnt">×${count}</span>` : '';
-  return `<div class="pic">${inner}${badge}</div>`;
-}
-
-function loadLocal(game) {
-  try {
-    const raw = localStorage.getItem(`chigacha-records-${game}`);
-    if (!raw) return null;
-    const obj = JSON.parse(raw);
-    if (!obj || !Array.isArray(obj.records) || !obj.uid) return null;
-    return obj;
-  } catch { return null; }
-}
-function saveLocal(game) {
-  const d = state.data[game];
-  if (!d) return;
-  try { localStorage.setItem(`chigacha-records-${game}`, JSON.stringify({ uid: d.uid, records: d.records })); } catch {}
-}
-
-async function loadAll() {
-  const [banners, ...rest] = await Promise.all([
-    fetch('./banners.json').then((r) => r.json()),
-    ...GAME_ORDER.map(async (g) => {
-      const [data, meta] = await Promise.all([
-        fetch(DATA_FILES[g]).then((r) => r.json()),
-        fetch(META_FILES[g]).then((r) => r.json()),
-      ]);
-      return [g, data, meta];
-    }),
-  ]);
-  state.bannerIndex = buildBannerIndex(banners);
-  for (const [g, data, meta] of rest) {
-    state.meta[g] = meta;
-    const local = loadLocal(g);
-    if (local) {
-      state.data[g] = { uid: local.uid, records: local.records, imported: true };
-    } else {
-      const parsed = parseImportFile(JSON.stringify(data), DATA_FILES[g], g, { metadata: meta });
-      state.data[g] = { uid: parsed.uid, records: parsed.records, imported: false };
-    }
-  }
-}
-
-function renderTabs() {
-  $('#gameTabs').innerHTML = GAME_ORDER.map((g) =>
-    `<button role="tab" data-game="${g}" aria-selected="${state.game === g}" class="${state.game === g ? 'on' : ''}">${GAMES[g].name}</button>`).join('');
-  document.querySelectorAll('#gameTabs button').forEach((b) =>
-    b.addEventListener('click', () => { state.game = b.dataset.game; state.pool = null; render(); }));
-}
-
-function wallSection(game, records, title, pools) {
-  const sList = sPulls(records.filter((r) => pools.includes(String(r.gacha_type))), game);
-  const byItem = new Map();
-  for (const r of sList) byItem.set(r.item_id, (byItem.get(r.item_id) || 0) + 1);
-  const items = [...byItem.entries()].sort((a, b) => b[1] - a[1]);
-  if (items.length === 0) return `<h3>${title} <b>0 個</b></h3><div class="empty">還沒有</div>`;
-  return `<h3>${title} <b>${items.length} 個</b></h3><div class="wall-grid">` +
-    items.map(([id, count]) =>
-      `<div class="wall-item">${wallPicHtml(game, id, count)}<div class="nm">${esc(metaOf(game, id)?.name || `#${id}`)}</div></div>`).join('') +
-    `</div>`;
-}
-
-function render() {
-  renderTabs();
-  const game = state.game;
-  const d = state.data[game];
-  const app = $('#app');
-  if (!d || !d.records.length) {
-    app.innerHTML = `<div class="card"><div class="empty">沒有紀錄，先匯入檔案或貼連結讀取。</div></div>`;
-    return;
-  }
-  const sum = summarize(d.records, game);
-  const lim = limitedStats(d.records, game, state.bannerIndex);
-  const permPool = PERMANENT_POOLS[game][0];
-  const permAvg = sum.byPool[permPool]?.avg ?? null;
-  const pools = [...new Set(d.records.map((r) => String(r.gacha_type)))].sort((a, b) => {
-    const ia = POOL_ORDER[game].indexOf(a);
-    const ib = POOL_ORDER[game].indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
-  if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
-  const pool = state.pool;
-  const poolSum = sum.byPool[pool];
-  const poolS = [...sPulls(d.records.filter((r) => String(r.gacha_type) === pool), game)].reverse(); // 顯示新到舊（墊數已在 sPulls 內照舊到新算好）
-  const info = pityInfo(game, pool);
-  const isLimited = LIMITED_SET[game].has(pool);
-
-  const tags = [];
-  if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連 UP</b>`);
-  if (lim.char.maxOffStreak >= 2) tags.push(`角色 <b>${lim.char.maxOffStreak} 連歪</b>`);
-  if (lim.weapon.s > 0 && lim.weapon.winRate != null) tags.push(`武器 <b>${fmt(lim.weapon.winRate * 100, 0)}% 不歪</b>`);
-  if (d.imported) tags.push(`已匯入 <b>${d.records.length} 抽</b>（本地保存）`);
-
-  const wallLimited = wallSection(game, d.records, '限定 S', [...LIMITED_SET[game]]);
-  const permPools = Object.keys(sum.byPool).filter((p) => !LIMITED_SET[game].has(p));
-  const wallPerm = wallSection(game, d.records, '常駐 S', permPools);
-
-  app.innerHTML = `
-  <div class="card">
-    <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
-    <div class="big3">
-      <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
-      <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
-      <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
-    </div>
-    ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
-    <div class="stats">
-      <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
-      <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每 UP 平均</div></div>
-      <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
-      <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
-    </div>
-  </div>
-
-  <div class="card wall">${wallLimited}</div>
-  <div class="card wall">${wallPerm}</div>
-
-  <div class="card pool-sec">
-    <div class="pools">${pools.map((p) => {
-      const ps = sum.byPool[p];
-      return `<button data-pool="${p}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(game, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
-    }).join('')}</div>
-    <p class="pity-line">已墊 <b>${poolSum.pity} 抽</b>${info ? `（保底 ${info.hard} 抽）` : ''} · 共 ${poolSum.count} 抽，S ${poolSum.s} 隻</p>
-    ${poolS.length === 0 ? '<div class="empty">這個池還沒出 S</div>' : poolS.map((r) => {
-      const cls = isLimited ? classifyLimitedPull(state.bannerIndex, game, pool, r.item_id, r.time) : null;
-      const badge = cls === 'up' ? '<span class="badge up">UP</span>' : cls === 'off' ? '<span class="badge off">歪</span>' : '';
-      const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
-      const hot = info && r.pity >= info.soft;
-      return `<div class="srow">${picHtml(game, r)}
-        <div class="info"><div class="nm">${esc(nameOf(game, r))}${badge}</div><div class="dt">${esc(toTaipeiTime(r.time).slice(0, 10))}</div></div>
-        <div class="bar-wrap"><span class="pity-num"><b>${r.pity}</b> 抽</span><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"></i></div></div>
+async function load() {
+  const manifest = await loadManifest();
+  const games = manifest.games || [];
+  const cards = await Promise.all(games.map(async (g) => {
+    if (!GAMES[g.id]) return null;
+    const page = (g.pages && g.pages.records) || `./${g.id}.html`;
+    let body = `<div class="mini3">
+      <div><div class="num">—</div><div class="lbl">總抽數</div></div>
+      <div><div class="num">—</div><div class="lbl">S 總數</div></div>
+      <div><div class="num accent">—</div><div class="lbl">平均出金（抽）</div></div>
+    </div>`;
+    let sub2 = '尚無資料';
+    try {
+      const text = await fetch(g.data).then((r) => r.text());
+      const sum = summarizeGame(text, g.data, g.id);
+      sub2 = `UID ${esc(maskUid(sum.uid))}`;
+      body = `<div class="mini3">
+        <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+        <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+        <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
       </div>`;
-    }).join('')}
-  </div>`;
-
-  document.querySelectorAll('.pools button').forEach((b) =>
-    b.addEventListener('click', () => { state.pool = b.dataset.pool; render(); }));
+    } catch (e) { /* 資料讀不到也保留卡片與連結，查看頁會顯示空狀態 */ }
+    return `<a class="card game-card" href="${esc(page)}">
+      <h2>${esc(GAMES[g.id].name)}<span class="go">查看 →</span></h2>
+      <p class="sub2">${sub2}</p>
+      ${body}
+    </a>`;
+  }));
+  document.querySelector('#home').innerHTML = cards.filter(Boolean).join('') ||
+    '<div class="card"><div class="empty">games.json 沒有可顯示的遊戲。</div></div>';
 }
 
-// ---- 匯入 / 讀取 / 匯出 ----
-
-const ioMsg = $('#ioMsg');
-function say(msg, ok = true) { ioMsg.textContent = msg; ioMsg.className = 'msg ' + (ok ? 'ok' : 'err'); }
-
-async function importText(text, filename) {
-  const game = state.game;
-  try {
-    const parsed = parseImportFile(text, filename, game, { metadata: state.meta[game] });
-    const cur = state.data[game];
-    const { merged, added, skipped, uid } = mergeRecords(cur.records, parsed.records, cur.uid);
-    state.data[game] = { uid, records: merged, imported: true };
-    saveLocal(game);
-    const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
-    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}`);
-    state.pool = null;
-    render();
-  } catch (e) {
-    say(`匯入失敗：${e.message}`, false);
-  }
-}
-
-$('#fileInput').addEventListener('change', async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  importText(await f.text(), f.name);
-  e.target.value = '';
-});
-const drop = $('#dropZone');
-drop.addEventListener('click', () => $('#fileInput').click());
-['dragover', 'dragenter'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', async (e) => {
-  const f = e.dataTransfer.files[0];
-  if (f) importText(await f.text(), f.name);
-});
-
-$('#proxyInput').value = localStorage.getItem('chigacha-proxy') || '';
-$('#proxyInput').addEventListener('change', (e) => {
-  localStorage.setItem('chigacha-proxy', e.target.value.trim());
-});
-
-$('#fetchBtn').addEventListener('click', async () => {
-  const rawUrl = $('#linkInput').value.trim();
-  const proxy = $('#proxyInput').value.trim();
-  if (!rawUrl) { say('先貼上抽卡連結', false); return; }
-  if (!proxy) {
-    say('沒有填轉發 Proxy：瀏覽器直連官方 API 會被 CORS 擋下。請先照 worker-proxy.js 部署 Worker 再填網址，或改用 JSON 檔案匯入。', false);
-    return;
-  }
-  let parsed;
-  try {
-    parsed = parseGachaUrl(rawUrl);
-  } catch (e) {
-    say(`連結解析失敗：${e.message}`, false);
-    return;
-  }
-  if (parsed.game !== state.game) {
-    say(`這是${parsed.gameName}的連結，請先切到${parsed.gameName}分頁再讀取`, false);
-    return;
-  }
-  say('讀取中…（每池最多 20 筆一頁，翻完為止）');
-  try {
-    const fetchFn = async (url) => {
-      const res = await fetch(`${proxy.replace(/\/$/, '')}?url=${encodeURIComponent(url)}`);
-      return res.json();
-    };
-    const rows = await fetchAllPools(fetchFn, parsed, {
-      metadata: state.meta[state.game],
-      onProgress: ({ pool, page, fetched, phase }) => {
-        if (phase === 'fetching') say(`讀取 ${poolLabel(state.game, pool.uigf)}：第 ${page} 頁，已抓 ${fetched} 抽…`);
-      },
-    });
-    const cur = state.data[state.game];
-    const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
-    state.data[state.game] = { uid, records: merged, imported: true };
-    saveLocal(state.game);
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
-    state.pool = null;
-    render();
-  } catch (e) {
-    say(`讀取失敗：${e.message}`, false);
-  }
-});
-
-function download(name, text, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-$('#exportJsonBtn').addEventListener('click', () => {
-  const d = state.data[state.game];
-  download(`chigacha-${state.game}-${d.uid}.json`, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
-});
-$('#exportCsvBtn').addEventListener('click', () => {
-  const d = state.data[state.game];
-  download(`chigacha-${state.game}-${d.uid}.csv`, exportCsv(d.records), 'text/csv');
-});
-$('#resetBtn').addEventListener('click', async () => {
-  const game = state.game;
-  localStorage.removeItem(`chigacha-records-${game}`);
-  const data = await fetch(DATA_FILES[game]).then((r) => r.json());
-  const parsed = parseImportFile(JSON.stringify(data), DATA_FILES[game], game, { metadata: state.meta[game] });
-  state.data[game] = { uid: parsed.uid, records: parsed.records, imported: false };
-  state.pool = null;
-  say('已恢復預設資料');
-  render();
-});
-
-$('#footNote').textContent = '時間皆為台北時間（檔案原始時間為 UTC-8，已換算）。原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。頭像取自 HoYoLAB 官方圖源（simulator／rpgcalc／ZZZGachaInfo）與 nanoka 規律網址；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。';
-
-loadAll().then(render).catch((e) => {
-  $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
+load().catch((e) => {
+  document.querySelector('#home').innerHTML =
+    `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
 });
 </script>
 </body>
