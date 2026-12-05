@@ -75,10 +75,10 @@ function wallSection(records, title, pools) {
     `</div>`;
 }
 
-/** 墊數條顏色：綠＜warm，黃 warm～soft−1，紅 ≥soft；info 為 null 時一律綠 */
+/** 墊數條顏色（照星穹鐵道工坊固定分段）：綠＜60，黃 60～67，紅 ≥68；info 為 null 時一律綠 */
 function barClass(info, pity) {
   if (!info) return '';
-  if (pity >= info.soft) return 'hot';
+  if (pity >= info.hot) return 'hot';
   if (pity >= info.warm) return 'warm';
   return '';
 }
