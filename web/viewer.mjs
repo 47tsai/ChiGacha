@@ -3,7 +3,7 @@
 // 版面與邏輯三遊戲共用；遊戲由所在頁面在載入前設定 window.CHIGACHA_GAME。
 import {
   GAMES, summarize, sPulls, poolLabel, pityInfo,
-  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, toTaipeiTime,
+  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
 } from './core.mjs';
@@ -51,7 +51,7 @@ function wallPicHtml(itemId, count) {
   const inner = icon
     ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
     : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
-  const badge = count > 1 ? `<span class="cnt">×${count}</span>` : '';
+  const badge = `<span class="cnt">${count}</span>`;
   return `<div class="pic">${inner}${badge}</div>`;
 }
 
@@ -71,18 +71,15 @@ function wallSection(records, title, pools) {
   if (items.length === 0) return `<h3>${title} <b>0 個</b></h3><div class="empty">還沒有</div>`;
   return `<h3>${title} <b>${items.length} 個</b></h3><div class="wall-grid">` +
     items.map(([id, count]) =>
-      `<div class="wall-item">${wallPicHtml(id, count)}<div class="nm">${esc(metaOf(id)?.name || `#${id}`)}</div></div>`).join('') +
+      `<div class="wall-item">${wallPicHtml(id, count)}</div>`).join('') +
     `</div>`;
 }
 
-/** 已墊行：目前墊數當作 S 清單的第一條（最新狀態），不只放池子頂部 */
-function pityRowHtml(poolSum, info) {
-  const pct = info ? Math.min(100, (poolSum.pity / info.hard) * 100) : 0;
-  const hot = info && poolSum.pity >= info.soft;
+/** 已墊行：微信式——「?」頭像＋小綠條「已墊X抽」，不放名字與進度條 */
+function pityRowHtml(poolSum) {
   return `<div class="srow pity-row">
-    <div class="pic"><div class="initial">墊</div></div>
-    <div class="info"><div class="nm">目前已墊</div><div class="dt">距上次 S 之後${info ? ` · 保底 ${info.hard} 抽` : ''}</div></div>
-    <div class="bar-wrap"><span class="pity-num"><b>${poolSum.pity}</b> 抽</span><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"></i></div></div>
+    <div class="pic"><div class="initial">?</div></div>
+    <div class="pity-pill">已墊${poolSum.pity}抽</div>
   </div>`;
 }
 
@@ -104,18 +101,17 @@ function renderPool() {
       const ps = poolStats(sum.byPool, p);
       return `<button data-pool="${p}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
     }).join('')}</div>
-    <p class="pity-line">已墊 <b>${poolSum.pity} 抽</b>${info ? `（保底 ${info.hard} 抽）` : ''} · 共 ${poolSum.count} 抽，S ${poolSum.s} 隻</p>
-    ${pityRowHtml(poolSum, info)}
+    ${pityRowHtml(poolSum)}
     ${poolS.length === 0
       ? (poolSum.count === 0 ? '<div class="empty">這個池還沒有抽卡紀錄</div>' : '<div class="empty">這個池還沒出 S</div>')
       : poolS.map((r) => {
+        // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；歪的在行尾蓋紅色圓章
         const cls = isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null;
-        const badge = cls === 'up' ? '<span class="badge up">UP</span>' : cls === 'off' ? '<span class="badge off">歪</span>' : '';
         const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
         const hot = info && r.pity >= info.soft;
         return `<div class="srow">${picHtml(r)}
-          <div class="info"><div class="nm">${esc(nameOf(r))}${badge}</div><div class="dt">${esc(toTaipeiTime(r.time).slice(0, 10))}</div></div>
-          <div class="bar-wrap"><span class="pity-num"><b>${r.pity}</b> 抽</span><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"></i></div></div>
+          <div class="pbar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
+          ${cls === 'off' ? '<span class="seal">歪</span>' : ''}
         </div>`;
       }).join('')}`;
 }

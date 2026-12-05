@@ -156,10 +156,9 @@
     font-size: 24px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg);
   }
   .wall-item .cnt {
-    position: absolute; right: 0; bottom: 0; background: rgb(0 0 0 / .75); color: #fff;
-    font-size: 11px; padding: 0 4px; border-radius: 6px 0 0 0; line-height: 16px; font-weight: 600;
+    position: absolute; right: 0; top: 0; background: rgb(0 0 0 / .75); color: #fff;
+    font-size: 11px; padding: 0 4px; border-radius: 0 0 0 6px; line-height: 16px; font-weight: 600;
   }
-  .wall-item .nm { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--chi-color-text-secondary); }
   .pools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .pools button {
     flex: 1 1 auto; padding: 8px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap;
@@ -169,26 +168,33 @@
   .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
   .pools button.on { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
   .pools button.on small { color: var(--chi-color-accent); }
-  .pity-line { font-size: 13px; color: var(--chi-color-text-secondary); margin: 0 0 8px; }
-  .pity-line b { color: var(--chi-color-accent); font-size: 16px; }
   .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--chi-color-border-subtle); }
   .srow:first-of-type { border-top: 0; }
   .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
   .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
-  .srow .info { flex: 1; min-width: 0; }
-  .srow .nm { font-size: 14px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .srow .dt { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
-  /* 墊數條：拉長（flex 吃剩餘寬度），軌道用 sunken 底，填滿用語意色 */
-  .srow .bar-wrap { flex: 1 1 160px; min-width: 140px; max-width: 300px; text-align: right; }
-  .srow .bar { height: 10px; border-radius: var(--chi-radius-full); background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle); overflow: hidden; margin-top: 4px; }
-  .srow .bar i { display: block; height: 100%; background: var(--chi-color-success); }
-  .srow .bar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
-  .srow .pity-num { font-size: 13px; color: var(--chi-color-text-secondary); }
-  .srow .pity-num b { color: var(--chi-color-text-primary); font-size: 14px; }
-  .badge { display: inline-block; font-size: 11px; font-weight: var(--chi-font-weight-label); border-radius: var(--chi-radius-sm); padding: 2px 6px; margin-left: 6px; line-height: 16px; vertical-align: 1px; min-height: 24px; }
-  .badge.up { background: var(--chi-color-success-bg); color: var(--chi-color-success-strong); }
-  .badge.off { background: var(--chi-color-danger-bg); color: var(--chi-color-danger-strong); }
+  /* 墊數條（微信式）：只有頭像＋條子，墊數寫在條子裡面；條長按墊數／保底比例，軟保底以上紅斜紋 */
+  .srow .pbar { flex: 1; min-width: 0; display: flex; align-items: center; }
+  .srow .pbar i {
+    display: flex; align-items: center; height: 30px; min-width: 64px; max-width: 100%;
+    padding-left: 10px; border-radius: 8px; font-style: normal;
+    font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap;
+    background: repeating-linear-gradient(-45deg, var(--chi-color-success) 0 6px, var(--chi-color-success-strong) 6px 12px);
+  }
+  .srow .pbar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
+  /* 歪印：微信那種紅色圓章，蓋在行尾 */
+  .seal {
+    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid var(--chi-color-danger); color: var(--chi-color-danger);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; transform: rotate(-8deg);
+  }
+  /* 已墊行：微信式小綠條，只寫「已墊X抽」 */
+  .pity-pill {
+    display: inline-flex; align-items: center; height: 30px; padding: 0 12px;
+    border-radius: 8px; font-size: 14px; font-weight: 700; color: #fff;
+    background: repeating-linear-gradient(-45deg, var(--chi-color-success) 0 6px, var(--chi-color-success-strong) 6px 12px);
+  }
   .empty { color: var(--chi-color-text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
   .io label { display: block; font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); margin: 10px 0 4px; }
   .io input[type="text"], .io input[type="url"] {
@@ -222,7 +228,6 @@
   @media (min-width: 768px) {
     .wrap { padding: 24px 24px 64px; }
     .card { padding: var(--chi-space-5); }
-    .srow .bar-wrap { max-width: 340px; }
     .brand-mark { font-size: 22px; }
   }
 
@@ -243,9 +248,6 @@
     .home-grid { grid-template-columns: 1fr 1fr; }
     .home-grid .game-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
-
-  /* 已墊行：S 清單第一條（目前狀態），與真的 S 列區分 */
-  .srow.pity-row { background: var(--chi-color-surface-sunken); border-radius: var(--chi-radius-md); padding-left: 8px; padding-right: 8px; }
 
   /* 匯入頁：各池筆數一覽 */
   .pool-counts { margin-top: 12px; border-top: 1px solid var(--chi-color-border-subtle); }
