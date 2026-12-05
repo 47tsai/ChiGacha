@@ -149,7 +149,7 @@
   .stats .lbl { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
   .wall h3, .pool-sec h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }
   .wall h3 b, .pool-sec h3 b { color: var(--chi-color-accent); }
-  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 3px; }
   .wall-item { text-align: center; }
   .wall-item .pic { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); }
   .wall-item .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
