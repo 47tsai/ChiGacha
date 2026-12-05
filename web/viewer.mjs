@@ -83,7 +83,16 @@ function barClass(info, pity) {
   return '';
 }
 
-/** 已墊行：與 S 列共用同一條固定軌道（.pbar），條長＝墊數／90（滿條＝90 抽）；
+/** 白字放不放得進條子：依實際渲染寬度量，文字溢出彩色條子就放外面（tiny，正文色）；
+ * 不是寫死的百分比——手機版軌道比較窄，同樣的墊數也可能放不進；白字可以超出條子外面，
+ * 但條子本身不能超出卡片 */
+function fixTinyText() {
+  document.querySelectorAll('#poolSec .pbar i').forEach((el) => {
+    el.classList.toggle('tiny', el.scrollWidth > el.clientWidth + 1);
+  });
+}
+
+/** 已墊行：與 S 列共用同一條軌道（.pbar），條長＝墊數／90（滿條＝90 抽）；
  * 獨立一列，不影響任何 S 列條子的長度；白字不影響條長（inline width＋flex:none）；
  * 行尾留空佔位，不顯示空圈圈 */
 function pityRowHtml(poolSum, info) {
@@ -129,6 +138,8 @@ function renderPool() {
           ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
         </div>`;
       }).join('')}`;
+  // 白字放不放得進條子，依這次渲染的實際寬度重算一次
+  fixTinyText();
 }
 
 /** 整頁重繪：只在紀錄載入／改變時跑一次 */
@@ -202,3 +213,12 @@ Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'records')])
   .catch((e) => {
     $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
   });
+
+// 視口寬度變了（例如手機旋轉），軌道寬度跟著變，白字放不放得進要重算；只重繪池子區塊
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (state.bundle && document.querySelector('#poolSec')) renderPool();
+  }, 150);
+});

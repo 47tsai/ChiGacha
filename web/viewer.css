@@ -65,7 +65,7 @@
     --chi-space-5: 24px;
     --chi-size-control: 40px;
     --chi-size-control-compact: 36px;
-    /* 墊數條滿刻度長度（硬保底＝100%）：固定值，不隨版面伸縮；窄螢幕上條子超出卡片是預期的，不為了塞進版面硬壓短 */
+    /* 墊數條滿刻度長度（硬保底＝100%）：桌面版固定 540px；手機版軌道自適應卡片寬度，不超出卡片 */
     --pbar-full: 540px;
     --chi-shadow-whisper: 0 1px 2px rgb(16 24 40 / 0.06);
     --chi-focus-width: 2px;
@@ -178,9 +178,13 @@
    * （黃從保底×2/3 起、紅從保底×3/4 起；保底 90 的池就是綠＜60、黃 60～67、紅 ≥68）。
    * 條長＝墊數／90（滿條＝90 抽），白字不影響條長：條子用 inline width＋flex:none，
    * 字再長也不撐寬／壓短條子，條子太短時白字改顯示在條子右邊。
-   * 軌道是固定滿刻度（--pbar-full），不隨版面伸縮：所有列的軌道同寬；
-   * 已墊行與 S 列共用同一條軌道。窄螢幕上條子超出卡片是預期的，不為了塞進版面硬壓短。 */
-  .srow .pbar { flex: none; width: var(--pbar-full); display: flex; align-items: center; }
+   * 軌道是固定滿刻度（--pbar-full）：桌面版 540px，所有列的軌道同寬；
+   * 已墊行與 S 列共用同一條軌道。手機版（<768px）軌道自適應卡片寬度，
+   * 不超出卡片、不橫向捲動；條長比例不變（墊數／90）。 */
+  .srow .pbar { flex: 1 1 auto; width: auto; min-width: 0; display: flex; align-items: center; }
+  @media (min-width: 768px) {
+    .srow .pbar { flex: none; width: var(--pbar-full); }
+  }
   .srow .pbar i {
     flex: none; min-width: 0; display: flex; align-items: center; height: 30px;
     padding-left: 10px; border-radius: 8px; font-style: normal;
@@ -189,18 +193,19 @@
   }
   .srow .pbar i.warm { background: repeating-linear-gradient(-45deg, var(--chi-color-warning) 0 6px, var(--chi-color-warning-strong) 6px 12px); }
   .srow .pbar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
-  /* 條子太短、數字放不進條子裡時，數字改用正文色顯示在條子右邊（仍在同一條軌道上），不為了塞字把條子拉長 */
+  /* 條子太短、數字放不進條子裡時，數字改用正文色顯示在條子右邊（仍在同一條軌道上），不為了塞字把條子拉長；
+   * 放不放得進由 JS 依實際渲染寬度量（fixTinyText），不是寫死的百分比，手機版窄軌道也準 */
   .srow .pbar i.tiny span { color: var(--chi-color-text-primary); }
-  /* 歪印：微信那種紅色圓章，蓋在行尾 */
+  /* 歪印：微信那種紅色圓章，固定在每列最右邊（margin-left:auto），各列對齊 */
   .seal {
-    flex: none; width: 36px; height: 36px; border-radius: 50%;
+    flex: none; margin-left: auto; width: 36px; height: 36px; border-radius: 50%;
     border: 2px solid var(--chi-color-danger); color: var(--chi-color-danger);
     display: flex; align-items: center; justify-content: center;
     font-size: 18px; font-weight: 800; transform: rotate(-8deg);
   }
-  /* 歪印預留位：每列行尾都留 36px 圓章位置。沒歪的用不帶邊框／背景的空佔位（.seal-ph），
+  /* 歪印預留位：每列行尾都留 36px 圓章位置，同樣固定在最右邊對齊。沒歪的用不帶邊框／背景的空佔位（.seal-ph），
    * 完全不會顯示空圈圈，只有歪的才顯示紅章；位置照樣預留，不影響條長。 */
-  .seal-ph { flex: none; width: 36px; height: 36px; }
+  .seal-ph { flex: none; margin-left: auto; width: 36px; height: 36px; }
   .empty { color: var(--chi-color-text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
   .io label { display: block; font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); margin: 10px 0 4px; }
   .io input[type="text"], .io input[type="url"] {
