@@ -451,9 +451,9 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
   const hsrSum = summarize(hsr.records, 'hkrpg');
-  assert.equal(hsrSum.total, 3347);
-  assert.equal(hsrSum.s, 53);
-  assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2038, 33, 0]);
+  assert.equal(hsrSum.total, 3477);
+  assert.equal(hsrSum.s, 55);
+  assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2168, 35, 0]);
   assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [742, 11, 35]);
   assert.deepEqual([hsrSum.byPool['12'].count, hsrSum.byPool['12'].s, hsrSum.byPool['12'].pity], [290, 4, 60]);
   assert.deepEqual([hsrSum.byPool['2'].count, hsrSum.byPool['2'].s, hsrSum.byPool['2'].pity], [50, 1, 0]);
@@ -478,7 +478,9 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   const hsrS = sPulls(hsr.records, 'hkrpg');
   const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
   assert.equal(pityOn(hsrS, '1413', '2025-09-24'), 75); // 長夜月
+  assert.equal(pityOn(hsrS, '1415', '2025-11-05'), 53); // 昔漣（首次 UP 日 2025-11-05）
   assert.equal(pityOn(hsrS, '1101', '2026-02-25'), 82); // 布洛妮婭
+  assert.equal(pityOn(hsrS, '1101', '2026-02-26'), 77); // 布洛妮婭（歪，爻光前）
   assert.equal(pityOn(hsrS, '1401', '2025-01-15'), 75); // 大黑塔
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
@@ -491,7 +493,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 42); // 橘福福
 });
 
-test('真實檔案：限定池不歪率（99 抽限定 S 全部可判定，零未判定）', () => {
+test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零未判定）', () => {
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
@@ -500,7 +502,7 @@ test('真實檔案：限定池不歪率（99 抽限定 S 全部可判定，零�
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
-  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [23, 13, 0]);
+  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [24, 14, 0]);
   assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [3, 2, 0]);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
