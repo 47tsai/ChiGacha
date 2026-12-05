@@ -189,6 +189,9 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 18px; font-weight: 800; transform: rotate(-8deg);
   }
+  /* 歪印預留位：每列行尾都留 36px 圓章位置，沒歪的留空佔位（visibility 隱藏但佔空間），
+   * 所有列的 .pbar 容器寬度一致，墊數條長度只照墊數／保底比例，不因留空位被壓短。 */
+  .seal--empty { visibility: hidden; }
   /* 已墊行：微信式小綠條，只寫「已墊X抽」 */
   .pity-pill {
     display: inline-flex; align-items: center; height: 30px; padding: 0 12px;

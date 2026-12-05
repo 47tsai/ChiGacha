@@ -80,6 +80,7 @@ function pityRowHtml(poolSum) {
   return `<div class="srow pity-row">
     <div class="pic"><div class="initial">?</div></div>
     <div class="pity-pill">已墊${poolSum.pity}抽</div>
+    <span class="seal seal--empty" aria-hidden="true"></span>
   </div>`;
 }
 
@@ -111,7 +112,7 @@ function renderPool() {
         const hot = info && r.pity >= info.soft;
         return `<div class="srow">${picHtml(r)}
           <div class="pbar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
-          ${cls === 'off' ? '<span class="seal">歪</span>' : ''}
+          ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal seal--empty" aria-hidden="true"></span>'}
         </div>`;
       }).join('')}`;
 }
