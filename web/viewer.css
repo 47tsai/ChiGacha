@@ -170,8 +170,7 @@
   .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
   .pools button.on { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
   .pools button.on small { color: var(--chi-color-accent); }
-  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--chi-color-border-subtle); }
-  .srow:first-of-type { border-top: 0; }
+  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
   .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
   .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
