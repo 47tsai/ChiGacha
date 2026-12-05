@@ -479,7 +479,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
   assert.equal(pityOn(hsrS, '1413', '2025-09-24'), 75); // 長夜月
   assert.equal(pityOn(hsrS, '1415', '2025-11-05'), 53); // 昔漣（首次 UP 日 2025-11-05）
-  assert.equal(pityOn(hsrS, '1101', '2026-02-25'), 82); // 布洛妮婭
+  assert.equal(pityOn(hsrS, '1101', '2025-10-20'), 82); // 布洛妮婭（齊確認改到昔漣之前）
   assert.equal(pityOn(hsrS, '1101', '2026-02-26'), 77); // 布洛妮婭（歪，爻光前）
   assert.equal(pityOn(hsrS, '1401', '2025-01-15'), 75); // 大黑塔
 
