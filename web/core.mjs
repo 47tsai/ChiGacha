@@ -704,17 +704,30 @@ export function poolLabel(gameId, gachaType) {
   return map[String(gachaType)] || (gameId === 'nap' ? napApi[String(gachaType)] : undefined) || `池 ${gachaType}`;
 }
 
-// 保底數（HoyoBuddy constants.py）。條子三段色固定分段，照星穹鐵道工坊：
-// 綠＜60，黃 60～67，紅 ≥68；soft（hard−16）保留在回傳值內供參考，條子變色不用它。
+// 保底數（HoyoBuddy constants.py）。soft（hard−16）保留在回傳值內供參考，條子變色不用它。
 const HARD_PITY = {
   hk4e: { 100: 20, 200: 90, 301: 90, 302: 80, 500: 90, 1000: 70 },
   hkrpg: { 1: 90, 2: 50, 11: 90, 12: 80, 21: 90, 22: 80 },
   nap: { 2001: 90, 2002: 80, 2003: 90, 3001: 80, 102: 90, 103: 80 },
 };
+
+// 條子滿刻度＝90 抽（齊定）：條長＝墊數／90，與該池保底無關；
+// 白字只寫在條子裡（條子太短時顯示在條子右邊），不參與長度計算
+// （viewer 用 inline width＋flex:none，字再長也不撐寬／壓短條子）。
+export const BAR_FULL_PULLS = 90;
+
+/** 條長百分比：墊數／90；超過滿條不超出 100%。 */
+export function barPct(pity) {
+  return Math.min(100, (pity / BAR_FULL_PULLS) * 100);
+}
+
+// 條子三段色分段不寫死，從每池保底去算：黃從保底×2/3 起、紅從保底×3/4 起。
+// 保底 90 的池：黃 60～67、紅 ≥68（與星穹鐵道工坊一致）；保底 80：黃 53～59、紅 ≥60；
+// 保底 70：黃 47～52、紅 ≥53；保底 50：黃 33～37、紅 ≥38；保底 20：黃 13～14、紅 ≥15。
 export function pityInfo(gameId, gachaType) {
   const hard = HARD_PITY[gameId]?.[String(gachaType)];
   if (!hard) return null;
-  return { hard, soft: hard - 16, warm: 60, hot: 68 };
+  return { hard, soft: hard - 16, warm: Math.round(hard * 2 / 3), hot: Math.round(hard * 3 / 4) };
 }
 
 /**

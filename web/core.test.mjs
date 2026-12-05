@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
-  isSRecord, sPulls, poolLabel, pityInfo, toTaipeiTime, buildBannerIndex,
+  isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
 } from './core.mjs';
 
@@ -394,11 +394,22 @@ test('poolLabel：重映池與非標準池有名字，未知池顯示編號', ()
   assert.equal(poolLabel('hk4e', '999'), '池 999');
 });
 
-test('pityInfo：保底數；條子三段色固定分段（照星穹鐵道工坊：黃 60～67、紅 ≥68）', () => {
+test('pityInfo：保底數；條子三段色分段從每池保底去算（黃＝保底×2/3、紅＝保底×3/4），不寫死', () => {
   assert.deepEqual(pityInfo('nap', '2001'), { hard: 90, soft: 74, warm: 60, hot: 68 });
-  assert.deepEqual(pityInfo('nap', '2002'), { hard: 80, soft: 64, warm: 60, hot: 68 });
+  assert.deepEqual(pityInfo('nap', '2002'), { hard: 80, soft: 64, warm: 53, hot: 60 });
   assert.deepEqual(pityInfo('hk4e', '301'), { hard: 90, soft: 74, warm: 60, hot: 68 });
+  assert.deepEqual(pityInfo('hk4e', '1000'), { hard: 70, soft: 54, warm: 47, hot: 53 });
+  assert.deepEqual(pityInfo('hkrpg', '2'), { hard: 50, soft: 34, warm: 33, hot: 38 });
+  assert.deepEqual(pityInfo('hk4e', '100'), { hard: 20, soft: 4, warm: 13, hot: 15 });
   assert.equal(pityInfo('hk4e', '999'), null);
+});
+
+test('barPct：條長＝墊數／90（滿條＝90 抽），與池保底無關；白字不參與長度', () => {
+  assert.equal(BAR_FULL_PULLS, 90);
+  assert.equal(barPct(0), 0);
+  assert.equal(barPct(45), 50);
+  assert.equal(barPct(90), 100);
+  assert.equal(barPct(120), 100); // 超過滿條不超出 100%
 });
 
 test('luckTitle：平均出金對應的歐氣稱號', () => {

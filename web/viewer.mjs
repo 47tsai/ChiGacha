@@ -2,7 +2,7 @@
 // 匯入／連結讀取／匯出在 import 頁，設定在 settings 頁，分工見 README。
 // 版面與邏輯三遊戲共用；遊戲由所在頁面在載入前設定 window.CHIGACHA_GAME。
 import {
-  GAMES, summarize, sPulls, poolLabel, pityInfo,
+  GAMES, summarize, sPulls, poolLabel, pityInfo, barPct,
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
@@ -75,7 +75,7 @@ function wallSection(records, title, pools) {
     `</div>`;
 }
 
-/** 墊數條顏色（照星穹鐵道工坊固定分段）：綠＜60，黃 60～67，紅 ≥68；info 為 null 時一律綠 */
+/** 墊數條顏色：分段從每池保底去算（pityInfo 的 warm/hot），不寫死；info 為 null 時一律綠 */
 function barClass(info, pity) {
   if (!info) return '';
   if (pity >= info.hot) return 'hot';
@@ -83,10 +83,11 @@ function barClass(info, pity) {
   return '';
 }
 
-/** 已墊行：與 S 列共用同一條固定軌道（.pbar），條長只由目前墊數／保底比例決定；
- * 獨立一列，不影響任何 S 列條子的長度；行尾留空佔位，不顯示空圈圈 */
+/** 已墊行：與 S 列共用同一條固定軌道（.pbar），條長＝墊數／90（滿條＝90 抽）；
+ * 獨立一列，不影響任何 S 列條子的長度；白字不影響條長（inline width＋flex:none）；
+ * 行尾留空佔位，不顯示空圈圈 */
 function pityRowHtml(poolSum, info) {
-  const pct = info ? Math.min(100, (poolSum.pity / info.hard) * 100) : 0;
+  const pct = barPct(poolSum.pity);
   const bar = barClass(info, poolSum.pity);
   const tiny = pct < 12;
   return `<div class="srow pity-row">
@@ -120,7 +121,7 @@ function renderPool() {
       : poolS.map((r) => {
         // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；歪的在行尾蓋紅色圓章
         const cls = isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null;
-        const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
+        const pct = barPct(r.pity);
         const bar = barClass(info, r.pity);
         const tiny = pct < 12;
         return `<div class="srow">${picHtml(r)}
