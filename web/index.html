@@ -276,7 +276,7 @@ function render() {
   if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
   const pool = state.pool;
   const poolSum = sum.byPool[pool];
-  const poolS = sPulls(d.records.filter((r) => String(r.gacha_type) === pool), game);
+  const poolS = [...sPulls(d.records.filter((r) => String(r.gacha_type) === pool), game)].reverse(); // 顯示新到舊（墊數已在 sPulls 內照舊到新算好）
   const info = pityInfo(game, pool);
   const isLimited = LIMITED_SET[game].has(pool);
 
