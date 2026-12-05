@@ -243,18 +243,21 @@
   }
 
   /* 紀錄頁：電腦版兩欄（左統計＋S 牆、右條子）；手機單欄不變。
-   * 兩欄只在 ≥1280px 生效：左欄 320px，右欄至少要放得下墊數條一整列
-   * （頭像 44＋間距 10＋軌道 540＋間距 10＋歪章 36＝640px），
-   * 1280px 視窗扣掉 232px 側邊欄、48px 內距，右欄 664px，剛好放得下；
-   * 斷點取 1280 而非 1360，是為了 1920 寬螢幕開 150% 縮放（CSS 寬 1280px）
-   * 也能進兩欄；窄一點的電腦維持單欄 720px，不會把條子擠爆；條子本身不動。 */
+   * 兩欄只在 ≥1200px 生效（不是 1280）：齊的電腦 14 吋 1920×1080、Windows 150% 縮放時
+   * CSS 視窗寬只有 1280px，再扣掉 Windows 傳統捲軸約 15px 只剩約 1265px，1280 斷點
+   * 永遠觸發不了，這就是上次推了兩欄、齊那邊還是單欄的原因；1200 留有餘裕。
+   * 左欄 320px；右欄軌道不寫死 540px，改成「最多 540、窄了就跟著縮」
+   * （flex:1＋max-width），因為斷點附近右欄卡片內容寬只有約 600px，塞不下一整列
+   * （頭像 44＋間距 10＋軌道 540＋間距 10＋歪章 36＝640px），寫死會溢出卡片；
+   * 條長仍是墊數／90 的百分比，各列共用同一條軌道，寬螢幕仍是 540px。 */
   .viewer-cols { display: block; }
   .viewer-side { display: flex; flex-direction: column; gap: 12px; }
   .viewer-side .card { margin-bottom: 0; }
-  @media (min-width: 1280px) {
+  @media (min-width: 1200px) {
     .wrap { max-width: 1240px; }
     .viewer-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
     .viewer-cols > .pool-sec { margin-bottom: 0; }
+    .viewer-cols .srow .pbar { flex: 1 1 auto; width: auto; max-width: var(--pbar-full); min-width: 0; }
   }
 
   /* 首頁：遊戲卡片（由 games.json 驅動，新增遊戲自動出現） */
