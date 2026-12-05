@@ -166,26 +166,30 @@ function renderAll() {
   const wallPerm = wallSection(d.records, '常駐 S', pools.filter((p) => !LIMITED_SET.has(p)));
 
   app.innerHTML = `
-  <div class="card">
-    <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
-    <div class="big3">
-      <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
-      <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
-      <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
-    </div>
-    ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
-    <div class="stats">
-      <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
-      <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每 UP 平均</div></div>
-      <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
-      <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
-    </div>
-  </div>
+  <div class="viewer-cols">
+    <div class="viewer-side">
+      <div class="card">
+        <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
+        <div class="big3">
+          <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+          <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
+          <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+        </div>
+        ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
+        <div class="stats">
+          <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
+          <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每 UP 平均</div></div>
+          <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
+          <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
+        </div>
+      </div>
 
-  <div class="card wall">${wallLimited}</div>
-  <div class="card wall">${wallPerm}</div>
+      <div class="card wall">${wallLimited}</div>
+      <div class="card wall">${wallPerm}</div>
+    </div>
 
-  <div class="card pool-sec" id="poolSec"></div>`;
+    <div class="card pool-sec" id="poolSec"></div>
+  </div>`;
 
   // 池子切換用事件委派（綁一次就好，不用每次重繪重綁）
   $('#poolSec').addEventListener('click', (e) => {

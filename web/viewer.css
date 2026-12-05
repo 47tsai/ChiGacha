@@ -242,6 +242,19 @@
     .brand-mark { font-size: 22px; }
   }
 
+  /* 紀錄頁：電腦版兩欄（左統計＋S 牆、右條子）；手機單欄不變。
+   * 兩欄只在 ≥1360px 生效：左欄 320px，右欄至少要放得下墊數條一整列
+   * （頭像 44＋間距 10＋軌道 540＋間距 10＋歪章 36＝640px），
+   * 窄一點的電腦維持單欄 720px，不會把條子擠爆；條子本身不動。 */
+  .viewer-cols { display: block; }
+  .viewer-side { display: flex; flex-direction: column; gap: 12px; }
+  .viewer-side .card { margin-bottom: 0; }
+  @media (min-width: 1360px) {
+    .wrap { max-width: 1240px; }
+    .viewer-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .viewer-cols > .pool-sec { margin-bottom: 0; }
+  }
+
   /* 首頁：遊戲卡片（由 games.json 驅動，新增遊戲自動出現） */
   .home-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .game-card { display: block; text-decoration: none; color: inherit; }
