@@ -1,0 +1,1211 @@
+{
+ "game": "nap",
+ "items": {
+  "1011": {
+   "name": "安比",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1011.png"
+  },
+  "1021": {
+   "name": "貓又",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1021.png"
+  },
+  "1031": {
+   "name": "妮可",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1031.png"
+  },
+  "1041": {
+   "name": "「11號」",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1041.png"
+  },
+  "1051": {
+   "name": "伊德海莉",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1051.png"
+  },
+  "1061": {
+   "name": "可琳",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1061.png"
+  },
+  "1071": {
+   "name": "凱撒",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1071.png"
+  },
+  "1081": {
+   "name": "比利",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1081.png"
+  },
+  "1091": {
+   "name": "雅",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1091.png"
+  },
+  "1101": {
+   "name": "珂蕾妲",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1101.png"
+  },
+  "1111": {
+   "name": "安東",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1111.png"
+  },
+  "1121": {
+   "name": "本",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1121.png"
+  },
+  "1131": {
+   "name": "蒼角",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1131.png"
+  },
+  "1141": {
+   "name": "萊卡恩",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1141.png"
+  },
+  "1151": {
+   "name": "露西",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1151.png"
+  },
+  "1161": {
+   "name": "萊特",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1161.png"
+  },
+  "1171": {
+   "name": "柏妮思",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1171.png"
+  },
+  "1181": {
+   "name": "格莉絲",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1181.png"
+  },
+  "1191": {
+   "name": "艾蓮",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1191.png"
+  },
+  "1201": {
+   "name": "悠真",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1201.png"
+  },
+  "1211": {
+   "name": "麗娜",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1211.png"
+  },
+  "1221": {
+   "name": "柳",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1221.png"
+  },
+  "1241": {
+   "name": "朱鳶",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1241.png"
+  },
+  "1251": {
+   "name": "青衣",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1251.png"
+  },
+  "1261": {
+   "name": "簡",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1261.png"
+  },
+  "1271": {
+   "name": "賽斯",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1271.png"
+  },
+  "1281": {
+   "name": "派派",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1281.png"
+  },
+  "1291": {
+   "name": "雨果",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1291.png"
+  },
+  "1301": {
+   "name": "奧菲絲&「鬼火」",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1301.png"
+  },
+  "1311": {
+   "name": "耀嘉音",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1311.png"
+  },
+  "1321": {
+   "name": "伊芙琳",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1321.png"
+  },
+  "1331": {
+   "name": "薇薇安",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1331.png"
+  },
+  "1341": {
+   "name": "照",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1341.png"
+  },
+  "1351": {
+   "name": "波可娜",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1351.png"
+  },
+  "1361": {
+   "name": "「扳機」",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1361.png"
+  },
+  "1371": {
+   "name": "儀玄",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1371.png"
+  },
+  "1381": {
+   "name": "零號·安比",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1381.png"
+  },
+  "1391": {
+   "name": "橘福福",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1391.png"
+  },
+  "1401": {
+   "name": "愛麗絲",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1401.png"
+  },
+  "1411": {
+   "name": "柚葉",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1411.png"
+  },
+  "1421": {
+   "name": "潘引壺",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1421.png"
+  },
+  "1431": {
+   "name": "葉瞬光",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1431.png"
+  },
+  "1441": {
+   "name": "真斗",
+   "rank": 4,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1441.png"
+  },
+  "1451": {
+   "name": "盧西婭",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1451.png"
+  },
+  "1461": {
+   "name": "「席德」",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1461.png"
+  },
+  "1471": {
+   "name": "般岳",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1471.png"
+  },
+  "1481": {
+   "name": "琉音",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1481.png"
+  },
+  "1491": {
+   "name": "千夏",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1491.png"
+  },
+  "1501": {
+   "name": "愛芮",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1501.png"
+  },
+  "1511": {
+   "name": "南宮羽",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1511.png"
+  },
+  "1521": {
+   "name": "希希芙",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1521.png"
+  },
+  "1531": {
+   "name": "星徽·比利",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1531.png"
+  },
+  "1541": {
+   "name": "普羅米婭",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1541.png"
+  },
+  "1551": {
+   "name": "佩洛伊斯",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1551.png"
+  },
+  "1561": {
+   "name": "維琳娜",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1561.png"
+  },
+  "1571": {
+   "name": "諾姆",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1571.png"
+  },
+  "1581": {
+   "name": "蕾米埃爾",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1581.png"
+  },
+  "1591": {
+   "name": "希格莉德",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1591.png"
+  },
+  "1601": {
+   "name": "挽晝",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1601.png"
+  },
+  "1641": {
+   "name": "菲歐妮",
+   "rank": 5,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1641.png"
+  },
+  "2011": {
+   "name": "哲",
+   "rank": 3,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_2011.png"
+  },
+  "2021": {
+   "name": "鈴",
+   "rank": 3,
+   "type": "agent",
+   "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_2021.png"
+  },
+  "12001": {
+   "name": "「月相」-望",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12002": {
+   "name": "「月相」-晦",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12003": {
+   "name": "「月相」-朔",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12004": {
+   "name": "「殘響」-Ⅰ型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12005": {
+   "name": "「殘響」-Ⅱ型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12006": {
+   "name": "「殘響」-Ⅲ型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12007": {
+   "name": "「湍流」-銃型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12008": {
+   "name": "「湍流」-矢型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12009": {
+   "name": "「湍流」-斧型",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12010": {
+   "name": "「電磁暴」-壹式",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12011": {
+   "name": "「電磁暴」-貳式",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12012": {
+   "name": "「電磁暴」-參式",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12013": {
+   "name": "「恆等式」-本格",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12014": {
+   "name": "「恆等式」-變格",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "12015": {
+   "name": "「灰燼」-鈷藍",
+   "rank": 3,
+   "type": "wengine",
+   "icon": null
+  },
+  "13001": {
+   "name": "街頭巨星",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13002": {
+   "name": "時光切片",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13003": {
+   "name": "雨林饕客",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13004": {
+   "name": "星徽引擎",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13005": {
+   "name": "人為刀俎",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13006": {
+   "name": "貴重骨核",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13007": {
+   "name": "正版變身器",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13008": {
+   "name": "雙生泣星",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13009": {
+   "name": "觸電唇彩",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13010": {
+   "name": "兔能環",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13011": {
+   "name": "春日融融",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13012": {
+   "name": "幻變魔方",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13013": {
+   "name": "鎏金花信",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13014": {
+   "name": "電波漫步",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13015": {
+   "name": "強音熱望",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13016": {
+   "name": "光影刻刀",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13018": {
+   "name": "咚噠回聲",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13019": {
+   "name": "青漪靈鼎",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13020": {
+   "name": "炎炙沸釜",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13101": {
+   "name": "德瑪拉電池Ⅱ型",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13103": {
+   "name": "聚寶箱",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13106": {
+   "name": "居家服務員",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13108": {
+   "name": "仿製星徽引擎",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13111": {
+   "name": "旋鑽機-赤軸",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13112": {
+   "name": "比格氣缸",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13113": {
+   "name": "含羞惡面",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13115": {
+   "name": "好鬥的阿炮",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13127": {
+   "name": "維序者-特化型",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13128": {
+   "name": "轟鳴座駕",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13135": {
+   "name": "裁紙刀",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13142": {
+   "name": "震元奇樞",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "13144": {
+   "name": "燔火朧夜",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "14001": {
+   "name": "加農轉子",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "14002": {
+   "name": "逍遙遊球",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "14003": {
+   "name": "左輪轉子",
+   "rank": 4,
+   "type": "wengine",
+   "icon": null
+  },
+  "14102": {
+   "name": "鋼鐵肉墊",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/c231825683b1f99f168bbcc831aed9d4.png"
+  },
+  "14104": {
+   "name": "硫磺石",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/f58ef8dd6b34f8ef0f4a131e81344ee4.png"
+  },
+  "14105": {
+   "name": "海妖搖籃",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14107": {
+   "name": "奔襲獠牙",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14109": {
+   "name": "霰落星殿",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/ed5594caf8ef7208107ccca1fd1d7c6f.png"
+  },
+  "14110": {
+   "name": "燃獄齒輪",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/18aea68562725e562d359fbf26248ccb.png"
+  },
+  "14114": {
+   "name": "拘縛者",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/c3d5cc6f3880e889319371c3688de536.png"
+  },
+  "14116": {
+   "name": "焰心桂冠",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14117": {
+   "name": "灼心搖壺",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14118": {
+   "name": "嵌合編譯器",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14119": {
+   "name": "深海訪客",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14120": {
+   "name": "殘心青囊",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14121": {
+   "name": "啜泣搖籃",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14122": {
+   "name": "時流賢者",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14124": {
+   "name": "防暴者Ⅵ型",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14125": {
+   "name": "玉壺青冰",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14126": {
+   "name": "淬鋒鉗刺",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14129": {
+   "name": "千面日隕",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14130": {
+   "name": "囂槍喧焰",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14131": {
+   "name": "玲瓏妝匣",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14132": {
+   "name": "心弦夜響",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/da9fb27b45242665a327e2e159630cad.png"
+  },
+  "14133": {
+   "name": "飛鳥星夢",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14134": {
+   "name": "半糖雪兔",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14136": {
+   "name": "索魂影眸",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14137": {
+   "name": "青溟籠舍",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/a57e36f1c2e2346e1dd82b11ed7f8840.png"
+  },
+  "14138": {
+   "name": "犧牲潔純",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14139": {
+   "name": "福虓爐爐",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14140": {
+   "name": "十方鍛星",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14141": {
+   "name": "狸法七變化",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14143": {
+   "name": "雲霓孤光",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/8c30ac4357b3f6ff01ad5ed5890f2bfd.png"
+  },
+  "14145": {
+   "name": "鑄夢爐歌",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14146": {
+   "name": "機巧心種",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14147": {
+   "name": "怒目金剛",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14148": {
+   "name": "昨夜來電",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14149": {
+   "name": "思絡成歌",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14150": {
+   "name": "殼中之靈",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14151": {
+   "name": "霓虹妄想",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14152": {
+   "name": "鱗齒尋蹤",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14153": {
+   "name": "輝騎面鎧",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14154": {
+   "name": "朔月裁霜",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14155": {
+   "name": "日冕遺蛻",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14156": {
+   "name": "琳琅鎏心",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14157": {
+   "name": "首席跟班",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14158": {
+   "name": "空羽復歸之詩",
+   "rank": 5,
+   "type": "wengine",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/7da8b08b39a597aa5a626998203e2abf.png"
+  },
+  "14159": {
+   "name": "驍騎禮贊",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "14160": {
+   "name": "蜃炎夢火",
+   "rank": 5,
+   "type": "wengine",
+   "icon": null
+  },
+  "50001": {
+   "name": "伊埃斯",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53001": {
+   "name": "企鵝布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53002": {
+   "name": "招財布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53003": {
+   "name": "尋寶布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53004": {
+   "name": "撲擊布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53005": {
+   "name": "紙箱布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53006": {
+   "name": "紙袋布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53007": {
+   "name": "淚眼布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53008": {
+   "name": "果核布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53009": {
+   "name": "飛鏢布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53010": {
+   "name": "電擊布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53011": {
+   "name": "磁力布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53012": {
+   "name": "氣壓布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53013": {
+   "name": "不良布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53014": {
+   "name": "加班布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53015": {
+   "name": "格鬥布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53016": {
+   "name": "聖劍布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53017": {
+   "name": "騎士布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53019": {
+   "name": "樂玩布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "53021": {
+   "name": "幽浮布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54001": {
+   "name": "鯊牙布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54002": {
+   "name": "阿全",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54003": {
+   "name": "惡魔布",
+   "rank": 4,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54004": {
+   "name": "巴特勒",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/088e5b2bbdf578c92b680fcc76629989.png"
+  },
+  "54005": {
+   "name": "艾米莉安",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/812e3559fbafebde88b7dcb9f7c22b70.png"
+  },
+  "54006": {
+   "name": "飆速布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54008": {
+   "name": "插頭布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54009": {
+   "name": "共鳴布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54010": {
+   "name": "阿飯",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/a5c607e534a83bc4d37d0103557d9871.png"
+  },
+  "54011": {
+   "name": "赤紅莫庫斯",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/886e35843aedad1019f055c97d256adb.png"
+  },
+  "54012": {
+   "name": "阿崔巡查",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/2926ead4ce882338a65272803a42a77e.png"
+  },
+  "54013": {
+   "name": "左輪布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54014": {
+   "name": "格列佛探員",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54015": {
+   "name": "喀嚓仔",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/7fbe6ef8dd39d596a047634f591fc67e.png"
+  },
+  "54016": {
+   "name": "羅賓",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/d32a6d2005154792df89f424d101e186.png"
+  },
+  "54017": {
+   "name": "獅耶",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  },
+  "54018": {
+   "name": "艾絲彌小姐",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/aa045ae0b435bff828fd6e6a5fe3d3a4.png"
+  },
+  "54019": {
+   "name": "「墨丘利」",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/ccd4490be97d1e0fff35e968c29e0a37.png"
+  },
+  "54020": {
+   "name": "比克布利克",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/1dd96a6090f9779d9a00d35c29e28250.png"
+  },
+  "54021": {
+   "name": "芽芽",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/e0c54e785334fed145e2f6e44d1085dd.png"
+  },
+  "54022": {
+   "name": "超極傑克",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/b5d08a618b1bf08053b0a56cff3de143.png"
+  },
+  "54023": {
+   "name": "艾瑞兒",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": "https://act-webstatic.hoyoverse.com/darkmatter/nap/prod_gf_cn/item_icon_ub3eje/4eefe4be7e1ca6f0f6b968f8811df999.png"
+  },
+  "54024": {
+   "name": "夢遊布",
+   "rank": 5,
+   "type": "bangboo",
+   "icon": null
+  }
+ }
+}

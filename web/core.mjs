@@ -68,12 +68,17 @@ export const GAMES = {
   },
 };
 
-// 官方 API rank_type → UIGF rank_type（API 2/3/4 = B/A/S → UIGF 3/4/5）
-export function apiRankToUigf(rank) {
-  return String(Number(rank) + 1);
+// 官方 API rank_type → UIGF rank_type。
+// 絕區零：API 2/3/4（B/A/S）→ UIGF 3/4/5，須 +1；
+// 原神／崩鐵：官方 API 回傳即為星級（3/4/5），與 UIGF 相同，不加。
+// （舊版無條件 +1 只對絕區零正確，原神／崩鐵抓取會把 5 星寫成 6 星，2026-12-05 修正。）
+export function apiRankToUigf(rank, gameId = 'nap') {
+  const n = Number(rank);
+  return String(gameId === 'nap' ? n + 1 : n);
 }
-export function uigfRankToApi(rank) {
-  return String(Number(rank) - 1);
+export function uigfRankToApi(rank, gameId = 'nap') {
+  const n = Number(rank);
+  return String(gameId === 'nap' ? n - 1 : n);
 }
 
 const URL_REGEX = /^https:\/\/.*(mihoyo\.com|hoyoverse\.com).*\?.*(authkey=.+).*$/i;
@@ -215,11 +220,13 @@ function isTimeoutError(e) {
 /**
  * metadata 補值（對照上游 gacha_fetcher.rs，issues #59/#163/#166）：
  * 絕區零／崩鐵 API 有時回空的 name / rank_type / item_type，須以 item_id 查表補回。
- * metadata 格式：{ [item_id]: { name, rank（API rank_type，2/3/4）, type } }，
+ * metadata 格式：{ [item_id]: { name, rank, type } }，
  * 可由 Map 或一般物件傳入；不傳則不補值（缺欄位會留在 findIncomplete 的回報裡）。
- * 注意：這裡補的是 API rank，轉 UIGF 時才 +1。
+ * 注意：entry.rank 的基準依遊戲而異——絕區零種子表存的是 API rank（2/3/4），
+ * 原神／崩鐵種子表存的是 UIGF 星級（3/4/5，因官方 API 回傳即為星級）；
+ * gameId 決定補 rank 時要不要 +1，傳錯遊戲會補錯星級。
  */
-export function applyMetadata(rec, metadata) {
+export function applyMetadata(rec, metadata, gameId = 'nap') {
   if (!metadata) return rec;
   if (rec.name && rec.rank_type && rec.item_type) return rec; // 欄位齊全就不查表
   const entry = metadata instanceof Map
@@ -229,14 +236,14 @@ export function applyMetadata(rec, metadata) {
   return {
     ...rec,
     name: rec.name || entry.name || '',
-    // entry.rank 是 API rank_type，補進 UIGF 欄位前須 +1（與 apiRecordToUigf 一致）
-    rank_type: rec.rank_type || (entry.rank != null ? apiRankToUigf(entry.rank) : ''),
+    // 絕區零 entry.rank 是 API rank，補進 UIGF 欄位前須 +1；原／鐵 entry.rank 已是 UIGF 星級，直接用
+    rank_type: rec.rank_type || (entry.rank != null ? apiRankToUigf(entry.rank, gameId) : ''),
     item_type: rec.item_type || entry.type || '',
   };
 }
 
 /** 官方一筆 log → UIGF v4 形狀的內部紀錄（id 保留字串，避免大整數精度遺失）。 */
-export function apiRecordToUigf(rec, pool, metadata = null) {
+export function apiRecordToUigf(rec, pool, metadata = null, gameId = 'nap') {
   const base = {
     uid: String(rec.uid),
     gacha_id: String(rec.gacha_id ?? '0'),
@@ -248,10 +255,10 @@ export function apiRecordToUigf(rec, pool, metadata = null) {
     name: String(rec.name ?? rec.item_name ?? ''),
     lang: String(rec.lang ?? ''),
     item_type: String(rec.item_type ?? ''),
-    rank_type: rec.rank_type === '' || rec.rank_type == null ? '' : apiRankToUigf(rec.rank_type),
+    rank_type: rec.rank_type === '' || rec.rank_type == null ? '' : apiRankToUigf(rec.rank_type, gameId),
     id: String(rec.id),
   };
-  return applyMetadata(base, metadata);
+  return applyMetadata(base, metadata, gameId);
 }
 
 /** 找出缺 name 或 rank_type 的不完整紀錄（API 回空欄位且 metadata 也補不到）。 */
@@ -290,7 +297,7 @@ export async function fetchPool(fetchFn, parsed, pool, opts = {}) {
         hitStop = true;
         break;
       }
-      const row = apiRecordToUigf(rec, pool, metadata);
+      const row = apiRecordToUigf(rec, pool, metadata, parsed.game);
       if ((!row.name || !row.rank_type || !row.item_type) && onIncomplete) onIncomplete(row);
       results.push(row);
     }
@@ -378,29 +385,110 @@ export function mergeRecords(existing, incoming, expectedUid = null) {
 // ZZZ 官方 API gacha_type → UIGF（匯入的 CSV / 舊版檔若用官方型別才需要轉）
 const API_TO_UIGF_NAP = { 1: 2003, 2: 2001, 3: 2002, 5: 3001 };
 
-function normalizeRecord(raw, gameId) {
+function normalizeRecord(raw, gameId, accountUid = null) {
   const r = { ...raw };
   for (const k of ['uid', 'gacha_id', 'gacha_type', 'item_id', 'count', 'time', 'name', 'lang', 'item_type', 'rank_type', 'id']) {
     if (r[k] === undefined || r[k] === null) r[k] = '';
     else r[k] = String(r[k]);
   }
+  // UID：每筆沒有就用帳號層的補（UIGF v4 多帳號格式的帳號層 uid；HoyoBuddy 匯出檔每筆皆無 uid）
+  if (!r.uid && accountUid) r.uid = String(accountUid);
+  // 池：uigf_gacha_type 優先（UIGF 標準：它才是池的 UIGF 型別，gacha_type 是官方型別；
+  // 例如角色活動池-2 的官方 gacha_type 是 400，uigf_gacha_type 是 301）
+  const uigfGt = raw.uigf_gacha_type;
+  if (uigfGt !== undefined && uigfGt !== null && uigfGt !== '' && !Number.isNaN(Number(uigfGt))) {
+    r.gacha_type = String(Number(uigfGt));
+  }
   if (gameId === 'nap') {
     const gt = Number(r.gacha_type);
     if (API_TO_UIGF_NAP[gt]) r.gacha_type = String(API_TO_UIGF_NAP[gt]); // 官方型別 → UIGF
   }
+  if (!r.count) r.count = '1';
+  if (!r.gacha_id) r.gacha_id = '0';
   if (!r.time || !r.id) throw new Error('匯入資料缺 time 或 id');
   return r;
 }
 
+// UIGF v4 多遊戲格式的遊戲鍵 → 內部遊戲 id（hksr 為 hkrpg 的別名）
+const UIGF_GAME_KEYS = { hk4e: 'hk4e', hkrpg: 'hkrpg', hksr: 'hkrpg', nap: 'nap' };
+const GAME_TO_UIGF_KEY = { hk4e: 'hk4e', hkrpg: 'hkrpg', nap: 'nap' };
+
+function uigfVersionOf(data) {
+  // HoyoBuddy 匯出用 info.version（'v4.0'），標準 UIGF 用 info.uigf_version
+  return String(data?.info?.uigf_version || data?.info?.version || '');
+}
+
+/**
+ * UIGF 解析（v2.0–v4.2），認得三種形狀：
+ *   1. {info, list} 單一帳號（v2 / v3 / v4 簡化版，含本專案匯出格式）
+ *   2. {info, hk4e|hkrpg|nap: [{uid, timezone, list}, ...]} v4 多遊戲多帳號
+ *      （HoyoBuddy v1.19 匯出即此格式；每筆無 uid、無 name、無 item_type，uid 只在帳號層）
+ *   3. {info, hk4e: {uid, list}} 單一帳號物件版
+ * 回傳 { uid, records, format, game }。gameId 指定要取的遊戲；沒指定則取第一個非空區段。
+ */
 function parseUigfJson(data, gameId) {
-  const version = data?.info?.uigf_version || '';
-  if (!/^v[234]\./.test(version)) {
-    throw new Error(`不支援的 UIGF 版本：${version || '（無版本）'}，支援 v2.0–v4.2`);
+  const version = uigfVersionOf(data);
+  if (version && !/^v[234]\./.test(version)) {
+    throw new Error(`不支援的 UIGF 版本：${version}，支援 v2.0–v4.2`);
   }
+  const verLabel = version || 'v4.0';
+  const presentGames = Object.keys(UIGF_GAME_KEYS).filter((k) => {
+    const sec = data?.[k];
+    if (Array.isArray(sec)) return sec.length > 0;
+    return sec && typeof sec === 'object';
+  });
+  const pickSection = (key) => {
+    const sec = data?.[key];
+    if (!sec) return null;
+    return Array.isArray(sec) ? sec : [sec];
+  };
+  let section = null;
+  let sectionGame = null;
+  const wantKey = gameId ? GAME_TO_UIGF_KEY[gameId] : null;
+  if (wantKey) {
+    section = pickSection(wantKey);
+    if (section && section.length > 0) {
+      sectionGame = gameId;
+    } else if (Array.isArray(data?.list)) {
+      section = null; // 舊格式 {info, list}：沒有遊戲區段，退回舊路徑
+    } else {
+      const avail = presentGames.length > 0 ? presentGames.join('、') : '（無）';
+      throw new Error(`檔案裡沒有${GAMES[gameId]?.name || gameId}的紀錄，可用的遊戲：${avail}`);
+    }
+  } else if (presentGames.length > 0) {
+    const key = presentGames[0];
+    section = pickSection(key);
+    sectionGame = UIGF_GAME_KEYS[key];
+  }
+  if (section) {
+    const accounts = section.filter((a) => a && typeof a === 'object');
+    if (accounts.length === 0) throw new Error('UIGF 遊戲區段內沒有帳號資料');
+    const uids = [...new Set(accounts
+      .map((a) => (a.uid === undefined || a.uid === null || a.uid === '' ? null : String(a.uid)))
+      .filter(Boolean))];
+    if (uids.length > 1) {
+      throw new Error(`檔案內含多個帳號（UID：${uids.join('、')}），請分開匯出單一帳號再匯入`);
+    }
+    const uid = uids[0] || (data?.info?.uid ? String(data.info.uid) : null);
+    if (!uid) throw new Error('UIGF 檔缺少 UID（帳號層與 info 皆無），無法驗證帳號');
+    const records = [];
+    for (const acc of accounts) {
+      if (!Array.isArray(acc.list)) continue;
+      const lang = acc.lang || data?.info?.lang || '';
+      for (const r of acc.list) {
+        const row = normalizeRecord(r, sectionGame, uid);
+        if (!row.lang) row.lang = String(lang);
+        records.push(row);
+      }
+    }
+    if (records.length === 0) throw new Error('UIGF 遊戲區段內沒有紀錄（list 為空）');
+    return { uid, records, format: `UIGF ${verLabel}`, game: sectionGame };
+  }
+  // 舊格式：{info, list} 單一帳號
   const uid = data?.info?.uid;
   if (!uid) throw new Error('UIGF 檔缺少 info.uid，無法驗證帳號');
   if (!Array.isArray(data.list)) throw new Error('UIGF 檔缺少 list');
-  return { uid: String(uid), records: data.list.map((r) => normalizeRecord(r, gameId)), format: `UIGF ${version}` };
+  return { uid: String(uid), records: data.list.map((r) => normalizeRecord(r, gameId, String(uid))), format: `UIGF ${verLabel}`, game: gameId || null };
 }
 
 function parseSrgfJson(data, gameId) {
@@ -451,21 +539,55 @@ function parseCsv(text, gameId) {
 }
 
 /**
- * 匯入檔案內容（文字）→ { uid, records, format }。
- * 支援 UIGF v2.0–v4.2、SRGF v1.0、CSV。呼叫端再用 mergeRecords 合併並驗 UID。
+ * 匯入補值：用 item_id 查 metadata 種子表補 name / item_type。
+ * 只補這兩欄，不動 rank_type（各遊戲種子表的 rank 基準不同——絕區零表是 API rank，
+ * 原神／崩鐵表是 UIGF 星級；rank 在匯入檔裡本來就有，缺了就交給 findIncomplete 提醒）。
+ * metadata 可為 Map、一般物件 {item_id: {name, type}}，或 {items: {...}} 包裝。
+ * 補不到的紀錄原樣保留，不整批失敗。
  */
-export function parseImportFile(text, filename, gameId) {
+export function applyImportMetadata(record, metadata, gameId) {
+  if (!metadata) return record;
+  if (record.name && record.item_type) return record;
+  const table = metadata instanceof Map ? metadata : (metadata.items || metadata);
+  const entry = table instanceof Map
+    ? table.get(String(record.item_id))
+    : table[String(record.item_id)];
+  if (!entry) return record;
+  return {
+    ...record,
+    name: record.name || entry.name || '',
+    item_type: record.item_type || entry.type || '',
+  };
+}
+
+/**
+ * 匯入檔案內容（文字）→ { uid, records, format, game, incomplete }。
+ * 支援 UIGF v2.0–v4.2、SRGF v1.0、CSV。呼叫端再用 mergeRecords 合併並驗 UID。
+ * opts.metadata：種子表（見 applyImportMetadata），匯入時補 name / item_type；
+ * incomplete：補完仍缺 name 或 item_type 的紀錄（例如種子表沒有的新物品），呼叫端列入提醒。
+ */
+export function parseImportFile(text, filename, gameId, opts = {}) {
   const name = String(filename || '').toLowerCase();
-  if (name.endsWith('.csv')) return parseCsv(text, gameId);
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error('檔案不是合法的 JSON 或 CSV');
+  let parsed;
+  if (name.endsWith('.csv')) {
+    parsed = parseCsv(text, gameId);
+  } else {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('檔案不是合法的 JSON 或 CSV');
+    }
+    if (data?.info?.srgf_version) {
+      parsed = parseSrgfJson(data, gameId);
+    } else if (data?.info?.uigf_version || data?.info?.version || data?.hk4e || data?.hkrpg || data?.hksr || data?.nap || Array.isArray(data?.list)) {
+      parsed = parseUigfJson(data, gameId);
+    } else {
+      throw new Error('無法識別檔案格式：需為 UIGF / SRGF JSON 或 CSV');
+    }
   }
-  if (data?.info?.uigf_version) return parseUigfJson(data, gameId);
-  if (data?.info?.srgf_version) return parseSrgfJson(data, gameId);
-  throw new Error('無法識別檔案格式：需為 UIGF / SRGF JSON 或 CSV');
+  const records = parsed.records.map((r) => applyImportMetadata(r, opts.metadata, gameId));
+  return { ...parsed, records, incomplete: findIncomplete(records) };
 }
 
 /** 匯出 UIGF v4.0（多帳號合併格式的單帳號版，與齊的實檔同結構）。 */
@@ -500,14 +622,15 @@ export function exportCsv(records) {
 }
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */
-export function summarize(records) {
+export function summarize(records, gameId = null) {
   const byPool = {};
   let earliest = null;
   let latest = null;
+  let sTotal = 0;
   for (const r of records || []) {
     const p = byPool[r.gacha_type] || (byPool[r.gacha_type] = { count: 0, s: 0, pity: 0 });
     p.count += 1;
-    if (r.rank_type === '5') p.s += 1;
+    if (isSRecord(r, gameId)) { p.s += 1; sTotal += 1; }
     if (!earliest || r.time < earliest) earliest = r.time;
     if (!latest || r.time > latest) latest = r.time;
   }
@@ -516,10 +639,173 @@ export function summarize(records) {
     const rows = sortRecordsDesc((records || []).filter((r) => r.gacha_type === gt));
     let pity = 0;
     for (const r of rows) {
-      if (r.rank_type === '5') break;
+      if (isSRecord(r, gameId)) break;
       pity += 1;
     }
     p.pity = pity;
+    p.avg = p.s > 0 ? p.count / p.s : null; // 每金平均抽數
   }
-  return { total: (records || []).length, byPool, earliest, latest };
+  const total = (records || []).length;
+  return { total, s: sTotal, avgPity: sTotal > 0 ? total / sTotal : null, byPool, earliest, latest };
+}
+
+// ---- 顯示用：S 判定、墊數、池名、保底、UP/歪 ----
+
+/**
+ * 是否為 S（金）。絕區零匯入檔的 rank_type 是官方 API rank（S=4），
+ * UIGF 標準檔是 5，兩種都認；原神／崩鐵只認 5。
+ * gameId 不傳時維持舊行為（只認 '5'），既有測試不受影響。
+ */
+export function isSRecord(rec, gameId = null) {
+  if (gameId === 'nap') return rec.rank_type === '4' || rec.rank_type === '5';
+  return rec.rank_type === '5';
+}
+
+/** S 紀錄舊到新，每筆附墊數（從上一個 S 之後算起，含本抽）。墊數按池分別計算。 */
+export function sPulls(records, gameId = null) {
+  const rows = [...(records || [])].sort((a, b) => {
+    if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+    return compareIdDesc(b.id, a.id); // 同一秒：id 小的先（較早的一抽）
+  });
+  const sinceByPool = new Map();
+  const out = [];
+  for (const r of rows) {
+    const key = String(r.gacha_type);
+    const since = (sinceByPool.get(key) || 0) + 1;
+    sinceByPool.set(key, since);
+    if (isSRecord(r, gameId)) {
+      out.push({ ...r, pity: since });
+      sinceByPool.set(key, 0);
+    }
+  }
+  return out;
+}
+
+// UIGF 池型 → 顯示名稱（含絕區零重映 102/103、原神非標準 1000）
+const POOL_LABELS = {
+  hk4e: { 100: '新手', 200: '常駐', 301: '角色活動', 302: '武器活動', 500: '集錄', 1000: '其他' },
+  hkrpg: { 1: '常駐', 2: '新手', 11: '角色活動', 12: '光錐活動', 21: '聯動角色', 22: '聯動光錐' },
+  nap: { 2001: '獨家', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '復刻角色', 103: '復刻音擎' },
+};
+export function poolLabel(gameId, gachaType) {
+  const map = POOL_LABELS[gameId] || {};
+  // 絕區零舊檔可能仍用官方型別 1/2/3/5，顯示時同樣對照
+  const napApi = { 1: '常駐', 2: '獨家', 3: '音擎', 5: '邦布' };
+  return map[String(gachaType)] || (gameId === 'nap' ? napApi[String(gachaType)] : undefined) || `池 ${gachaType}`;
+}
+
+// 保底數（HoyoBuddy constants.py）。soft 僅供墊數條變色用：
+// 驗證過的絕區零軟保底（74／64）正好是 hard−16，其餘池沿用同一規則。
+const HARD_PITY = {
+  hk4e: { 100: 20, 200: 90, 301: 90, 302: 80, 500: 90, 1000: 70 },
+  hkrpg: { 1: 90, 2: 50, 11: 90, 12: 80, 21: 90, 22: 80 },
+  nap: { 2001: 90, 2002: 80, 2003: 90, 3001: 80, 102: 90, 103: 80 },
+};
+export function pityInfo(gameId, gachaType) {
+  const hard = HARD_PITY[gameId]?.[String(gachaType)];
+  if (!hard) return null;
+  return { hard, soft: hard - 16 };
+}
+
+/**
+ * 紀錄時間轉台北時間。檔案裡的時間不是 UTC 也不是台北時間，而是 UTC-8：
+ * 證據——上游 metadata 的卡池開始時間是台北時間（+08:00 明確標註），
+ * 若把檔案時間當 UTC（+8h），絕區零有 8 抽 S 會落在該角色第一次當 UP 的卡池
+ * 開始之前（例如柚葉 2025-07-15 19:28→台北 07-16 03:28，但 2.1 維護到 11:00
+ * 才開服，柚葉根本還抽不到）；改當 UTC-8（+16h），89 抽限定 S 全部落在
+ * 卡池時間內、零矛盾，且多抽恰好落在開池後數分鐘（如愛芮 1501 號卡
+ * 12:00 開池、抽在 12:02），原神／崩鐵的判定在兩種換算下完全相同。
+ * 來源應是匯出時把 UTC 時間又減了 8 小時（重複換算）。顯示與卡池比對一律用此換算。
+ */
+export function toTaipeiTime(timeStr) {
+  const d = new Date(String(timeStr).replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return String(timeStr);
+  d.setHours(d.getHours() + 16);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+// 限定池分類（50/50 角色池與 75/25 武器池分開算不歪率）
+export const LIMITED_CHAR_POOLS = { hk4e: ['301'], hkrpg: ['11', '21'], nap: ['2001', '102'] };
+export const LIMITED_WEAPON_POOLS = { hk4e: ['302'], hkrpg: ['12', '22'], nap: ['2002', '103'] };
+// 常駐池（每常駐平均用）
+export const PERMANENT_POOLS = { hk4e: ['200'], hkrpg: ['1'], nap: ['2003'] };
+
+/** banners.json → { gameId: [{ type, start, up: Set }] }，按 start 排序。 */
+export function buildBannerIndex(bannersByGame) {
+  const index = {};
+  for (const [gameId, list] of Object.entries(bannersByGame || {})) {
+    index[gameId] = (list || [])
+      .map((b) => ({ type: Number(b.type), start: String(b.start), up: new Set((b.up || []).map(String)) }))
+      .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  }
+  return index;
+}
+
+/**
+ * 判定一抽限定 S 是 UP 還是歪。
+ * 規則：取「開始時間最晚、且開始時間 <= 抽卡時間（台北時間）」的那個卡池，
+ * 抽到的物品在該池 UpGolden 內就是 UP，否則是歪。
+ * 用 start 而不用 end 比對：上游 metadata 的 EndTime 在絕區零有缺口／錯值
+ *（如 37 天的「一池」），start 與 UpGolden 才是可信的部分。
+ * 抽卡時間晚於最後一個已知卡池的開始時間、或遊戲沒有卡池資料時，回 'unknown'。
+ */
+export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeStr) {
+  const list = (bannerIndex?.[gameId] || []).filter((b) => b.type === Number(poolUigf));
+  if (list.length === 0) return 'unknown';
+  const t = toTaipeiTime(timeStr);
+  let cur = null;
+  for (const b of list) {
+    if (b.start <= t) cur = b;
+    else break;
+  }
+  if (!cur) return 'unknown';
+  return cur.up.has(String(itemId)) ? 'up' : 'off';
+}
+
+/**
+ * 限定池統計：角色池與武器池各算不歪率、每 UP 平均抽數、連 UP／連歪。
+ * streaks 只看角色限定 S 的時間順序；未判定的抽會打斷連勝／連歪。
+ */
+export function limitedStats(records, gameId, bannerIndex) {
+  const calc = (pools) => {
+    const sList = sPulls((records || []).filter((r) => pools.includes(String(r.gacha_type))), gameId);
+    let up = 0;
+    let off = 0;
+    let unknown = 0;
+    let maxUp = 0;
+    let maxOff = 0;
+    let curUp = 0;
+    let curOff = 0;
+    for (const r of sList) {
+      const c = classifyLimitedPull(bannerIndex, gameId, r.gacha_type, r.item_id, r.time);
+      if (c === 'up') { up += 1; curUp += 1; curOff = 0; maxUp = Math.max(maxUp, curUp); }
+      else if (c === 'off') { off += 1; curOff += 1; curUp = 0; maxOff = Math.max(maxOff, curOff); }
+      else { unknown += 1; curUp = 0; curOff = 0; }
+    }
+    const total = (records || []).filter((r) => pools.includes(String(r.gacha_type))).length;
+    return {
+      pulls: total,
+      s: sList.length,
+      up,
+      off,
+      unknown,
+      winRate: up + off > 0 ? up / (up + off) : null,
+      upAvg: up > 0 ? total / up : null, // 每出一隻 UP 平均花幾抽
+      maxUpStreak: maxUp,
+      maxOffStreak: maxOff,
+    };
+  };
+  return {
+    char: calc(LIMITED_CHAR_POOLS[gameId] || []),
+    weapon: calc(LIMITED_WEAPON_POOLS[gameId] || []),
+  };
+}
+
+/** 平均出金（總抽／S 數）對應的歐氣稱號。規則見 README，純顯示用。 */
+export function luckTitle(avgPity) {
+  if (avgPity == null) return '—';
+  if (avgPity <= 60) return '小歐皇';
+  if (avgPity <= 70) return '歐氣平平';
+  if (avgPity <= 80) return '小非酋';
+  return '大非酋';
 }

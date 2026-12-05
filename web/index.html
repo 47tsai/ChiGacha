@@ -1,647 +1,453 @@
-<!DOCTYPE html>
-<html lang="zh-Hant" data-theme="dark">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChiGacha — 抽卡紀錄（原神 / 崩鐵 / 絕區零）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChiGacha — 抽卡紀錄</title>
 <style>
-  /* ChiGacha 網頁版樣式：參考 HoYo.Gacha 的 Fluent UI 風格（深色為主、卡片＋徽章＋進度條），
-     CSS 為原創重寫，未複製上游 CSS 檔，也未使用任何遊戲圖片、立繪或 logo。 */
+  :root {
+    --bg: #141414; --card: #1f1f1f; --card2: #262626; --line: #333;
+    --text: #f0ead8; --muted: #a89f88; --gold: #e8b64c; --gold-dim: #b98f2e;
+    --green: #58b368; --red: #e05a4e; --red-bg: repeating-linear-gradient(-45deg, #e05a4e 0 6px, #b03a32 6px 12px);
+  }
   * { box-sizing: border-box; }
-  :root { color-scheme: dark; }
-  html[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #1f1f1f; --bg-card: #2b2b2b; --bg-subtle: #262626; --bg-hover: #333333;
-    --stroke: #3d3d3d; --stroke-strong: #555555;
-    --text: #ffffff; --text-2: #d6d6d6; --muted: #a3a3a3;
-    --brand: #4cc2ff; --brand-bg: #0f6cbd; --brand-bg-hover: #115ea3; --brand-text: #ffffff;
-    --tint-brand: rgba(76, 194, 255, .14); --tint-success: rgba(108, 203, 95, .14);
-    --tint-severe: rgba(255, 146, 130, .14); --tint-gold: rgba(245, 197, 66, .14);
-    --tint-purple: rgba(196, 143, 246, .14); --tint-marigold: rgba(250, 193, 91, .14);
-    --success: #6ccb5f; --severe: #ff9780; --gold: #ffd84d; --purple: #c99aff;
-    --shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 48px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  h1 span { color: var(--gold); }
+  .sub { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button, .pools button {
+    flex: 1; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--text); font-size: 15px; cursor: pointer;
   }
-  html[data-theme="light"] {
-    color-scheme: light;
-    --bg: #f5f5f5; --bg-card: #ffffff; --bg-subtle: #f0f0f0; --bg-hover: #ececec;
-    --stroke: #d1d1d1; --stroke-strong: #b0b0b0;
-    --text: #242424; --text-2: #424242; --muted: #616161;
-    --brand: #0f6cbd; --brand-bg: #0f6cbd; --brand-bg-hover: #115ea3; --brand-text: #ffffff;
-    --tint-brand: rgba(15, 108, 189, .10); --tint-success: rgba(14, 112, 62, .10);
-    --tint-severe: rgba(196, 49, 23, .10); --tint-gold: rgba(146, 104, 0, .12);
-    --tint-purple: rgba(103, 51, 161, .10); --tint-marigold: rgba(146, 104, 0, .10);
-    --success: #0e703e; --severe: #c43117; --gold: #926800; --purple: #6733a1;
-    --shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  .tabs button.on, .pools button.on { border-color: var(--gold); color: var(--gold); background: #2a2416; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .uid-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .uid { font-size: 15px; color: var(--muted); }
+  .title-badge { color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .big3 { display: flex; margin-top: 12px; }
+  .big3 > div { flex: 1; text-align: center; }
+  .big3 > div + div { border-left: 1px solid var(--line); }
+  .big3 .num { font-size: 26px; color: var(--gold); font-weight: 700; line-height: 1.1; }
+  .big3 .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+  .chip b { color: var(--text); }
+  .stats { display: flex; margin-top: 4px; }
+  .stats > div { flex: 1; text-align: center; padding: 8px 2px; }
+  .stats > div + div { border-left: 1px solid var(--line); }
+  .stats .num { font-size: 18px; font-weight: 700; }
+  .stats .num.gold { color: var(--gold); }
+  .stats .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .wall h3, .pool-sec h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .wall h3 b, .pool-sec h3 b { color: var(--text); }
+  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+  .wall-item { text-align: center; }
+  .wall-item .pic { position: relative; width: 56px; height: 56px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--card2); border: 2px solid #6b5a1e; }
+  .wall-item .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wall-item .pic .initial {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; color: var(--gold); background: #2a2416;
   }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+  .wall-item .cnt {
+    position: absolute; right: 0; bottom: 0; background: rgba(0,0,0,.75); color: #fff;
+    font-size: 11px; padding: 0 4px; border-radius: 6px 0 0 0; line-height: 16px;
   }
-  a { color: var(--brand); }
-  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85em; background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; }
-
-  /* ---- App shell：頂列＋左側遊戲導覽（HoYo.Gacha AppLayout 的排版） ---- */
-  .app { display: flex; flex-direction: column; min-height: 100vh; }
-  .topbar {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px 16px; border-bottom: 1px solid var(--stroke);
-    background: var(--bg-card); position: sticky; top: 0; z-index: 10;
+  .wall-item .nm { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pools button { flex: 1 1 auto; padding: 8px 10px; font-size: 13px; white-space: nowrap; }
+  .pools button small { display: block; font-size: 11px; color: var(--muted); }
+  .pools button.on small { color: var(--gold); }
+  .pity-line { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .pity-line b { color: var(--gold); font-size: 16px; }
+  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .srow:first-of-type { border-top: 0; }
+  .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--card2); border: 2px solid #6b5a1e; flex: none; }
+  .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--gold); background: #2a2416; }
+  .srow .info { flex: 1; min-width: 0; }
+  .srow .nm { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow .dt { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .srow .bar-wrap { flex: none; width: 128px; text-align: right; }
+  .srow .bar { height: 8px; border-radius: 4px; background: #333; overflow: hidden; margin-top: 4px; }
+  .srow .bar i { display: block; height: 100%; background: var(--green); }
+  .srow .bar i.hot { background: var(--red-bg); }
+  .srow .pity-num { font-size: 13px; }
+  .srow .pity-num b { color: var(--gold); }
+  .badge { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; margin-left: 6px; line-height: 16px; vertical-align: 1px; }
+  .badge.up { background: #1e4d2a; color: #7ddb8f; }
+  .badge.off { background: #5a2320; color: #ff9d94; }
+  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; text-align: center; }
+  .io label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .io input[type="text"], .io input[type="url"] {
+    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card2); color: var(--text); font-size: 13px;
   }
-  .topbar h1 { font-size: 1.25rem; margin: 0; letter-spacing: .02em; }
-  .topbar h1 .mark {
-    display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
-    margin-right: 8px; border-radius: 6px; background: var(--brand-bg); color: var(--brand-text);
-    font-size: .95rem; font-weight: 700; vertical-align: 2px;
+  .drop {
+    border: 1px dashed var(--gold-dim); border-radius: 10px; padding: 18px 10px;
+    text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; margin-top: 6px;
   }
-  .topbar .sub { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topbar .spacer { flex: 1; }
-  .shell { display: flex; flex: 1; min-width: 0; }
-  .rail {
-    flex: 0 0 188px; padding: 16px 12px; border-right: 1px solid var(--stroke);
-    display: flex; flex-direction: column; gap: 4px; background: var(--bg);
+  .drop.over { border-color: var(--gold); color: var(--gold); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-row button {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card2); color: var(--text); font-size: 13px; cursor: pointer;
   }
-  .rail .rail-label { font-size: .75rem; color: var(--muted); padding: 0 10px 6px; letter-spacing: .06em; }
-  .rail-link {
-    display: block; padding: 7px 10px; border-radius: 6px; font-size: .92rem;
-    color: var(--text-2); text-decoration: none;
-  }
-  .rail-link:hover { background: var(--bg-hover); color: var(--text); }
-  .game-chip {
-    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
-    padding: 9px 10px; border: 1px solid transparent; border-radius: 6px;
-    background: transparent; color: var(--text-2); font-size: .95rem; cursor: pointer;
-  }
-  .game-chip:hover { background: var(--bg-hover); }
-  .game-chip.active { background: var(--tint-brand); color: var(--text); border-color: var(--stroke); }
-  .game-chip .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
-  .game-chip[data-game="hk4e"] .dot { background: #7ec8e3; }
-  .game-chip[data-game="hkrpg"] .dot { background: #c99aff; }
-  .game-chip[data-game="nap"] .dot { background: #ffd84d; }
-  .rail .rail-note { margin-top: auto; font-size: .78rem; color: var(--muted); padding: 0 10px; line-height: 1.5; }
-  main { flex: 1; min-width: 0; padding: 20px 20px 40px; max-width: 1020px; width: 100%; margin: 0 auto; }
-  section { margin-bottom: 28px; }
-  .section-head { margin-bottom: 10px; }
-  .section-head h2 { font-size: 1.05rem; margin: 0 0 2px; }
-  .section-head p { margin: 0; color: var(--muted); font-size: .88rem; }
-
-  /* ---- 卡片（Fluent 卡片：細邊框、圓角、淺陰影） ---- */
-  .card {
-    background: var(--bg-card); border: 1px solid var(--stroke);
-    border-radius: 8px; box-shadow: var(--shadow); padding: 16px;
-  }
-  .card + .card { margin-top: 12px; }
-
-  /* ---- Fluent 風格控制項 ---- */
-  textarea, input[type=text], input[type=url], select {
-    width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: .92rem;
-    color: var(--text); background: var(--bg); border: 1px solid var(--stroke);
-    border-radius: 4px; font-family: inherit;
-  }
-  textarea { min-height: 84px; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
-  textarea:focus, input:focus, select:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
-  label { display: block; font-size: .9rem; margin: 10px 0 4px; color: var(--text-2); }
-  button {
-    padding: 8px 16px; margin: 4px 4px 4px 0; font-size: .92rem; font-family: inherit;
-    border-radius: 4px; cursor: pointer; border: 1px solid var(--stroke-strong);
-    background: var(--bg-card); color: var(--text);
-  }
-  button:hover:not(:disabled) { background: var(--bg-hover); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  .btn-primary { background: var(--brand-bg); border-color: var(--brand-bg); color: var(--brand-text); font-weight: 600; }
-  .btn-primary:hover:not(:disabled) { background: var(--brand-bg-hover); }
-  .btn-icon { padding: 6px 10px; }
-  .muted { color: var(--muted); font-size: .85rem; }
-  .ok { color: var(--success); } .err { color: var(--severe); }
-  ol.steps { margin: 8px 0; padding-left: 20px; font-size: .92rem; }
-  ol.steps li { margin-bottom: 4px; }
-
-  /* ---- 統計卡片網格（HoYo.Gacha Overview Grid：兩欄、徽章在右上角） ---- */
-  .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .stat-card {
-    position: relative; display: flex; flex-direction: column; gap: 8px;
-    background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px;
-    box-shadow: var(--shadow); padding: 16px; overflow: hidden;
-  }
-  .stat-card.total { grid-column: 1 / -1; }
-  .stat-badge {
-    position: absolute; top: 0; right: 0; padding: 3px 10px;
-    border-bottom-left-radius: 8px; font-size: .78rem; font-weight: 600;
-    background: var(--tint-success); color: var(--success); border-left: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke);
-  }
-  .stat-card.total .stat-badge { background: var(--tint-marigold); color: var(--gold); }
-  .stat-card h3 { margin: 0; font-size: 1.05rem; }
-  .stat-range { margin: 0; color: var(--muted); font-size: .85rem; }
-  .stat-big { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
-  .stat-big small { font-size: .9rem; font-weight: 400; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
-    border-radius: 999px; font-size: .85rem; font-weight: 600;
-    background: var(--tint-brand); color: var(--brand);
-    box-shadow: var(--shadow); white-space: nowrap;
-  }
-  .chip-s { background: var(--tint-success); color: var(--success); }
-  .chip-pity { background: var(--tint-severe); color: var(--severe); }
-  .chip-gold { background: var(--tint-gold); color: var(--gold); }
-  .pity { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--text-2); }
-  .pity-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--stroke); overflow: hidden; min-width: 60px; }
-  .pity-bar i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
-  .pity-bar i.hot { background: var(--severe); }
-  .pity span { white-space: nowrap; }
-
-  /* ---- 紀錄列表（Fluent 表格風格） ---- */
-  .table-wrap { overflow-x: auto; border: 1px solid var(--stroke); border-radius: 8px; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--bg-card); }
-  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--stroke); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 600; font-size: .82rem; background: var(--bg-subtle); position: sticky; top: 0; }
-  tr:last-child td { border-bottom: none; }
-  td.name { white-space: normal; min-width: 110px; }
-  .rank { display: inline-block; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: .82rem; }
-  .rank-s { background: var(--tint-gold); color: var(--gold); }
-  .rank-a { background: var(--tint-purple); color: var(--purple); }
-  .rank-b { background: var(--bg-subtle); color: var(--muted); }
-  .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-  .filter-row label { margin: 0; }
-  .filter-row select { width: auto; min-width: 150px; }
-
-  #log {
-    white-space: pre-wrap; background: var(--bg-subtle); border: 1px solid var(--stroke);
-    border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; font-size: .85rem; margin-top: 12px;
-  }
-  progress { width: 100%; height: 6px; accent-color: var(--brand); margin-top: 10px; }
-  .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-top: 10px; }
-  footer { padding: 16px 20px 28px; color: var(--muted); font-size: .82rem; text-align: center; }
-
-  @media (max-width: 860px) {
-    .shell { flex-direction: column; }
-    .rail { flex: none; flex-direction: row; align-items: center; overflow-x: auto; padding: 8px 10px; border-right: none; border-bottom: 1px solid var(--stroke); gap: 6px; }
-    .rail .rail-label, .rail .rail-note { display: none; }
-    .game-chip { width: auto; white-space: nowrap; }
-    main { padding: 16px 12px 32px; }
-    .stat-grid { grid-template-columns: 1fr; }
-    .topbar .sub { display: none; }
-  }
+  .btn-row button.primary { border-color: var(--gold); color: var(--gold); }
+  .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .msg.err { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 12px; }
+  .note a { color: var(--muted); }
+  .loading { color: var(--muted); text-align: center; padding: 40px 0; }
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <h1><span class="mark">C</span>ChiGacha</h1>
-    <span class="sub">抽卡紀錄 · 原神 / 崩壞：星穹鐵道 / 絕區零</span>
-    <span class="spacer"></span>
-    <button id="btnTheme" type="button" class="btn-icon" title="切換深色／淺色">☀ 淺色</button>
-  </header>
-  <div class="shell">
-    <nav class="rail" aria-label="遊戲">
-      <div class="rail-label">遊戲</div>
-      <button type="button" class="game-chip" data-game="hk4e"><span class="dot"></span>原神</button>
-      <button type="button" class="game-chip" data-game="hkrpg"><span class="dot"></span>崩壞：星穹鐵道</button>
-      <button type="button" class="game-chip" data-game="nap"><span class="dot"></span>絕區零</button>
-      <div class="rail-label" style="margin-top:12px">頁面</div>
-      <a class="rail-link" href="#h-stats">統計</a>
-      <a class="rail-link" href="#h-records">已存紀錄</a>
-      <a class="rail-link" href="#h-fetch">抓取連結</a>
-      <a class="rail-link" href="#h-import">匯入舊檔</a>
-      <p class="rail-note">點遊戲可快速填入該遊戲的連結提示。資料只存本機瀏覽器，authkey 不會上傳。</p>
-    </nav>
-    <main>
-      <section aria-labelledby="h-stats">
-        <div class="section-head">
-          <h2 id="h-stats">統計與匯出</h2>
-          <p>各池總數、S 數、平均出 S、目前墊數與保底進度。</p>
-        </div>
-        <div id="summary"><p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p></div>
-        <div class="toolbar-row" style="margin-top:12px">
-          <button id="btnExportUigf" type="button" disabled>匯出 UIGF v4（.json）</button>
-          <button id="btnExportCsv" type="button" disabled>匯出 CSV</button>
-          <button id="btnClear" type="button" disabled>清除本機紀錄</button>
-        </div>
-      </section>
-      <section aria-labelledby="h-records">
-        <div class="section-head">
-          <h2 id="h-records">已存紀錄（最新 100 筆）</h2>
-        </div>
-        <div class="card">
-          <div class="filter-row">
-            <label for="poolFilter">篩選池</label>
-            <select id="poolFilter"><option value="">全部</option></select>
-          </div>
-          <div id="records"><p class="muted">無紀錄。</p></div>
-        </div>
-      </section>
-      <section aria-labelledby="h-fetch">
-        <div class="section-head">
-          <h2 id="h-fetch">抓取連結</h2>
-          <p>用抽卡連結的 authkey 打官方 API，一池 20 筆、用 end_id 翻頁抓完 180 天。</p>
-        </div>
-        <div class="card">
-          <p><b>手機（Android）：</b>用 Ascent 抓連結</p>
-          <ol class="steps">
-            <li>開 Ascent → 配對 → 輸入無線偵錯的 IP:port 與 6 位配對碼 → 連線。</li>
-            <li>開遊戲 → 進抽卡／調頻紀錄頁，Ascent 通知會跳出連結，複製。</li>
-            <li>貼到下面，連結開頭是 <code>https://gs.hoyoverse.com/…</code>（絕區零）或 webstatic 連結。</li>
-          </ol>
-          <p><b>電腦：</b>HoYo.Gacha 桌面版可直接讀 Chromium 快取抓連結；或在遊戲內開抽卡紀錄後用同樣方式貼連結。</p>
-          <label for="gachaUrl">抽卡連結</label>
-          <textarea id="gachaUrl" placeholder="貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結"></textarea>
-          <div class="toolbar-row">
-            <button id="btnPaste" type="button">從剪貼簿貼上（Ascent 複製的連結）</button>
-          </div>
-          <label for="proxyUrl">轉發 Proxy（選填）</label>
-          <input type="url" id="proxyUrl" placeholder="例如 https://你的-worker.你的帳號.workers.dev">
-          <p class="muted">瀏覽器直連官方 API 通常會被 CORS 擋下。Proxy 請用你自己部署的 Cloudflare Worker（範本見 <code>worker-proxy.js</code>），只轉發到官方 API，不存任何資料。留空會先試直連，失敗再提示。</p>
-          <div class="toolbar-row">
-            <button id="btnParse" type="button" class="btn-primary">解析連結</button>
-            <button id="btnFetch" type="button" class="btn-primary" disabled>開始抓取全部（四池）</button>
-            <button id="btnFetchNew" type="button" disabled>只抓新增（增量）</button>
-          </div>
-          <p id="parsedInfo" class="muted"></p>
-          <progress id="progress" value="0" max="100" hidden></progress>
-          <div id="log" hidden></div>
-        </div>
-      </section>
-      <section aria-labelledby="h-import">
-        <div class="section-head">
-          <h2 id="h-import">匯入舊檔（合併，不會蓋掉舊紀錄）</h2>
-          <p>支援 <b>UIGF v2.0–v4.2</b>、<b>SRGF v1.0</b>（崩鐵專用）、<b>CSV</b>（HoYo.Gacha 匯出欄位）。匯入前先驗 UID 一致，合併按 id 去重，舊紀錄優先保留——像 180 天外抓不到的舊抽，只能靠舊檔補回來。</p>
-        </div>
-        <div class="card">
-          <input type="file" id="importFile" accept=".json,.csv">
-          <p id="importReport" class="muted"></p>
-        </div>
-      </section>
-    </main>
+<div class="wrap">
+  <h1>ChiGacha <span>抽卡紀錄</span></h1>
+  <p class="sub">原神 · 崩壞：星穹鐵道 · 絕區零 —— 只看紀錄，不存帳密</p>
+
+  <div class="tabs" id="gameTabs"></div>
+
+  <div id="app"><div class="loading">載入中…</div></div>
+
+  <div class="card io">
+    <h3 style="margin:0;font-size:14px;">匯入 / 讀取</h3>
+    <div class="drop" id="dropZone">把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID、舊紀錄優先保留</span></div>
+    <input type="file" id="fileInput" accept=".json,.csv" hidden>
+    <label for="linkInput">貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）</label>
+    <input type="url" id="linkInput" placeholder="https://gs.hoyoverse.com/…authkey=…">
+    <label for="proxyInput">轉發 Proxy（Cloudflare Worker 網址，見 web/worker-proxy.js）</label>
+    <input type="url" id="proxyInput" placeholder="https://你的worker.你的子網域.workers.dev">
+    <div class="btn-row">
+      <button class="primary" id="fetchBtn">用連結讀取</button>
+      <button id="exportJsonBtn">匯出 UIGF JSON</button>
+      <button id="exportCsvBtn">匯出 CSV</button>
+      <button id="resetBtn">恢復預設資料</button>
+    </div>
+    <div class="msg" id="ioMsg"></div>
+    <p class="note">連結讀取：瀏覽器直連官方 API 會被 CORS 擋下，需先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址；不填就改用 JSON 檔案匯入。authkey 只留記憶體，絕不寫入檔案或 localStorage；匯入的紀錄只存你的瀏覽器本地。</p>
   </div>
-  <footer>ChiGacha · 以 HoYo.Gacha 為底改作 · 資料只存本機瀏覽器，不收集帳密</footer>
+
+  <p class="note" id="footNote"></p>
 </div>
 
 <script type="module">
 import {
-  parseGachaUrl, buildApiUrl, fetchAllPools, mergeRecords, parseImportFile,
-  exportUigfV4, exportCsv, summarize, findIncomplete, GAMES,
+  GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
+  exportUigfV4, exportCsv, summarize, sPulls, poolLabel, pityInfo,
+  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, toTaipeiTime,
+  PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
 } from './core.mjs';
 
-// ---- IndexedDB（本機儲存；桌面版對應 SQLite，見 ARCHITECTURE.md）----
-const DB_NAME = 'chigacha';
-const STORE = 'records';
-function openDb() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+const GAME_ORDER = ['hk4e', 'hkrpg', 'nap'];
+const DATA_FILES = { hk4e: './data-genshin.json', hkrpg: './data-hsr.json', nap: './data-zzz.json' };
+const META_FILES = { hk4e: './metadata-hk4e.json', hkrpg: './metadata-hkrpg.json', nap: './metadata-nap.json' };
+// 池子顯示順序：限定角色 → 限定武器 → 常駐 → 其他
+const POOL_ORDER = {
+  hk4e: ['301', '302', '200', '500', '100', '1000'],
+  hkrpg: ['11', '12', '1', '2', '21', '22'],
+  nap: ['2001', '2002', '2003', '3001', '102', '103'],
+};
+const LIMITED_SET = {
+  hk4e: new Set([...LIMITED_CHAR_POOLS.hk4e, ...LIMITED_WEAPON_POOLS.hk4e]),
+  hkrpg: new Set([...LIMITED_CHAR_POOLS.hkrpg, ...LIMITED_WEAPON_POOLS.hkrpg]),
+  nap: new Set([...LIMITED_CHAR_POOLS.nap, ...LIMITED_WEAPON_POOLS.nap]),
+};
+
+const state = {
+  game: 'nap',
+  pool: null,
+  data: {},      // gameId -> { uid, records, imported: bool }
+  meta: {},      // gameId -> { items }
+  bannerIndex: {},
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
+const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
+
+function metaOf(game, itemId) {
+  return state.meta[game]?.items?.[String(itemId)] || null;
 }
-async function dbTx(mode, fn) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE, 'meta'], mode);
-    const done = fn(tx);
-    tx.oncomplete = () => { db.close(); resolve(done); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
+function nameOf(game, rec) {
+  return rec.name || metaOf(game, rec.item_id)?.name || `#${rec.item_id}`;
 }
+function iconOf(game, rec) {
+  return metaOf(game, rec.item_id)?.icon || null;
+}
+function picHtml(game, rec) {
+  const icon = iconOf(game, rec);
+  const name = nameOf(game, rec);
+  const inner = icon
+    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
+    : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
+  return `<div class="pic">${inner}</div>`;
+}
+function wallPicHtml(game, itemId, count) {
+  const rec = { item_id: itemId, name: metaOf(game, itemId)?.name || '' };
+  const icon = iconOf(game, rec);
+  const name = nameOf(game, rec);
+  const inner = icon
+    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
+    : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
+  const badge = count > 1 ? `<span class="cnt">×${count}</span>` : '';
+  return `<div class="pic">${inner}${badge}</div>`;
+}
+
+function loadLocal(game) {
+  try {
+    const raw = localStorage.getItem(`chigacha-records-${game}`);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !Array.isArray(obj.records) || !obj.uid) return null;
+    return obj;
+  } catch { return null; }
+}
+function saveLocal(game) {
+  const d = state.data[game];
+  if (!d) return;
+  try { localStorage.setItem(`chigacha-records-${game}`, JSON.stringify({ uid: d.uid, records: d.records })); } catch {}
+}
+
 async function loadAll() {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readonly');
-    const req = tx.objectStore(STORE).getAll();
-    req.onsuccess = () => { db.close(); resolve(req.result || []); };
-    req.onerror = () => { db.close(); reject(req.error); };
-  });
-}
-async function saveRecords(records) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    const store = tx.objectStore(STORE);
-    for (const r of records) store.put(r);
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
-}
-async function getMeta(key) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('meta', 'readonly');
-    const req = tx.objectStore('meta').get(key);
-    req.onsuccess = () => { db.close(); resolve(req.result?.value ?? null); };
-    req.onerror = () => { db.close(); reject(req.error); };
-  });
-}
-async function setMeta(key, value) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('meta', 'readwrite');
-    tx.objectStore('meta').put({ key, value });
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
-}
-async function clearAll() {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE, 'meta'], 'readwrite');
-    tx.objectStore(STORE).clear();
-    tx.objectStore('meta').clear();
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-  });
+  const [banners, ...rest] = await Promise.all([
+    fetch('./banners.json').then((r) => r.json()),
+    ...GAME_ORDER.map(async (g) => {
+      const [data, meta] = await Promise.all([
+        fetch(DATA_FILES[g]).then((r) => r.json()),
+        fetch(META_FILES[g]).then((r) => r.json()),
+      ]);
+      return [g, data, meta];
+    }),
+  ]);
+  state.bannerIndex = buildBannerIndex(banners);
+  for (const [g, data, meta] of rest) {
+    state.meta[g] = meta;
+    const local = loadLocal(g);
+    if (local) {
+      state.data[g] = { uid: local.uid, records: local.records, imported: true };
+    } else {
+      const parsed = parseImportFile(JSON.stringify(data), DATA_FILES[g], g, { metadata: meta });
+      state.data[g] = { uid: parsed.uid, records: parsed.records, imported: false };
+    }
+  }
 }
 
-// ---- UI ----
-const $ = (id) => document.getElementById(id);
-const logEl = $('log');
-let parsed = null;
-let currentUid = null;
-let currentGame = 'nap';
-
-// 保底上限（僅供進度條顯示用，各池官方硬保底；原神新手池 20 抽封頂）
-const HARD_PITY = {
-  hk4e: { '100': 20, '200': 90, '301': 90, '302': 80, '500': 90 },
-  hkrpg: { '1': 90, '2': 50, '11': 90, '12': 80 },
-  nap: { '2003': 90, '2001': 90, '2002': 80, '3001': 80 },
-};
-const GAME_PLACEHOLDER = {
-  hk4e: '貼上原神的抽卡連結（webstatic / public-operation-hk4e…）',
-  hkrpg: '貼上崩鐵的抽卡連結（webstatic / public-operation-hkrpg…）',
-  nap: '貼上 gs.hoyoverse.com / webstatic.mihoyo.com 的抽卡連結',
-};
-
-function log(msg, cls = '') {
-  logEl.hidden = false;
-  const line = document.createElement('div');
-  if (cls) line.className = cls;
-  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
-  logEl.appendChild(line);
-  logEl.scrollTop = logEl.scrollHeight;
-}
-function download(filename, text, mime = 'application/json') {
-  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+function renderTabs() {
+  $('#gameTabs').innerHTML = GAME_ORDER.map((g) =>
+    `<button data-game="${g}" class="${state.game === g ? 'on' : ''}">${GAMES[g].name}</button>`).join('');
+  document.querySelectorAll('#gameTabs button').forEach((b) =>
+    b.addEventListener('click', () => { state.game = b.dataset.game; state.pool = null; render(); }));
 }
 
-async function refreshView() {
-  const records = await loadAll();
-  currentUid = await getMeta('uid');
-  currentGame = (await getMeta('game')) || 'nap';
-  document.querySelectorAll('.game-chip').forEach((b) => b.classList.toggle('active', b.dataset.game === currentGame));
-  const sum = summarize(records);
-  const game = GAMES[currentGame];
-  const poolName = (uigf) => game.pools.find((p) => String(p.uigf) === String(uigf))?.name || uigf;
-  const poolCap = (uigf) => (HARD_PITY[currentGame] || {})[String(uigf)] || 90;
-  if (records.length === 0) {
-    $('summary').innerHTML = '<p class="muted">尚未有紀錄。抓取或匯入後會顯示總數、各池數量、S 數與墊。</p>';
-    $('records').innerHTML = '<p class="muted">無紀錄。</p>';
-  } else {
-    const totalS = Object.values(sum.byPool).reduce((a, p) => a + p.s, 0);
-    const cards = Object.entries(sum.byPool).map(([gt, p]) => {
-      const cap = poolCap(gt);
-      const pct = Math.min(100, Math.round((p.pity / cap) * 100));
-      const avg = p.s > 0 ? (p.count / p.s).toFixed(1) : '—';
-      return `<div class="stat-card">
-        <span class="stat-badge">${poolName(gt)}</span>
-        <h3>${poolName(gt)}</h3>
-        <div class="stat-big">${p.count} <small>抽</small></div>
-        <div class="chips">
-          <span class="chip chip-s">S × ${p.s}</span>
-          <span class="chip chip-pity">墊 ${p.pity}</span>
-          <span class="chip">平均 ${avg} 抽 / S</span>
-        </div>
-        <div class="pity"><div class="pity-bar"><i class="${pct >= 80 ? 'hot' : ''}" style="width:${pct}%"></i></div><span>墊 ${p.pity} / 保底 ${cap}</span></div>
+function wallSection(game, records, title, pools) {
+  const sList = sPulls(records.filter((r) => pools.includes(String(r.gacha_type))), game);
+  const byItem = new Map();
+  for (const r of sList) byItem.set(r.item_id, (byItem.get(r.item_id) || 0) + 1);
+  const items = [...byItem.entries()].sort((a, b) => b[1] - a[1]);
+  if (items.length === 0) return `<h3>${title} <b>0 個</b></h3><div class="empty">還沒有</div>`;
+  return `<h3>${title} <b>${items.length} 個</b></h3><div class="wall-grid">` +
+    items.map(([id, count]) =>
+      `<div class="wall-item">${wallPicHtml(game, id, count)}<div class="nm">${esc(metaOf(game, id)?.name || `#${id}`)}</div></div>`).join('') +
+    `</div>`;
+}
+
+function render() {
+  renderTabs();
+  const game = state.game;
+  const d = state.data[game];
+  const app = $('#app');
+  if (!d || !d.records.length) {
+    app.innerHTML = `<div class="card"><div class="empty">沒有紀錄，先匯入檔案或貼連結讀取。</div></div>`;
+    return;
+  }
+  const sum = summarize(d.records, game);
+  const lim = limitedStats(d.records, game, state.bannerIndex);
+  const permPool = PERMANENT_POOLS[game][0];
+  const permAvg = sum.byPool[permPool]?.avg ?? null;
+  const pools = [...new Set(d.records.map((r) => String(r.gacha_type)))].sort((a, b) => {
+    const ia = POOL_ORDER[game].indexOf(a);
+    const ib = POOL_ORDER[game].indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
+  const pool = state.pool;
+  const poolSum = sum.byPool[pool];
+  const poolS = sPulls(d.records.filter((r) => String(r.gacha_type) === pool), game);
+  const info = pityInfo(game, pool);
+  const isLimited = LIMITED_SET[game].has(pool);
+
+  const tags = [];
+  if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連 UP</b>`);
+  if (lim.char.maxOffStreak >= 2) tags.push(`角色 <b>${lim.char.maxOffStreak} 連歪</b>`);
+  if (lim.weapon.s > 0 && lim.weapon.winRate != null) tags.push(`武器 <b>${fmt(lim.weapon.winRate * 100, 0)}% 不歪</b>`);
+  if (d.imported) tags.push(`已匯入 <b>${d.records.length} 抽</b>（本地保存）`);
+
+  const wallLimited = wallSection(game, d.records, '限定 S', [...LIMITED_SET[game]]);
+  const permPools = Object.keys(sum.byPool).filter((p) => !LIMITED_SET[game].has(p));
+  const wallPerm = wallSection(game, d.records, '常駐 S', permPools);
+
+  app.innerHTML = `
+  <div class="card">
+    <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
+    <div class="big3">
+      <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+      <div><div class="num">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
+      <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+    </div>
+    ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
+    <div class="stats">
+      <div><div class="num ${lim.char.winRate != null ? 'gold' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
+      <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每 UP 平均</div></div>
+      <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
+      <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
+    </div>
+  </div>
+
+  <div class="card wall">${wallLimited}</div>
+  <div class="card wall">${wallPerm}</div>
+
+  <div class="card pool-sec">
+    <div class="pools">${pools.map((p) => {
+      const ps = sum.byPool[p];
+      return `<button data-pool="${p}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(game, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
+    }).join('')}</div>
+    <p class="pity-line">已墊 <b>${poolSum.pity} 抽</b>${info ? `（保底 ${info.hard} 抽）` : ''} · 共 ${poolSum.count} 抽，S ${poolSum.s} 隻</p>
+    ${poolS.length === 0 ? '<div class="empty">這個池還沒出 S</div>' : poolS.map((r) => {
+      const cls = isLimited ? classifyLimitedPull(state.bannerIndex, game, pool, r.item_id, r.time) : null;
+      const badge = cls === 'up' ? '<span class="badge up">UP</span>' : cls === 'off' ? '<span class="badge off">歪</span>' : '';
+      const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
+      const hot = info && r.pity >= info.soft;
+      return `<div class="srow">${picHtml(game, r)}
+        <div class="info"><div class="nm">${esc(nameOf(game, r))}${badge}</div><div class="dt">${esc(toTaipeiTime(r.time).slice(0, 10))}</div></div>
+        <div class="bar-wrap"><span class="pity-num"><b>${r.pity}</b> 抽</span><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"></i></div></div>
       </div>`;
-    }).join('');
-    $('summary').innerHTML = `<div class="stat-grid">
-      <div class="stat-card total">
-        <span class="stat-badge">總計</span>
-        <h3>${game.name}</h3>
-        <p class="stat-range">${sum.earliest || ''} – ${sum.latest || ''}</p>
-        <div class="stat-big">${sum.total} <small>抽</small></div>
-        <div class="chips"><span class="chip chip-gold">S × ${totalS}</span><span class="chip">${Object.keys(sum.byPool).length} 個池</span></div>
-      </div>${cards}</div>`;
-    const filter = $('poolFilter').value;
-    const shown = records
-      .filter((r) => !filter || r.gacha_type === filter)
-      .sort((a, b) => a.time < b.time ? 1 : -1)
-      .slice(0, 100);
-    const rankBadge = (r) => r.rank_type === '5' ? '<span class="rank rank-s">S</span>' : r.rank_type === '4' ? '<span class="rank rank-a">A</span>' : '<span class="rank rank-b">B</span>';
-    $('records').innerHTML = `<div class="table-wrap"><table><tr><th>時間</th><th>池</th><th>名稱</th><th>星級</th></tr>${
-      shown.map((r) => `<tr><td>${r.time}</td><td>${poolName(r.gacha_type)}</td><td class="name">${r.name || '—'}</td><td>${rankBadge(r)}</td></tr>`).join('')
-    }</table></div>`;
-    const sel = $('poolFilter');
-    sel.innerHTML = '<option value="">全部</option>' +
-      Object.keys(sum.byPool).map((gt) => `<option value="${gt}" ${gt === filter ? 'selected' : ''}>${poolName(gt)}</option>`).join('');
-  }
-  const has = records.length > 0;
-  $('btnExportUigf').disabled = !has;
-  $('btnExportCsv').disabled = !has;
-  $('btnClear').disabled = !has;
+    }).join('')}
+  </div>`;
+
+  document.querySelectorAll('.pools button').forEach((b) =>
+    b.addEventListener('click', () => { state.pool = b.dataset.pool; render(); }));
 }
 
-$('btnPaste').onclick = async () => {
+// ---- 匯入 / 讀取 / 匯出 ----
+
+const ioMsg = $('#ioMsg');
+function say(msg, ok = true) { ioMsg.textContent = msg; ioMsg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+async function importText(text, filename) {
+  const game = state.game;
   try {
-    const text = await navigator.clipboard.readText();
-    if (!text) { log('剪貼簿是空的：請先在 Ascent 點複製連結', 'err'); return; }
-    $('gachaUrl').value = text.trim();
-    log('已從剪貼簿貼上連結，按「解析連結」檢查');
-    $('btnParse').click();
+    const parsed = parseImportFile(text, filename, game, { metadata: state.meta[game] });
+    const cur = state.data[game];
+    const { merged, added, skipped, uid } = mergeRecords(cur.records, parsed.records, cur.uid);
+    state.data[game] = { uid, records: merged, imported: true };
+    saveLocal(game);
+    const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
+    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}`);
+    state.pool = null;
+    render();
   } catch (e) {
-    log('讀不到剪貼簿（瀏覽器權限）：請手動長按貼上', 'err');
-  }
-};
-
-// metadata 種子表（絕區零 zh-tw，64 個物品，由使用者自己的 675 抽檔產生；
-// API 回空欄位時用 item_id 查表補回。其他遊戲／新物品待上游 metadata 表補齊。）
-let metadataCache = null;
-async function loadMetadata(gameId) {
-  if (gameId !== 'nap') return null;
-  if (metadataCache) return metadataCache;
-  try {
-    const res = await fetch('./metadata-nap-zh-tw.json');
-    if (!res.ok) return null;
-    const data = await res.json();
-    metadataCache = data.items || null;
-    if (metadataCache) log(`metadata 種子表已載入：${data.count} 個物品（絕區零）`);
-    return metadataCache;
-  } catch {
-    return null; // 沒有種子表也能抓，只是空欄位補不到
+    say(`匯入失敗：${e.message}`, false);
   }
 }
 
-$('btnParse').onclick = () => {
+$('#fileInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  importText(await f.text(), f.name);
+  e.target.value = '';
+});
+const drop = $('#dropZone');
+drop.addEventListener('click', () => $('#fileInput').click());
+['dragover', 'dragenter'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f) importText(await f.text(), f.name);
+});
+
+$('#proxyInput').value = localStorage.getItem('chigacha-proxy') || '';
+$('#proxyInput').addEventListener('change', (e) => {
+  localStorage.setItem('chigacha-proxy', e.target.value.trim());
+});
+
+$('#fetchBtn').addEventListener('click', async () => {
+  const rawUrl = $('#linkInput').value.trim();
+  const proxy = $('#proxyInput').value.trim();
+  if (!rawUrl) { say('先貼上抽卡連結', false); return; }
+  if (!proxy) {
+    say('沒有填轉發 Proxy：瀏覽器直連官方 API 會被 CORS 擋下。請先照 worker-proxy.js 部署 Worker 再填網址，或改用 JSON 檔案匯入。', false);
+    return;
+  }
+  let parsed;
   try {
-    parsed = parseGachaUrl($('gachaUrl').value);
-    $('parsedInfo').innerHTML = `遊戲：<b>${parsed.gameName}</b> ｜ 伺服器：${parsed.server === 'oversea' ? '國際服' : '國服'}（${parsed.region}） ｜ 語言：${parsed.lang} ｜ 初始池：${parsed.initLogGachaType || parsed.initGachaType || '—'}`;
-    $('parsedInfo').className = 'ok';
-    $('btnFetch').disabled = false;
-    $('btnFetchNew').disabled = false;
-    log(`連結解析成功：${parsed.gameName} / ${parsed.region}`);
+    parsed = parseGachaUrl(rawUrl);
   } catch (e) {
-    parsed = null;
-    $('parsedInfo').textContent = `解析失敗：${e.message}`;
-    $('parsedInfo').className = 'err';
-    $('btnFetch').disabled = true;
-    $('btnFetchNew').disabled = true;
+    say(`連結解析失敗：${e.message}`, false);
+    return;
   }
-};
-
-// 直連失敗時提示用自己的 Worker；proxy 格式：https://xxx.workers.dev?url=<encoded target>
-function makeFetchFn() {
-  const proxy = $('proxyUrl').value.trim().replace(/\/$/, '');
-  return async (url) => {
-    const target = proxy ? `${proxy}?url=${encodeURIComponent(url)}` : url;
-    let res;
-    try {
-      res = await fetch(target);
-    } catch (e) {
-      throw new Error(proxy
-        ? `Proxy 連線失敗：${e.message}`
-        : `直連失敗（可能是 CORS）：${e.message}。請填入自己部署的 Worker Proxy 再試。`);
-    }
-    if (!res.ok) throw new Error(`HTTP ${res.status}（${proxy ? 'Proxy' : '直連'}）`);
-    return res.json();
-  };
-}
-
-async function doFetch(incremental) {
-  if (!parsed) return;
-  const btn = incremental ? $('btnFetchNew') : $('btnFetch');
-  btn.disabled = true; $('btnFetch').disabled = true; $('btnFetchNew').disabled = true;
-  $('progress').hidden = false;
+  if (parsed.game !== state.game) {
+    say(`這是${parsed.gameName}的連結，請先切到${parsed.gameName}分頁再讀取`, false);
+    return;
+  }
+  say('讀取中…（每池最多 20 筆一頁，翻完為止）');
   try {
-    const existing = await loadAll();
-    const game = GAMES[parsed.game];
-    let stopAtEndIds = null;
-    if (incremental && existing.length > 0) {
-      // 各池最新一筆 id，當作 last_end_id，只收更新的
-      stopAtEndIds = {};
-      for (const pool of game.pools) {
-        const rows = existing.filter((r) => r.gacha_type === String(pool.uigf));
-        if (rows.length > 0) {
-          rows.sort((a, b) => (a.time < b.time ? 1 : -1));
-          stopAtEndIds[pool.api] = rows[0].id;
-        }
-      }
-      log('增量模式：只抓比已存最新一筆還新的紀錄');
-    }
-    const totalPools = game.pools.length;
-    let donePools = 0;
-    const metadata = await loadMetadata(parsed.game);
-    const incomplete = [];
-    const fetched = await fetchAllPools(makeFetchFn(), parsed, {
-      stopAtEndIds,
-      metadata,
-      onIncomplete: (row) => incomplete.push(row),
-      onProgress: ({ pool, phase, fetched: n }) => {
-        if (phase === 'done') {
-          donePools += 1;
-          $('progress').value = Math.round((donePools / totalPools) * 100);
-          log(`[${pool.name}] 抓完，共 ${n} 抽`);
-        }
+    const fetchFn = async (url) => {
+      const res = await fetch(`${proxy.replace(/\/$/, '')}?url=${encodeURIComponent(url)}`);
+      return res.json();
+    };
+    const rows = await fetchAllPools(fetchFn, parsed, {
+      metadata: state.meta[state.game],
+      onProgress: ({ pool, page, fetched, phase }) => {
+        if (phase === 'fetching') say(`讀取 ${poolLabel(state.game, pool.uigf)}：第 ${page} 頁，已抓 ${fetched} 抽…`);
       },
     });
-    const { merged, added, skipped, uid } = mergeRecords(existing, fetched, currentUid);
-    await saveRecords(merged);
-    await setMeta('uid', uid);
-    await setMeta('game', parsed.game);
-    log(`抓取完成：本輪 ${fetched.length} 抽，新增 ${added}、重複跳過 ${skipped}，庫內共 ${merged.length} 抽`, 'ok');
-    const stillIncomplete = findIncomplete(merged.filter((r) => fetched.some((f) => f.id === r.id)));
-    if (stillIncomplete.length > 0) {
-      log(`提醒：${stillIncomplete.length} 筆缺名稱／星級（API 回空且 metadata 種子表補不到），請匯入完整舊檔補齊`, 'err');
-    } else if (incomplete.length > 0) {
-      log(`metadata 補值：${incomplete.length} 筆空欄位已用種子表補回`, 'ok');
-    }
-    await refreshView();
+    const cur = state.data[state.game];
+    const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
+    state.data[state.game] = { uid, records: merged, imported: true };
+    saveLocal(state.game);
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
+    state.pool = null;
+    render();
   } catch (e) {
-    log(`抓取失敗：${e.message}`, 'err');
-  } finally {
-    $('progress').hidden = true;
-    $('btnFetch').disabled = false;
-    $('btnFetchNew').disabled = false;
+    say(`讀取失敗：${e.message}`, false);
   }
+});
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-$('btnFetch').onclick = () => doFetch(false);
-$('btnFetchNew').onclick = () => doFetch(true);
-
-$('btnExportUigf').onclick = async () => {
-  const records = await loadAll();
-  const uid = await getMeta('uid');
-  const lang = (await getMeta('lang')) || 'zh-tw';
-  download(`gacha-${uid}-uigf-v4.json`, JSON.stringify(exportUigfV4(records, uid, lang), null, 2));
-};
-$('btnExportCsv').onclick = async () => {
-  const records = await loadAll();
-  download('gacha.csv', exportCsv(records), 'text/csv');
-};
-$('btnClear').onclick = async () => {
-  if (!confirm('確定清除本機全部紀錄？（不會影響已匯出的檔案）')) return;
-  await clearAll();
-  currentUid = null;
-  await refreshView();
-  log('已清除本機紀錄');
-};
-
-$('importFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const game = currentGame || 'nap';
-    const { uid, records, format } = parseImportFile(text, file.name, game);
-    const existing = await loadAll();
-    const { merged, added, skipped, uid: finalUid } = mergeRecords(existing, records, currentUid);
-    await saveRecords(merged);
-    await setMeta('uid', finalUid);
-    await setMeta('game', game);
-    $('importReport').innerHTML = `匯入成功（${format}）：檔案 ${records.length} 筆，新增 <b>${added}</b>、重複跳過 ${skipped}，庫內共 <b>${merged.length}</b> 抽。舊紀錄已保留。`;
-    $('importReport').className = 'ok';
-    log(`匯入 ${file.name}：新增 ${added}、跳過 ${skipped}，共 ${merged.length} 抽`, 'ok');
-    await refreshView();
-  } catch (err) {
-    $('importReport').textContent = `匯入失敗：${err.message}`;
-    $('importReport').className = 'err';
-    log(`匯入失敗：${err.message}`, 'err');
-  } finally {
-    e.target.value = '';
-  }
+$('#exportJsonBtn').addEventListener('click', () => {
+  const d = state.data[state.game];
+  download(`chigacha-${state.game}-${d.uid}.json`, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
+});
+$('#exportCsvBtn').addEventListener('click', () => {
+  const d = state.data[state.game];
+  download(`chigacha-${state.game}-${d.uid}.csv`, exportCsv(d.records), 'text/csv');
+});
+$('#resetBtn').addEventListener('click', async () => {
+  const game = state.game;
+  localStorage.removeItem(`chigacha-records-${game}`);
+  const data = await fetch(DATA_FILES[game]).then((r) => r.json());
+  const parsed = parseImportFile(JSON.stringify(data), DATA_FILES[game], game, { metadata: state.meta[game] });
+  state.data[game] = { uid: parsed.uid, records: parsed.records, imported: false };
+  state.pool = null;
+  say('已恢復預設資料');
+  render();
 });
 
-$('poolFilter').addEventListener('change', refreshView);
+$('#footNote').textContent = '時間皆為台北時間（檔案原始時間為 UTC-8，已換算）。原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。頭像取自 HoYoLAB 官方圖源（simulator／rpgcalc／ZZZGachaInfo）與 nanoka 規律網址；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。';
 
-// ---- 樣式相關：深淺色切換、左側遊戲導覽（只改呈現，不動抓取／合併邏輯）----
-(function initTheme() {
-  const root = document.documentElement;
-  const btn = $('btnTheme');
-  const saved = localStorage.getItem('chigacha-theme');
-  root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  const syncLabel = () => { btn.textContent = root.dataset.theme === 'dark' ? '☀ 淺色' : '☾ 深色'; };
-  syncLabel();
-  btn.onclick = () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('chigacha-theme', root.dataset.theme);
-    syncLabel();
-  };
-})();
-document.querySelectorAll('.game-chip').forEach((b) => {
-  b.addEventListener('click', () => {
-    $('gachaUrl').placeholder = GAME_PLACEHOLDER[b.dataset.game] || '';
-    $('gachaUrl').focus();
-    document.getElementById('h-fetch').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+loadAll().then(render).catch((e) => {
+  $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
 });
-
-refreshView();
 </script>
 </body>
 </html>
