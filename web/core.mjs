@@ -704,8 +704,9 @@ export function poolLabel(gameId, gachaType) {
   return map[String(gachaType)] || (gameId === 'nap' ? napApi[String(gachaType)] : undefined) || `池 ${gachaType}`;
 }
 
-// 保底數（HoyoBuddy constants.py）。soft 僅供墊數條變色用：
-// 驗證過的絕區零軟保底（74／64）正好是 hard−16，其餘池沿用同一規則。
+// 保底數（HoyoBuddy constants.py）。soft／warm 僅供墊數條變色用：
+// 驗證過的絕區零軟保底（74／64）正好是 hard−16，其餘池沿用同一規則；
+// 黃色中段 warm＝soft−16（hard−32），三段：綠＜warm，黃 warm～soft−1，紅 ≥soft。
 const HARD_PITY = {
   hk4e: { 100: 20, 200: 90, 301: 90, 302: 80, 500: 90, 1000: 70 },
   hkrpg: { 1: 90, 2: 50, 11: 90, 12: 80, 21: 90, 22: 80 },
@@ -714,7 +715,7 @@ const HARD_PITY = {
 export function pityInfo(gameId, gachaType) {
   const hard = HARD_PITY[gameId]?.[String(gachaType)];
   if (!hard) return null;
-  return { hard, soft: hard - 16 };
+  return { hard, soft: hard - 16, warm: Math.max(0, hard - 32) };
 }
 
 /**

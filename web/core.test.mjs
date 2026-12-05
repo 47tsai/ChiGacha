@@ -394,10 +394,10 @@ test('poolLabel：重映池與非標準池有名字，未知池顯示編號', ()
   assert.equal(poolLabel('hk4e', '999'), '池 999');
 });
 
-test('pityInfo：保底數與軟保底（hard−16，僅供墊數條變色）', () => {
-  assert.deepEqual(pityInfo('nap', '2001'), { hard: 90, soft: 74 });
-  assert.deepEqual(pityInfo('nap', '2002'), { hard: 80, soft: 64 });
-  assert.deepEqual(pityInfo('hk4e', '301'), { hard: 90, soft: 74 });
+test('pityInfo：保底數與軟保底（hard−16，僅供墊數條變色）；黃色中段 warm＝soft−16', () => {
+  assert.deepEqual(pityInfo('nap', '2001'), { hard: 90, soft: 74, warm: 58 });
+  assert.deepEqual(pityInfo('nap', '2002'), { hard: 80, soft: 64, warm: 48 });
+  assert.deepEqual(pityInfo('hk4e', '301'), { hard: 90, soft: 74, warm: 58 });
   assert.equal(pityInfo('hk4e', '999'), null);
 });
 

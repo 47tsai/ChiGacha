@@ -75,15 +75,23 @@ function wallSection(records, title, pools) {
     `</div>`;
 }
 
+/** 墊數條顏色：綠＜warm，黃 warm～soft−1，紅 ≥soft；info 為 null 時一律綠 */
+function barClass(info, pity) {
+  if (!info) return '';
+  if (pity >= info.soft) return 'hot';
+  if (pity >= info.warm) return 'warm';
+  return '';
+}
+
 /** 已墊行：與 S 列共用同一條固定軌道（.pbar），條長只由目前墊數／保底比例決定；
  * 獨立一列，不影響任何 S 列條子的長度；行尾留空佔位，不顯示空圈圈 */
 function pityRowHtml(poolSum, info) {
   const pct = info ? Math.min(100, (poolSum.pity / info.hard) * 100) : 0;
-  const hot = info && poolSum.pity >= info.soft;
+  const bar = barClass(info, poolSum.pity);
   const tiny = pct < 12;
   return `<div class="srow pity-row">
     <div class="pic"><div class="initial">?</div></div>
-    <div class="pbar"><i class="${hot ? 'hot' : ''}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>已墊${poolSum.pity}抽</span></i></div>
+    <div class="pbar"><i class="${bar}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>已墊${poolSum.pity}抽</span></i></div>
     <span class="seal-ph" aria-hidden="true"></span>
   </div>`;
 }
@@ -113,10 +121,10 @@ function renderPool() {
         // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；歪的在行尾蓋紅色圓章
         const cls = isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null;
         const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
-        const hot = info && r.pity >= info.soft;
+        const bar = barClass(info, r.pity);
         const tiny = pct < 12;
         return `<div class="srow">${picHtml(r)}
-          <div class="pbar"><i class="${hot ? 'hot' : ''}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
+          <div class="pbar"><i class="${bar}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
           ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
         </div>`;
       }).join('')}`;

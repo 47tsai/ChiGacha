@@ -175,7 +175,7 @@
   .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
   .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
-  /* 墊數條（微信式）：只有頭像＋條子，墊數寫在條子裡面；條長按墊數／保底比例，軟保底以上紅斜紋。
+  /* 墊數條（微信式）：只有頭像＋條子，墊數寫在條子裡面；三段色：綠＜warm、黃 warm～soft−1、紅 ≥soft。
    * 軌道是固定滿刻度（--pbar-full），不隨版面伸縮：所有列的軌道同寬，條長只由墊數／保底決定；
    * 已墊行與 S 列共用同一條軌道。窄螢幕上條子超出卡片是預期的，不為了塞進版面硬壓短。 */
   .srow .pbar { flex: none; width: var(--pbar-full); display: flex; align-items: center; }
@@ -185,6 +185,7 @@
     font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap;
     background: repeating-linear-gradient(-45deg, var(--chi-color-success) 0 6px, var(--chi-color-success-strong) 6px 12px);
   }
+  .srow .pbar i.warm { background: repeating-linear-gradient(-45deg, var(--chi-color-warning) 0 6px, var(--chi-color-warning-strong) 6px 12px); }
   .srow .pbar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
   /* 條子太短、數字放不進條子裡時，數字改用正文色顯示在條子右邊（仍在同一條軌道上），不為了塞字把條子拉長 */
   .srow .pbar i.tiny span { color: var(--chi-color-text-primary); }
