@@ -3,112 +3,270 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>ChiGacha — 抽卡紀錄</title>
+<script>
+  // 主題：chi-system 契約，key chi-theme-mode，三態 system／light／dark，預設跟隨系統。
+  // 放在 <head> 同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
 <style>
+  /*
+   * chi-system tokens — 釘版 v1.0.0，數值抄自 chi-system dist/tokens.css。
+   * ChiGacha 不是六站之一：品牌識別用 chi 藍 #4A88FC（只用於站名標記），
+   * 連結、主要按鈕、焦點環與互動狀態用共用 accent（淺 #2563EB／深 #6B9BFF），
+   * 語意色共用一組（成功／異常／錯誤，淺深兩套，皆過 AA）。
+   * 斷點 md 768px、lg 1024px，只用 min-width。
+   */
   :root {
-    --bg: #141414; --card: #1f1f1f; --card2: #262626; --line: #333;
-    --text: #f0ead8; --muted: #a89f88; --gold: #e8b64c; --gold-dim: #b98f2e;
-    --green: #58b368; --red: #e05a4e; --red-bg: repeating-linear-gradient(-45deg, #e05a4e 0 6px, #b03a32 6px 12px);
+    --chi-color-brand: #4A88FC;
+    --chi-color-accent: #2563EB;
+    --chi-color-accent-hover: #1D4ED8;
+    --chi-color-accent-active: #1E40AF;
+    --chi-color-on-accent: #FFFFFF;
+    --chi-color-focus-ring: #2563EB;
+    --chi-color-canvas: #F7F8FA;
+    --chi-color-surface: #FFFFFF;
+    --chi-color-surface-raised: #FFFFFF;
+    --chi-color-surface-sunken: #EDF0F4;
+    --chi-color-text-primary: #17191F;
+    --chi-color-text-secondary: #4A5568;
+    --chi-color-text-muted: #5F6B7A;
+    --chi-color-text-disabled: #9AA3AF;
+    --chi-color-border-subtle: #E2E6EC;
+    --chi-color-border-strong: #C6CDD6;
+    --chi-color-success: #05834E;
+    --chi-color-success-bg: #EBF5F1;
+    --chi-color-success-strong: #046F42;
+    --chi-color-warning: #9E6600;
+    --chi-color-warning-bg: #F7F3EB;
+    --chi-color-warning-strong: #865700;
+    --chi-color-danger: #D73220;
+    --chi-color-danger-bg: #FCEFED;
+    --chi-color-danger-strong: #B72A1B;
+    --chi-color-info: #3B63FB;
+    --chi-color-info-bg: #EFF3FF;
+    --chi-color-info-strong: #3254D5;
+    --chi-button-primary-background: #2563EB;
+    --chi-button-primary-background-hover: #1D4ED8;
+    --chi-button-primary-background-active: #1E40AF;
+    --chi-button-primary-text: #FFFFFF;
+    --chi-button-secondary-background: #EDF0F4;
+    --chi-button-secondary-text: #17191F;
+    --chi-button-ghost-background: #FFFFFF;
+    --chi-button-ghost-text: #17191F;
+    --chi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+    --chi-font-size-body: 16px;
+    --chi-font-size-body-small: 14px;
+    --chi-font-size-caption: 12px;
+    --chi-font-size-label: 14px;
+    --chi-font-size-card-title: 16px;
+    --chi-font-size-section-title: 20px;
+    --chi-font-weight-body: 400;
+    --chi-font-weight-label: 600;
+    --chi-font-weight-card-title: 600;
+    --chi-font-weight-section-title: 700;
+    --chi-radius-sm: 6px;
+    --chi-radius-md: 8px;
+    --chi-radius-lg: 12px;
+    --chi-radius-full: 999px;
+    --chi-space-1: 4px;
+    --chi-space-2: 8px;
+    --chi-space-3: 12px;
+    --chi-space-4: 16px;
+    --chi-space-5: 24px;
+    --chi-size-control: 40px;
+    --chi-size-control-compact: 36px;
+    --chi-shadow-whisper: 0 1px 2px rgb(16 24 40 / 0.06);
+    --chi-focus-width: 2px;
+    --chi-focus-offset: 2px;
   }
+  [data-chi-theme="dark"] {
+    --chi-color-accent: #6B9BFF;
+    --chi-color-accent-hover: #84ADFF;
+    --chi-color-accent-active: #4A88FC;
+    --chi-color-on-accent: #131519;
+    --chi-color-focus-ring: #6B9BFF;
+    --chi-color-canvas: #131519;
+    --chi-color-surface: #1B1E24;
+    --chi-color-surface-raised: #23272F;
+    --chi-color-surface-sunken: #0D0F12;
+    --chi-color-text-primary: #F2F4F7;
+    --chi-color-text-secondary: #B9C0CC;
+    --chi-color-text-muted: #8B94A1;
+    --chi-color-text-disabled: #5C6570;
+    --chi-color-border-subtle: #2A2F38;
+    --chi-color-border-strong: #3D434E;
+    --chi-color-success: #099D59;
+    --chi-color-success-bg: #12231F;
+    --chi-color-success-strong: #099D59;
+    --chi-color-warning: #BA7C00;
+    --chi-color-warning-bg: #241F16;
+    --chi-color-warning-strong: #BA7C00;
+    --chi-color-danger: #FC432E;
+    --chi-color-danger-bg: #2A1A1B;
+    --chi-color-danger-strong: #FC432E;
+    --chi-color-info: #5681FF;
+    --chi-color-info-bg: #1A2030;
+    --chi-color-info-strong: #5681FF;
+    --chi-button-primary-background: #6B9BFF;
+    --chi-button-primary-background-hover: #84ADFF;
+    --chi-button-primary-background-active: #4A88FC;
+    --chi-button-primary-text: #131519;
+    --chi-button-secondary-background: #0D0F12;
+    --chi-button-secondary-text: #F2F4F7;
+    --chi-button-ghost-background: #1B1E24;
+    --chi-button-ghost-text: #F2F4F7;
+    --chi-shadow-whisper: none;
+  }
+
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  body { margin: 0; background: var(--chi-color-canvas); color: var(--chi-color-text-primary); font-family: var(--chi-font-sans); font-size: var(--chi-font-size-body-small); line-height: 22px; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 48px; }
-  h1 { font-size: 20px; margin: 4px 0 2px; }
-  h1 span { color: var(--gold); }
-  .sub { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tabs button, .pools button {
-    flex: 1; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--card); color: var(--text); font-size: 15px; cursor: pointer;
+  :focus-visible { outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: var(--chi-focus-offset); }
+
+  /* Header：品牌標記（chi 藍）＋站名＋主題切換 */
+  .site-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 2px; }
+  .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .brand-mark { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
+  .brand-sub { font-size: var(--chi-font-size-body-small); font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); white-space: nowrap; }
+  .theme-btn {
+    flex: none; min-height: var(--chi-size-control-compact); padding: 0 12px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
+    font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
   }
-  .tabs button.on, .pools button.on { border-color: var(--gold); color: var(--gold); background: #2a2416; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-  .uid-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .uid { font-size: 15px; color: var(--muted); }
-  .title-badge { color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .sub { color: var(--chi-color-text-muted); font-size: var(--chi-font-size-caption); line-height: 18px; margin: 0 0 12px; }
+
+  /* Tabs（遊戲切換）：chi-system Tabs 契約——底線指示，選取態字重＋顏色並行 */
+  .tabs { display: flex; border-bottom: 1px solid var(--chi-color-border-subtle); margin-bottom: 12px; }
+  .tabs button {
+    flex: 1; padding: 12px 4px 10px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    background: none; color: var(--chi-color-text-secondary);
+    font-size: var(--chi-font-size-label); font-weight: var(--chi-font-weight-label); line-height: 20px; cursor: pointer;
+  }
+  .tabs button:hover { color: var(--chi-color-text-primary); }
+  .tabs button.on { color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-section-title); border-bottom-color: var(--chi-color-accent); }
+
+  .card { background: var(--chi-color-surface); border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-lg); padding: var(--chi-space-4); margin-bottom: 12px; box-shadow: var(--chi-shadow-whisper); }
+  .uid-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .uid { font-size: 15px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); }
+  .title-badge { color: var(--chi-color-accent); border: 1px solid var(--chi-color-accent); border-radius: var(--chi-radius-full); padding: 2px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); }
   .big3 { display: flex; margin-top: 12px; }
   .big3 > div { flex: 1; text-align: center; }
-  .big3 > div + div { border-left: 1px solid var(--line); }
-  .big3 .num { font-size: 26px; color: var(--gold); font-weight: 700; line-height: 1.1; }
-  .big3 .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .big3 > div + div { border-left: 1px solid var(--chi-color-border-subtle); }
+  .big3 .num { font-size: 28px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-section-title); line-height: 36px; }
+  .big3 .num.accent { color: var(--chi-color-accent); }
+  .big3 .lbl { font-size: var(--chi-font-size-caption); color: var(--chi-color-text-muted); margin-top: 2px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
-  .chip b { color: var(--text); }
+  .chip { background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-full); padding: 3px 10px; font-size: 12px; color: var(--chi-color-text-secondary); }
+  .chip b { color: var(--chi-color-text-primary); }
   .stats { display: flex; margin-top: 4px; }
   .stats > div { flex: 1; text-align: center; padding: 8px 2px; }
-  .stats > div + div { border-left: 1px solid var(--line); }
-  .stats .num { font-size: 18px; font-weight: 700; }
-  .stats .num.gold { color: var(--gold); }
-  .stats .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .wall h3, .pool-sec h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
-  .wall h3 b, .pool-sec h3 b { color: var(--text); }
+  .stats > div + div { border-left: 1px solid var(--chi-color-border-subtle); }
+  .stats .num { font-size: 18px; font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); }
+  .stats .num.accent { color: var(--chi-color-accent); }
+  .stats .lbl { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
+  .wall h3, .pool-sec h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }
+  .wall h3 b, .pool-sec h3 b { color: var(--chi-color-accent); }
   .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
   .wall-item { text-align: center; }
-  .wall-item .pic { position: relative; width: 56px; height: 56px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--card2); border: 2px solid #6b5a1e; }
+  .wall-item .pic { position: relative; width: 56px; height: 56px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); }
   .wall-item .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .wall-item .pic .initial {
     width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-    font-size: 24px; font-weight: 700; color: var(--gold); background: #2a2416;
+    font-size: 24px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg);
   }
   .wall-item .cnt {
-    position: absolute; right: 0; bottom: 0; background: rgba(0,0,0,.75); color: #fff;
-    font-size: 11px; padding: 0 4px; border-radius: 6px 0 0 0; line-height: 16px;
+    position: absolute; right: 0; bottom: 0; background: rgb(0 0 0 / .75); color: #fff;
+    font-size: 11px; padding: 0 4px; border-radius: 6px 0 0 0; line-height: 16px; font-weight: 600;
   }
-  .wall-item .nm { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wall-item .nm { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--chi-color-text-secondary); }
   .pools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .pools button { flex: 1 1 auto; padding: 8px 10px; font-size: 13px; white-space: nowrap; }
-  .pools button small { display: block; font-size: 11px; color: var(--muted); }
-  .pools button.on small { color: var(--gold); }
-  .pity-line { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
-  .pity-line b { color: var(--gold); font-size: 16px; }
-  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .pools button {
+    flex: 1 1 auto; padding: 8px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap;
+    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
+  }
+  .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
+  .pools button.on { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
+  .pools button.on small { color: var(--chi-color-accent); }
+  .pity-line { font-size: 13px; color: var(--chi-color-text-secondary); margin: 0 0 8px; }
+  .pity-line b { color: var(--chi-color-accent); font-size: 16px; }
+  .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--chi-color-border-subtle); }
   .srow:first-of-type { border-top: 0; }
-  .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--card2); border: 2px solid #6b5a1e; flex: none; }
+  .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
   .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--gold); background: #2a2416; }
+  .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
   .srow .info { flex: 1; min-width: 0; }
-  .srow .nm { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .srow .dt { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .srow .bar-wrap { flex: none; width: 128px; text-align: right; }
-  .srow .bar { height: 8px; border-radius: 4px; background: #333; overflow: hidden; margin-top: 4px; }
-  .srow .bar i { display: block; height: 100%; background: var(--green); }
-  .srow .bar i.hot { background: var(--red-bg); }
-  .srow .pity-num { font-size: 13px; }
-  .srow .pity-num b { color: var(--gold); }
-  .badge { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; margin-left: 6px; line-height: 16px; vertical-align: 1px; }
-  .badge.up { background: #1e4d2a; color: #7ddb8f; }
-  .badge.off { background: #5a2320; color: #ff9d94; }
-  .empty { color: var(--muted); font-size: 13px; padding: 12px 0; text-align: center; }
-  .io label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .srow .nm { font-size: 14px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow .dt { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
+  /* 墊數條：拉長（flex 吃剩餘寬度），軌道用 sunken 底，填滿用語意色 */
+  .srow .bar-wrap { flex: 1 1 160px; min-width: 140px; max-width: 300px; text-align: right; }
+  .srow .bar { height: 10px; border-radius: var(--chi-radius-full); background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle); overflow: hidden; margin-top: 4px; }
+  .srow .bar i { display: block; height: 100%; background: var(--chi-color-success); }
+  .srow .bar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
+  .srow .pity-num { font-size: 13px; color: var(--chi-color-text-secondary); }
+  .srow .pity-num b { color: var(--chi-color-text-primary); font-size: 14px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: var(--chi-font-weight-label); border-radius: var(--chi-radius-sm); padding: 2px 6px; margin-left: 6px; line-height: 16px; vertical-align: 1px; min-height: 24px; }
+  .badge.up { background: var(--chi-color-success-bg); color: var(--chi-color-success-strong); }
+  .badge.off { background: var(--chi-color-danger-bg); color: var(--chi-color-danger-strong); }
+  .empty { color: var(--chi-color-text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
+  .io label { display: block; font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); margin: 10px 0 4px; }
   .io input[type="text"], .io input[type="url"] {
-    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--card2); color: var(--text); font-size: 13px;
+    width: 100%; min-height: var(--chi-size-control); padding: 9px 10px; border-radius: var(--chi-radius-md);
+    border: 1px solid var(--chi-color-border-strong);
+    background: var(--chi-color-surface); color: var(--chi-color-text-primary); font-size: 13px;
   }
+  .io input[type="text"]:focus, .io input[type="url"]:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
   .drop {
-    border: 1px dashed var(--gold-dim); border-radius: 10px; padding: 18px 10px;
-    text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; margin-top: 6px;
+    border: 1px dashed var(--chi-color-border-strong); border-radius: var(--chi-radius-lg); padding: 18px 10px;
+    text-align: center; color: var(--chi-color-text-muted); font-size: 13px; cursor: pointer; margin-top: 6px;
   }
-  .drop.over { border-color: var(--gold); color: var(--gold); }
+  .drop.over { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button {
-    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--card2); color: var(--text); font-size: 13px; cursor: pointer;
+    min-height: var(--chi-size-control); padding: 0 14px; border-radius: var(--chi-radius-md);
+    border: 1px solid var(--chi-color-border-subtle);
+    background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
+    font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
   }
-  .btn-row button.primary { border-color: var(--gold); color: var(--gold); }
+  .btn-row button.primary { border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background); color: var(--chi-button-primary-text); }
+  .btn-row button.primary:hover { background: var(--chi-button-primary-background-hover); }
+  .btn-row button.primary:active { background: var(--chi-button-primary-background-active); }
   .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
-  .msg.err { color: var(--red); }
-  .msg.ok { color: var(--green); }
-  .note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 12px; }
-  .note a { color: var(--muted); }
-  .loading { color: var(--muted); text-align: center; padding: 40px 0; }
+  .msg.err { color: var(--chi-color-danger-strong); font-weight: var(--chi-font-weight-label); }
+  .msg.ok { color: var(--chi-color-success-strong); }
+  .note { font-size: 12px; color: var(--chi-color-text-muted); line-height: 18px; margin-top: 12px; }
+  .note a { color: var(--chi-color-accent); }
+  .loading { color: var(--chi-color-text-muted); text-align: center; padding: 40px 0; }
+
+  @media (min-width: 768px) {
+    .wrap { padding: 24px 24px 64px; }
+    .card { padding: var(--chi-space-5); }
+    .srow .bar-wrap { max-width: 340px; }
+    .brand-mark { font-size: 22px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>ChiGacha <span>抽卡紀錄</span></h1>
+  <header class="site-head">
+    <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
+    <button class="theme-btn" id="themeBtn" type="button">跟隨系統</button>
+  </header>
   <p class="sub">原神 · 崩壞：星穹鐵道 · 絕區零 —— 只看紀錄，不存帳密</p>
 
-  <div class="tabs" id="gameTabs"></div>
+  <div class="tabs" id="gameTabs" role="tablist" aria-label="遊戲"></div>
 
   <div id="app"><div class="loading">載入中…</div></div>
 
@@ -168,6 +326,30 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
 const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
+
+// ---- 主題切換（chi-system 契約：key chi-theme-mode，system／light／dark） ----
+const THEME_KEY = 'chi-theme-mode';
+const THEME_LABEL = { system: '跟隨系統', light: '淺色', dark: '深色' };
+const THEME_NEXT = { system: 'light', light: 'dark', dark: 'system' };
+function applyTheme(mode) {
+  const eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-chi-theme', eff);
+  const btn = $('#themeBtn');
+  if (btn) btn.textContent = THEME_LABEL[mode] || '跟隨系統';
+}
+function currentThemeMode() {
+  try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; }
+}
+$('#themeBtn').addEventListener('click', () => {
+  const next = THEME_NEXT[currentThemeMode()] || 'system';
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
+  applyTheme(next);
+});
+applyTheme(currentThemeMode());
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (currentThemeMode() === 'system') applyTheme('system');
+});
 
 function metaOf(game, itemId) {
   return state.meta[game]?.items?.[String(itemId)] || null;
@@ -238,7 +420,7 @@ async function loadAll() {
 
 function renderTabs() {
   $('#gameTabs').innerHTML = GAME_ORDER.map((g) =>
-    `<button data-game="${g}" class="${state.game === g ? 'on' : ''}">${GAMES[g].name}</button>`).join('');
+    `<button role="tab" data-game="${g}" aria-selected="${state.game === g}" class="${state.game === g ? 'on' : ''}">${GAMES[g].name}</button>`).join('');
   document.querySelectorAll('#gameTabs button').forEach((b) =>
     b.addEventListener('click', () => { state.game = b.dataset.game; state.pool = null; render(); }));
 }
@@ -295,12 +477,12 @@ function render() {
     <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
     <div class="big3">
       <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
-      <div><div class="num">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
+      <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
       <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
     </div>
     ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
     <div class="stats">
-      <div><div class="num ${lim.char.winRate != null ? 'gold' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
+      <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
       <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每 UP 平均</div></div>
       <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
       <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
