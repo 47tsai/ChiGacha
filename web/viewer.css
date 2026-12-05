@@ -149,13 +149,13 @@
   .stats .lbl { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
   .wall h3, .pool-sec h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }
   .wall h3 b, .pool-sec h3 b { color: var(--chi-color-accent); }
-  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
   .wall-item { text-align: center; }
-  .wall-item .pic { position: relative; width: 56px; height: 56px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); }
+  .wall-item .pic { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); }
   .wall-item .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .wall-item .pic .initial {
     width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-    font-size: 24px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg);
+    font-size: 18px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg);
   }
   .wall-item .cnt {
     position: absolute; right: 0; top: 0; background: rgb(0 0 0 / .75); color: #fff;
