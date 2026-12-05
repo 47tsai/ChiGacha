@@ -75,12 +75,16 @@ function wallSection(records, title, pools) {
     `</div>`;
 }
 
-/** 已墊行：微信式——「?」頭像＋小綠條「已墊X抽」，不放名字與進度條 */
-function pityRowHtml(poolSum) {
+/** 已墊行：與 S 列共用同一條固定軌道（.pbar），條長只由目前墊數／保底比例決定；
+ * 獨立一列，不影響任何 S 列條子的長度；行尾留空佔位，不顯示空圈圈 */
+function pityRowHtml(poolSum, info) {
+  const pct = info ? Math.min(100, (poolSum.pity / info.hard) * 100) : 0;
+  const hot = info && poolSum.pity >= info.soft;
+  const tiny = pct < 12;
   return `<div class="srow pity-row">
     <div class="pic"><div class="initial">?</div></div>
-    <div class="pity-pill">已墊${poolSum.pity}抽</div>
-    <span class="seal seal--empty" aria-hidden="true"></span>
+    <div class="pbar"><i class="${hot ? 'hot' : ''}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>已墊${poolSum.pity}抽</span></i></div>
+    <span class="seal-ph" aria-hidden="true"></span>
   </div>`;
 }
 
@@ -102,7 +106,7 @@ function renderPool() {
       const ps = poolStats(sum.byPool, p);
       return `<button data-pool="${p}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
     }).join('')}</div>
-    ${pityRowHtml(poolSum)}
+    ${pityRowHtml(poolSum, info)}
     ${poolS.length === 0
       ? (poolSum.count === 0 ? '<div class="empty">這個池還沒有抽卡紀錄</div>' : '<div class="empty">這個池還沒出 S</div>')
       : poolS.map((r) => {
@@ -110,9 +114,10 @@ function renderPool() {
         const cls = isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null;
         const pct = info ? Math.min(100, (r.pity / info.hard) * 100) : 0;
         const hot = info && r.pity >= info.soft;
+        const tiny = pct < 12;
         return `<div class="srow">${picHtml(r)}
-          <div class="pbar"><i class="${hot ? 'hot' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
-          ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal seal--empty" aria-hidden="true"></span>'}
+          <div class="pbar"><i class="${hot ? 'hot' : ''}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
+          ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
         </div>`;
       }).join('')}`;
 }

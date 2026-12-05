@@ -65,6 +65,8 @@
     --chi-space-5: 24px;
     --chi-size-control: 40px;
     --chi-size-control-compact: 36px;
+    /* 墊數條滿刻度長度（硬保底＝100%）：固定值，不隨版面伸縮；窄螢幕上條子超出卡片是預期的，不為了塞進版面硬壓短 */
+    --pbar-full: 540px;
     --chi-shadow-whisper: 0 1px 2px rgb(16 24 40 / 0.06);
     --chi-focus-width: 2px;
     --chi-focus-offset: 2px;
@@ -173,15 +175,19 @@
   .srow .pic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--chi-color-surface-sunken); border: 2px solid var(--chi-color-warning-strong); flex: none; }
   .srow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .srow .pic .initial { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--chi-color-warning-strong); background: var(--chi-color-warning-bg); }
-  /* 墊數條（微信式）：只有頭像＋條子，墊數寫在條子裡面；條長按墊數／保底比例，軟保底以上紅斜紋 */
-  .srow .pbar { flex: 1; min-width: 0; display: flex; align-items: center; }
+  /* 墊數條（微信式）：只有頭像＋條子，墊數寫在條子裡面；條長按墊數／保底比例，軟保底以上紅斜紋。
+   * 軌道是固定滿刻度（--pbar-full），不隨版面伸縮：所有列的軌道同寬，條長只由墊數／保底決定；
+   * 已墊行與 S 列共用同一條軌道。窄螢幕上條子超出卡片是預期的，不為了塞進版面硬壓短。 */
+  .srow .pbar { flex: none; width: var(--pbar-full); display: flex; align-items: center; }
   .srow .pbar i {
-    display: flex; align-items: center; height: 30px; min-width: 64px; max-width: 100%;
+    flex: none; min-width: 0; display: flex; align-items: center; height: 30px;
     padding-left: 10px; border-radius: 8px; font-style: normal;
     font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap;
     background: repeating-linear-gradient(-45deg, var(--chi-color-success) 0 6px, var(--chi-color-success-strong) 6px 12px);
   }
   .srow .pbar i.hot { background: repeating-linear-gradient(-45deg, var(--chi-color-danger) 0 6px, var(--chi-color-danger-strong) 6px 12px); }
+  /* 條子太短、數字放不進條子裡時，數字改用正文色顯示在條子右邊（仍在同一條軌道上），不為了塞字把條子拉長 */
+  .srow .pbar i.tiny span { color: var(--chi-color-text-primary); }
   /* 歪印：微信那種紅色圓章，蓋在行尾 */
   .seal {
     flex: none; width: 36px; height: 36px; border-radius: 50%;
@@ -189,15 +195,9 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 18px; font-weight: 800; transform: rotate(-8deg);
   }
-  /* 歪印預留位：每列行尾都留 36px 圓章位置，沒歪的留空佔位（visibility 隱藏但佔空間），
-   * 所有列的 .pbar 容器寬度一致，墊數條長度只照墊數／保底比例，不因留空位被壓短。 */
-  .seal--empty { visibility: hidden; }
-  /* 已墊行：微信式小綠條，只寫「已墊X抽」 */
-  .pity-pill {
-    display: inline-flex; align-items: center; height: 30px; padding: 0 12px;
-    border-radius: 8px; font-size: 14px; font-weight: 700; color: #fff;
-    background: repeating-linear-gradient(-45deg, var(--chi-color-success) 0 6px, var(--chi-color-success-strong) 6px 12px);
-  }
+  /* 歪印預留位：每列行尾都留 36px 圓章位置。沒歪的用不帶邊框／背景的空佔位（.seal-ph），
+   * 完全不會顯示空圈圈，只有歪的才顯示紅章；位置照樣預留，不影響條長。 */
+  .seal-ph { flex: none; width: 36px; height: 36px; }
   .empty { color: var(--chi-color-text-muted); font-size: 13px; padding: 12px 0; text-align: center; }
   .io label { display: block; font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); margin: 10px 0 4px; }
   .io input[type="text"], .io input[type="url"] {
