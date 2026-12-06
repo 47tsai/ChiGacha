@@ -40,8 +40,14 @@
           <h3 style="margin:0;font-size:14px;">匯入檔案</h3>
           <div class="drop" id="dropZone">把 UIGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、CSV；按 id 去重、驗 UID、舊紀錄優先保留</span></div>
           <input type="file" id="fileInput" accept=".json,.csv" hidden>
+          <label for="linkInput">貼 Convene 連結直接讀（遊戲內喚取紀錄頁面的連結）</label>
+          <input type="url" id="linkInput" placeholder="https://…/aki/gacha/index.html#/record?svr_id=…&player_id=…&record_id=…">
+          <p class="note" id="proxyState"></p>
+          <div class="btn-row">
+            <button class="primary" id="fetchBtn">用連結讀取</button>
+          </div>
           <div class="msg" id="ioMsg"></div>
-          <p class="note">鳴潮不是 HoYo 遊戲，沒有抽卡連結可貼、也不支援連結讀取。WuWaTracker 原生匯出格式（{data:[…]}）目前不支援，請先轉成 UIGF v2–v4 JSON 或 CSV 再匯入。</p>
+          <p class="note">連結約 10–20 分鐘過期，過期請重新抓；官方只留 6 個月紀錄，更早的只能靠檔案匯入。直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./ww-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。record_id 只留記憶體。WuWaTracker 原生匯出格式（{data:[…]}）目前不支援，請先轉成 UIGF v2–v4 JSON 或 CSV 再匯入。</p>
         </div>
 
         <div class="card io">

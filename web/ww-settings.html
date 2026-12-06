@@ -45,6 +45,15 @@
         </div>
 
         <div class="card io">
+          <h3 style="margin:0;font-size:14px;">連結讀取</h3>
+          <label for="proxyInput">轉發 Proxy（Cloudflare Worker 網址）</label>
+          <input type="url" id="proxyInput" placeholder="https://你的worker.你的子網域.workers.dev">
+          <div class="btn-row"><button class="primary" id="proxySaveBtn">儲存</button></div>
+          <div class="msg" id="proxyMsg"></div>
+          <p class="note">直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址。record_id 只留記憶體。</p>
+        </div>
+
+        <div class="card io">
           <h3 style="margin:0;font-size:14px;">資料管理</h3>
           <div id="dataInfo"><div class="loading">載入中…</div></div>
           <div class="btn-row">

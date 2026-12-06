@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
+  parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
 } from './core.mjs';
@@ -49,7 +50,7 @@ test('buildApiUrl：ZZZ 同時帶 gacha_type 與 real_gacha_type，size=20', () 
   assert.equal(q.get('authkey'), FAKE_KEY);
 });
 
-test('fetchAllPools：mock fetch 分頁翻完、end_id 接力、四池都抓', async () => {
+test('fetchAllPools：mock fetch 分頁翻完、end_id 接力、六池都抓', async () => {
   // 假 API：每池 45 筆（20+20+5），第三頁回空；用 end_id 驗證接力正確
   const calls = [];
   const mockFetch = async (url) => {
@@ -74,7 +75,7 @@ test('fetchAllPools：mock fetch 分頁翻完、end_id 接力、四池都抓', a
   };
   const p = parseGachaUrl(GS_LINK);
   const rows = await fetchAllPools(mockFetch, p);
-  assert.equal(rows.length, 45 * 4);
+  assert.equal(rows.length, 45 * 6); // 絕區六池：1／2／3／5／102／103
   // 獨家池應為 UIGF 2001，且最後一筆為 S（rank 5）
   const exclusive = rows.filter((r) => r.gacha_type === '2001');
   assert.equal(exclusive.length, 45);
@@ -880,4 +881,157 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   assert.deepEqual([ww.total, ww.s], [1442, 23]);
   assert.equal(ww.uid, '700040763');
+});
+
+// ---- 貼連結讀取補齊（2026-12-06）：原千星奇遇、鐵聯動池、絕 102/103、鳴潮 Convene 連結 ----
+
+test('GAMES 池子：原神千星奇遇 1000、崩鐵聯動池 21/22、絕區 102/103 都在連結抓取池裡', () => {
+  const beyond = GAMES.hk4e.pools.find((p) => p.api === 1000);
+  assert.equal(beyond.uigf, 1000);
+  assert.equal(beyond.endpoint, 'beyond');
+  assert.equal(GAMES.hkrpg.pools.find((p) => p.api === 21).endpoint, 'ld');
+  assert.equal(GAMES.hkrpg.pools.find((p) => p.api === 22).endpoint, 'ld');
+  assert.equal(GAMES.nap.pools.find((p) => p.api === 102).uigf, 102);
+  assert.equal(GAMES.nap.pools.find((p) => p.api === 103).uigf, 103);
+});
+
+test('buildApiUrl：原神千星奇遇走 getBeyondGachaLog、崩鐵聯動池走 getLdGachaLog（數字呼叫向下相容）', () => {
+  const gi = parseGachaUrl(`https://gs.hoyoverse.com/genshin/event/e20190909gacha-v3/index.html?authkey_ver=1&sign_type=2&auth_appid=webview_gacha&lang=zh-tw&region=prod_gf_jp&game_biz=hk4e_global&authkey=${FAKE_KEY}#/info`);
+  const beyond = GAMES.hk4e.pools.find((p) => p.api === 1000);
+  const url1000 = buildApiUrl(gi, beyond, '0');
+  assert.ok(url1000.startsWith('https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getBeyondGachaLog?'));
+  assert.equal(new URL(url1000).searchParams.get('gacha_type'), '1000');
+  // 一般池仍走 getGachaLog；舊的數字呼叫不壞
+  const url301 = buildApiUrl(gi, 301, '0');
+  assert.ok(url301.startsWith('https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?'));
+  const sr = parseGachaUrl(`https://gs.hoyoverse.com/hkrpg/event/e20230408gacha-v2/index.html?authkey_ver=1&sign_type=2&auth_appid=webview_gacha&lang=zh-tw&region=prod_gf_jp&game_biz=hkrpg_global&authkey=${FAKE_KEY}#/info`);
+  const ld21 = GAMES.hkrpg.pools.find((p) => p.api === 21);
+  const url21 = buildApiUrl(sr, ld21, '0');
+  assert.ok(url21.startsWith('https://public-operation-hkrpg-sg.hoyoverse.com/common/hkrpg_gacha_record/api/getLdGachaLog?'));
+  assert.equal(new URL(url21).searchParams.get('gacha_type'), '21');
+});
+
+test('fetchAllPools：絕區 102/103 直接帶 gacha_type=102/103（官方本來就有，不用時間拆分）', async () => {
+  const seen = new Set();
+  const mockFetch = async (url) => {
+    const q = new URL(url).searchParams;
+    seen.add(Number(q.get('gacha_type')));
+    return { retcode: 0, message: 'OK', data: { list: [], page: '1', size: '20' } };
+  };
+  const p = parseGachaUrl(GS_LINK);
+  const rows = await fetchAllPools(mockFetch, p);
+  assert.equal(rows.length, 0);
+  assert.deepEqual([...seen].sort((a, b) => a - b), [1, 2, 3, 5, 102, 103]);
+});
+
+const WW_LINK = 'https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html#/record?svr_id=5b0cd3f2a1b2c3d4e5f6a7b8c9d0e1f2&player_id=700040763&record_id=4c4f4d4e4f505152535455565758595a&lang=zh-Hant';
+
+test('parseWwConveneUrl：fragment 優先讀 svr_id／player_id／record_id，國際服走 .net 端點', () => {
+  const p = parseWwConveneUrl(WW_LINK);
+  assert.equal(p.game, 'ww');
+  assert.equal(p.serverId, '5b0cd3f2a1b2c3d4e5f6a7b8c9d0e1f2');
+  assert.equal(p.playerId, '700040763');
+  assert.equal(p.recordId, '4c4f4d4e4f505152535455565758595a');
+  assert.equal(p.endpoint, 'https://gmserver-api.aki-game2.net/gacha/record/query');
+  assert.equal(p.cardPoolId, '1'); // 連結沒帶 resources_id／gacha_id
+  // 參數在一般 query 也讀得到（退回）；國服走 .com 端點
+  const p2 = parseWwConveneUrl('https://aki-gm-resources.aki-game.com/aki/gacha/index.html?svr_id=abc&player_id=700040763&record_id=xyz');
+  assert.equal(p2.endpoint, 'https://gmserver-api.aki-game2.com/gacha/record/query');
+  assert.equal(p2.cardPoolId, '1');
+  // 缺必填參數要明確報錯
+  assert.throws(() => parseWwConveneUrl('https://example.com/x'), /svr_id／player_id／record_id/);
+  assert.throws(() => parseWwConveneUrl(''), /請先貼上連結/);
+});
+
+test('wwApiRecordToUigf：qualityLevel 即星級、種子表正規化名稱／類型、id 留空等編號', () => {
+  const meta = { game: 'ww', items: { 1102: { name: '卡提西婭', rank: 5, type: '共鳴者', icon: '' } } };
+  const pool = GAMES.ww.pools.find((p) => p.api === 1);
+  const row = wwApiRecordToUigf(
+    { resourceId: 1102, resourceType: 'Resonator', name: 'Cartethyia', count: 1, qualityLevel: 5, time: '2025-06-12 12:00:01' },
+    pool, meta, '700040763',
+  );
+  assert.equal(row.name, '卡提西婭');
+  assert.equal(row.item_type, '共鳴者');
+  assert.equal(row.rank_type, '5');
+  assert.equal(row.gacha_type, '1');
+  assert.equal(row.uid, '700040763');
+  assert.equal(row.id, '');
+  // 種子表沒有的物品：用 API 回的名字與類型
+  const row2 = wwApiRecordToUigf(
+    { resourceId: 9999, resourceType: 'Weapon', name: 'Some Sword', count: 1, qualityLevel: 4, time: '2025-06-12 12:00:02' },
+    pool, meta, '700040763',
+  );
+  assert.equal(row2.name, 'Some Sword');
+  assert.equal(row2.item_type, '武器');
+  assert.equal(row2.rank_type, '4');
+});
+
+test('fetchWwPool：code 0 回傳全池、code 429 重試後成功、其他 code 直接報錯', async () => {
+  const parsed = parseWwConveneUrl(WW_LINK);
+  const pool = GAMES.ww.pools.find((p) => p.api === 1);
+  let calls = 0;
+  const ok = await fetchWwPool(async (url, payload) => {
+    calls += 1;
+    assert.equal(url, 'https://gmserver-api.aki-game2.net/gacha/record/query');
+    assert.equal(payload.cardPoolType, '1');
+    assert.equal(payload.playerId, '700040763');
+    assert.equal(payload.languageCode, 'zh-Hant');
+    return { code: 0, message: 'success', data: [{ resourceId: 1102, resourceType: 'Resonator', name: 'Cartethyia', count: 1, qualityLevel: 5, time: '2025-06-12 12:00:01' }] };
+  }, parsed, pool);
+  assert.equal(ok.length, 1);
+  assert.equal(calls, 1);
+  assert.equal(ok[0].rank_type, '5');
+  // 429 重試兩次後成功
+  let n = 0;
+  const rows2 = await fetchWwPool(async () => {
+    n += 1;
+    return n < 3 ? { code: 429, message: 'busy', data: null } : { code: 0, message: 'success', data: [] };
+  }, parsed, pool);
+  assert.equal(n, 3);
+  assert.equal(rows2.length, 0);
+  // 其他 code 不重試（連結過期）
+  await assert.rejects(
+    () => fetchWwPool(async () => ({ code: 2, message: 'record expired', data: null }), parsed, pool),
+    /code 2/,
+  );
+});
+
+test('fetchWwPools：只抓 1–7 池（聯動池 10 的 API 型別未驗證、新旅 8/9 站內無池，不抓）', async () => {
+  const parsed = parseWwConveneUrl(WW_LINK);
+  const seen = [];
+  const mock = async (url, payload) => {
+    seen.push(Number(payload.cardPoolType));
+    return { code: 0, message: 'success', data: [] };
+  };
+  const rows = await fetchWwPools(mock, parsed);
+  assert.equal(rows.length, 0);
+  assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('assignWwRecordIds：重抓既有紀錄沿用原 id、新抽按池內時間順序編號', () => {
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  // 全部既有紀錄當作剛抓回的：id 必須完全沿用（去重，id multiset 不變）
+  const fetched = ww.records.map((r) => ({ ...r, id: '' }));
+  const out = assignWwRecordIds(ww.records, fetched);
+  assert.equal(out.length, 1442);
+  assert.deepEqual(
+    out.map((r) => r.id).sort(),
+    ww.records.map((r) => r.id).sort(),
+  );
+  // 新抽：池 1 最後一抽之後再抽一抽，編號應為池內下一號、毫秒取存檔時間
+  const pool1 = ww.records.filter((r) => r.gacha_type === '1').sort((a, b) => (a.time < b.time ? -1 : 1));
+  const newRec = {
+    uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '1102', count: '1',
+    time: '2026-12-06 12:00:00', name: '卡提西婭', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '',
+  };
+  const out2 = assignWwRecordIds(ww.records, [newRec]);
+  assert.equal(out2.length, 1);
+  const ms = Date.parse('2026-12-06T12:00:00Z');
+  assert.equal(out2[0].id, `${ms}1${String(pool1.length + 1).padStart(5, '0')}`);
+  // 同池、同時間、同 item_id 的兩抽是兩筆（multiset 配對，不會誤併成一筆）
+  const dupA = { ...newRec, time: '2026-12-06 12:00:01' };
+  const dupB = { ...newRec, time: '2026-12-06 12:00:01' };
+  const out3 = assignWwRecordIds(ww.records, [dupA, dupB]);
+  assert.equal(out3.length, 2);
+  assert.notEqual(out3[0].id, out3[1].id);
 });

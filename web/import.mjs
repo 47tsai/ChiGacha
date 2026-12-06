@@ -4,6 +4,7 @@ import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename, summarize, poolLabel,
   orderedPools, poolStats,
+  parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
 import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid } from './common.mjs';
 import { renderSidebar } from './sidebar.mjs';
@@ -58,7 +59,7 @@ function proxyUrl() {
 
 function renderProxyState() {
   const el = $('#proxyState');
-  if (!el) return; // 鳴潮頁沒有連結讀取區（非 HoYo 遊戲不支援連結讀取）
+  if (!el) return; // 沒有連結讀取區的頁面直接跳過
   const proxy = proxyUrl();
   const pages = state.bundle.entry?.pages || {};
   el.innerHTML = proxy
@@ -86,6 +87,8 @@ $('#fetchBtn')?.addEventListener('click', async () => {
   const proxy = proxyUrl();
   if (!rawUrl) { say('先貼上抽卡連結', false); return; }
   if (!proxy) { say('沒有填轉發 Proxy：請先到設定頁部署 Worker 再填網址，或改用 JSON 檔案匯入。', false); return; }
+  // 鳴潮走 Kuro 喚取紀錄 API（Convene 連結，POST），不是 HoYo 的 authkey 連結
+  if (GAME === 'ww') { await fetchWwLink(rawUrl, proxy); return; }
   let parsed;
   try {
     parsed = parseGachaUrl(rawUrl);
@@ -119,6 +122,49 @@ $('#fetchBtn')?.addEventListener('click', async () => {
     say(`讀取失敗：${e.message}`, false);
   }
 });
+
+/** 鳴潮：貼 Convene 連結讀取（Kuro API，POST 到 Worker 轉發；每池一次請求，全量回傳）。 */
+async function fetchWwLink(rawUrl, proxy) {
+  let parsed;
+  try {
+    parsed = parseWwConveneUrl(rawUrl);
+  } catch (e) {
+    say(`連結解析失敗：${e.message}`, false);
+    return;
+  }
+  if (parsed.playerId !== state.bundle.uid) {
+    say(`連結的玩家 ID（${parsed.playerId}）跟這份紀錄的 UID（${state.bundle.uid}）不一致，請確認連結是不是同一帳號`, false);
+    return;
+  }
+  say('讀取中…（每池一次請求，官方只留 6 個月）');
+  try {
+    const fetchPostFn = async (url, payload) => {
+      const res = await fetch(`${proxy.replace(/\/$/, '')}?url=${encodeURIComponent(url)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return res.json();
+    };
+    const rows = await fetchWwPools(fetchPostFn, parsed, {
+      metadata: state.bundle.meta,
+      onProgress: ({ pool, fetched, phase }) => {
+        if (phase === 'fetching') say(`讀取 ${poolLabel(GAME, pool.uigf)}…`);
+        if (phase === 'done') say(`讀取 ${poolLabel(GAME, pool.uigf)}：${fetched} 抽…`);
+      },
+    });
+    const cur = state.bundle;
+    // Kuro API 不回 id：先按站內約定合成（同池、同時間、同 item_id 沿用既有 id 去重）
+    const withIds = assignWwRecordIds(cur.records, rows);
+    const { merged, added, skipped, uid } = mergeRecords(cur.records, withIds, cur.uid);
+    state.bundle = { ...cur, uid, records: merged, imported: true };
+    saveLocal(GAME, state.bundle);
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
+    renderSummary();
+  } catch (e) {
+    say(`讀取失敗：${e.message}`, false);
+  }
+}
 
 function download(name, text, type) {
   const a = document.createElement('a');

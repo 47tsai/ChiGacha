@@ -27,12 +27,17 @@ export const GAMES = {
     bizGlobal: 'hk4e_global',
     endpointOfficial: 'https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog',
     endpointOversea: 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog',
+    // 千星奇遇（Miliastra Wonderland）走另一端點 getBeyondGachaLog（genshin.py 實作），同主機。
+    endpointBeyondOfficial: 'https://public-operation-hk4e.mihoyo.com/gacha_info/api/getBeyondGachaLog',
+    endpointBeyondOversea: 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getBeyondGachaLog',
     pools: [
       { api: 100, uigf: 100, name: '新手', en: 'Beginner' },
       { api: 200, uigf: 200, name: '常駐', en: 'Permanent' },
       { api: 301, uigf: 301, name: '角色活動', en: 'Character Event' },
       { api: 302, uigf: 302, name: '武器活動', en: 'Weapon Event' },
       { api: 500, uigf: 500, name: '集錄', en: 'Chronicled' },
+      // 千星奇遇的 MW EVENT（2000）與服裝池（20011/20012/20021/20022）站內沒有池設定，暫不抓。
+      { api: 1000, uigf: 1000, name: '千星奇遇', en: 'Miliastra Wonderland', endpoint: 'beyond' },
     ],
   },
   hkrpg: {
@@ -49,6 +54,9 @@ export const GAMES = {
       { api: 2, uigf: 2, name: '新手', en: 'Beginner' },
       { api: 11, uigf: 11, name: '角色活動', en: 'Character Event' },
       { api: 12, uigf: 12, name: '光錐活動', en: 'Light Cone Event' },
+      // 聯動池（Fate，genshin.py StarRailBannerType FATE_CHARACTER=21 / FATE_WEAPON=22）走 getLdGachaLog。
+      { api: 21, uigf: 21, name: '聯動角色', en: 'Collab Character', endpoint: 'ld' },
+      { api: 22, uigf: 22, name: '聯動光錐', en: 'Collab Light Cone', endpoint: 'ld' },
     ],
   },
   nap: {
@@ -58,18 +66,29 @@ export const GAMES = {
     bizGlobal: 'nap_global',
     endpointOfficial: 'https://public-operation-nap.mihoyo.com/common/gacha_record/api/getGachaLog',
     endpointOversea: 'https://public-operation-nap-sg.hoyoverse.com/common/gacha_record/api/getGachaLog',
-    // 官方 API gacha_type → UIGF v4 gacha_type（以齊的 675 抽實檔驗證）
+    // 官方 API gacha_type → UIGF v4 gacha_type（以齊的 675 抽實檔驗證）。
+    // 102／103 是官方 API 本來就有的型別（genshin.py ZZZBannerType：
+    // EXCLUSIVE_RESCREENING=102 角色不歪池、REVERBERATION=103 音擎不歪池），
+    // 不是時間拆分——請求時直接帶 gacha_type=102/103（real_gacha_type 同值）。
     pools: [
       { api: 1, uigf: 2003, name: '常駐', en: 'Stable Channel' },
       { api: 2, uigf: 2001, name: '獨家', en: 'Exclusive Channel' },
       { api: 3, uigf: 2002, name: '音擎', en: 'W-Engine Channel' },
       { api: 5, uigf: 3001, name: '邦布', en: 'Bangboo Channel' },
+      { api: 102, uigf: 102, name: '角色不歪池', en: 'Exclusive Rescreening' },
+      { api: 103, uigf: 103, name: '音擎不歪池', en: 'W-Engine Reverberation' },
     ],
   },
   ww: {
     id: 'ww',
     name: '鳴潮',
-    // 非 HoYo 遊戲，沒有 game_biz／官方抽卡連結 API；池號即 UIGF 型別（WuWaTracker cardPoolType）。
+    // Kuro 喚取紀錄 API（非 HoYo 遊戲，沒有 game_biz／authkey）：
+    // 遊戲內喚取紀錄頁的 Convene 連結帶 svr_id／player_id／record_id，
+    // POST https://gmserver-api.aki-game2.net/gacha/record/query（國際服；國服 .com），
+    // 一池一次回傳全部紀錄（官方只留 6 個月），連結約 10–20 分鐘過期。
+    // 做法對照 Solaris Record（Kirara02/solaris-record）convene_api.dart／convene_url.dart。
+    endpoint: 'https://gmserver-api.aki-game2.net/gacha/record/query',
+    endpointCn: 'https://gmserver-api.aki-game2.com/gacha/record/query',
     // 保底 80（新手池 50），限定共鳴者 50/50、限定武器 100% 當期；保底同類池繼承。
     pools: [
       { api: 1, uigf: 1, name: '限定共鳴者', en: 'Featured Resonator' },
@@ -167,7 +186,21 @@ export function parseGachaUrl(rawUrl) {
 }
 
 /** 組出單一池、單一頁的 getGachaLog API 網址（size 固定 20，官方上限）。 */
-export function buildApiUrl(parsed, apiGachaType, endId = '0', size = 20) {
+/** 按池選端點：一般池用連結本身的端點；原神千星奇遇走 getBeyondGachaLog、崩鐵聯動池走 getLdGachaLog。 */
+function endpointFor(parsed, pool) {
+  const game = GAMES[parsed.game];
+  if (pool && typeof pool === 'object' && pool.endpoint === 'beyond') {
+    return parsed.server === 'official' ? game.endpointBeyondOfficial : game.endpointBeyondOversea;
+  }
+  if (pool && typeof pool === 'object' && pool.endpoint === 'ld') {
+    return parsed.server === 'official' ? game.endpointLdOfficial : game.endpointLdOversea;
+  }
+  return parsed.endpoint;
+}
+
+export function buildApiUrl(parsed, poolOrType, endId = '0', size = 20) {
+  const pool = poolOrType && typeof poolOrType === 'object' ? poolOrType : null;
+  const apiGachaType = pool ? pool.api : poolOrType;
   const q = new URLSearchParams({
     authkey_ver: parsed.authkeyVer,
     sign_type: parsed.signType,
@@ -182,7 +215,7 @@ export function buildApiUrl(parsed, apiGachaType, endId = '0', size = 20) {
   });
   // ZZZ 必須同時帶 real_gacha_type（與 gacha_type 相同值），否則回 -110 / -100
   if (parsed.game === 'nap') q.set('real_gacha_type', String(apiGachaType));
-  return `${parsed.endpoint}?${q.toString()}`;
+  return `${endpointFor(parsed, pool)}?${q.toString()}`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -302,7 +335,7 @@ export async function fetchPool(fetchFn, parsed, pool, opts = {}) {
     }
     page += 1;
     onProgress({ pool, page, fetched: results.length, phase: 'fetching' });
-    const url = buildApiUrl(parsed, pool.api, endId, 20);
+    const url = buildApiUrl(parsed, pool, endId, 20);
     const json = await requestWithRetry(fetchFn, url);
     const list = json?.data?.list || [];
     if (!Array.isArray(list) || list.length === 0) break;
@@ -354,6 +387,190 @@ export function sortRecordsDesc(records) {
     if (a.time !== b.time) return a.time < b.time ? 1 : -1;
     return compareIdDesc(a.id, b.id);
   });
+}
+
+// ---- 鳴潮（Kuro 喚取紀錄 API）----
+// 對照 Solaris Record（Kirara02/solaris-record）convene_api.dart／convene_url.dart：
+//   連結格式：https://.../aki/gacha/index.html#/record?svr_id=..&player_id=..&record_id=..
+//   （參數在 # 後的 fragment，讀不到時退回一般 query；svr_id／player_id／record_id 必填）
+//   請求：POST https://gmserver-api.aki-game2.net/gacha/record/query（國際服；國服 .com），
+//   JSON body {cardPoolId, cardPoolType, languageCode, playerId, recordId, serverId}；
+//   回傳 {code, message, data: [{cardPoolType, resourceId, resourceType, name, count, qualityLevel, time}]}，
+//   code 非 0 即連結失效（約 10–20 分鐘過期），429 限流；一池一次回傳全部紀錄（官方只留 6 個月），不用分頁。
+// 注意：Kuro API 不回 id，id 由 assignWwRecordIds 按站內約定合成（見下）。
+//   cardPoolId：連結的 resources_id，否則 gacha_id，否則 '1'。
+
+/** 解析鳴潮 Convene 連結（fragment 優先，退回一般 query）。 */
+export function parseWwConveneUrl(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) throw new Error('請先貼上連結');
+  let u;
+  try { u = new URL(raw); } catch { throw new Error('連結格式不正確'); }
+  // 參數在 # 後（#/record?svr_id=..&player_id=..&record_id=..），讀不到時退回一般 query
+  const frag = u.hash ? u.hash.replace(/^#\/?/, '') : '';
+  const fragQ = frag.includes('?') ? frag.slice(frag.indexOf('?') + 1) : '';
+  const fragParams = fragQ ? new URLSearchParams(fragQ) : null;
+  const pick = (key) => fragParams?.get(key) || u.searchParams.get(key) || '';
+  const serverId = pick('svr_id');
+  const playerId = pick('player_id');
+  const recordId = pick('record_id');
+  if (!serverId || !playerId || !recordId) {
+    throw new Error('連結缺少 svr_id／player_id／record_id（請從遊戲內喚取紀錄頁重新複製連結）');
+  }
+  const host = u.hostname || '';
+  const intl = /oversea/i.test(host) || host.endsWith('.net');
+  return {
+    game: 'ww',
+    serverId, playerId, recordId,
+    cardPoolId: pick('resources_id') || pick('gacha_id') || '1',
+    lang: pick('lang') || 'zh-Hant',
+    endpoint: intl ? GAMES.ww.endpoint : GAMES.ww.endpointCn,
+  };
+}
+
+/** 從種子表取一筆（metadata-ww.json 是 {game, items:{id:{name, rank, type, icon}}}，getMetadata 讀的是 .items 層）。 */
+function wwMetadataEntry(metadata, itemId) {
+  if (!metadata) return null;
+  const table = metadata instanceof Map ? metadata : (metadata.items || metadata);
+  if (table instanceof Map) return table.get(String(itemId)) || null;
+  return table[String(itemId)] || null;
+}
+
+/**
+ * Kuro 單筆紀錄轉 UIGF v4（跟站內 data-ww.json 同形）。
+ * qualityLevel 即 UIGF 星級；name／item_type 用種子表正規化為繁中（跟既有紀錄一致，不受連結 lang 影響），
+ * 種子表沒有才用 API 回的名字。時間照 API 回的寫法原樣存（跟 HoYo 連結抓取一樣）。
+ * id 不在這裡編（Kuro API 不回 id），由 assignWwRecordIds 補上。
+ */
+export function wwApiRecordToUigf(rec, pool, metadata = null, uid = '') {
+  const itemId = String(rec.resourceId ?? '');
+  const entry = wwMetadataEntry(metadata, itemId);
+  const rt = String(rec.resourceType || '');
+  const itemType = /resonator|角色|共鳴/i.test(rt) ? '共鳴者'
+    : /weapon|武器/i.test(rt) ? '武器'
+    : (entry?.type || rt);
+  return {
+    uid: String(uid),
+    gacha_id: '0',
+    gacha_type: String(pool.uigf),
+    item_id: itemId,
+    count: String(rec.count ?? '1'),
+    time: String(rec.time),
+    name: entry?.name || String(rec.name ?? ''),
+    lang: 'zh-tw',
+    item_type: itemType,
+    rank_type: String(rec.qualityLevel),
+    id: '', // 由 assignWwRecordIds 補上（Kuro API 不回 id）
+  };
+}
+
+/** 單池一次 POST 抓完全部紀錄（官方只留 6 個月）。code 429 限流可重試，其他非 0 即連結失效。 */
+export async function fetchWwPool(fetchPostFn, parsed, pool, opts = {}) {
+  const onProgress = opts.onProgress || (() => {});
+  const payload = {
+    cardPoolId: parsed.cardPoolId,
+    cardPoolType: String(pool.api),
+    languageCode: parsed.lang || 'zh-Hant',
+    playerId: parsed.playerId,
+    recordId: parsed.recordId,
+    serverId: parsed.serverId,
+  };
+  let delay = 200;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    onProgress({ pool, page: 1, fetched: 0, phase: 'fetching' });
+    let json;
+    try {
+      json = await fetchPostFn(parsed.endpoint, payload);
+    } catch (e) {
+      lastErr = e;
+      if (isTimeoutError(e) && attempt < 4) { await sleep(delay); delay = Math.min(delay * 2, 5000); continue; }
+      throw e;
+    }
+    if (!json || typeof json.code !== 'number') throw new Error('官方回傳格式異常（無 code）');
+    if (json.code === 0) {
+      const list = Array.isArray(json.data) ? json.data : [];
+      const rows = list.map((rec) => wwApiRecordToUigf(rec, pool, opts.metadata, parsed.playerId));
+      onProgress({ pool, page: 1, fetched: rows.length, phase: 'done' });
+      return rows;
+    }
+    // code 429：限流，可重試；其他非 0：連結失效或參數錯誤，重試無用
+    if (json.code === 429 && attempt < 4) {
+      lastErr = new RetryableError('官方忙碌：code 429，稍後重試');
+      await sleep(delay);
+      delay = Math.min(delay * 2, 5000);
+      continue;
+    }
+    throw new Error(`官方拒絕：code ${json.code}（${json.message || ''}）—連結可能已過期（約 10–20 分鐘），請重新抓連結`);
+  }
+  throw lastErr || new Error('請求失敗');
+}
+
+/**
+ * 鳴潮全池依序抓完（每池一次 POST，全量回傳，不用分頁）。
+ * 只抓 API 有的 1–7 池：聯動池 10 的 API 型別未驗證（站內 10 池是對帳時自訂的）、
+ * 新旅池 8／9 站內沒有池設定，實測有真實連結時再補。
+ */
+export async function fetchWwPools(fetchPostFn, parsed, opts = {}) {
+  const pools = opts.pools || GAMES.ww.pools.filter((p) => p.api >= 1 && p.api <= 7);
+  const all = [];
+  for (const pool of pools) {
+    const rows = await fetchWwPool(fetchPostFn, parsed, pool, opts);
+    all.push(...rows);
+  }
+  return sortRecordsDesc(all);
+}
+
+/**
+ * 鳴潮連結抓回的紀錄沒有 id（Kuro API 不回 id），站內 id 約定是
+ *「UTC 毫秒＋池號＋池內時間順序 5 位」（data-ww.json 驗證：1027 筆後加紀錄的 id 毫秒＝存檔時間當 UTC 算）。
+ * 去重：同池、同時間、同 item_id 視為同一抽（multiset 配對），沿用既有 id，
+ * mergeRecords 會按 id 跳過；其餘按合併後的池內時間順序編號，重抓時 id 保持穩定。
+ * 既有紀錄本身不改（不傳回新物件、不加欄位）。
+ */
+export function assignWwRecordIds(existing, fetched) {
+  const byPool = new Map();
+  for (const r of existing || []) {
+    const p = String(r.gacha_type);
+    if (!byPool.has(p)) byPool.set(p, []);
+    byPool.get(p).push(r);
+  }
+  const usedByPool = new Map(); // 池 → 已配對的既有紀錄 index 集合
+  const out = [];
+  const freshByPool = new Map();
+  for (const rec of fetched || []) {
+    const p = String(rec.gacha_type);
+    const key = `${rec.time}|${rec.item_id}`;
+    const list = byPool.get(p) || [];
+    const used = usedByPool.get(p) || new Set();
+    const idx = list.findIndex((r, i) => !used.has(i) && `${r.time}|${r.item_id}` === key);
+    if (idx >= 0) {
+      used.add(idx);
+      usedByPool.set(p, used);
+      out.push({ ...rec, id: String(list[idx].id) });
+    } else {
+      if (!freshByPool.has(p)) freshByPool.set(p, []);
+      freshByPool.get(p).push(rec);
+    }
+  }
+  // 新紀錄編號：合併既有＋新紀錄，按（時間、既有優先、鍵）排，順序即池內編號
+  for (const [p, fresh] of freshByPool) {
+    const merged = [
+      ...(byPool.get(p) || []).map((r) => ({ time: r.time, existing: true, key: String(r.id) })),
+      ...fresh.map((r) => ({ time: r.time, existing: false, key: `${r.item_id}|${r.name}`, rec: r })),
+    ].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1
+      : (a.existing !== b.existing ? (a.existing ? -1 : 1) : (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))));
+    let rank = 0;
+    const rankOf = new Map();
+    for (const m of merged) { rank += 1; rankOf.set(m, rank); }
+    for (const m of merged) {
+      if (m.existing) continue;
+      const ms = Date.parse(String(m.rec.time).replace(' ', 'T') + 'Z');
+      const msStr = Number.isNaN(ms) ? '0' : String(ms);
+      out.push({ ...m.rec, id: `${msStr}${p}${String(rankOf.get(m)).padStart(5, '0')}` });
+    }
+  }
+  return out;
 }
 
 export function validateUid(uid, gameId) {

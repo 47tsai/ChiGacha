@@ -2,15 +2,15 @@
 
 以 [HoYo.Gacha](https://github.com/lgou2w/HoYo.Gacha) 為底，改成同時兼容電腦、網頁、手機版的抽卡紀錄工具。支援原神、崩壞：星穹鐵道、絕區零、鳴潮。
 
-網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲。分三種頁：紀錄展示、匯入分析、設定。內建四份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼 Ascent 抓到的連結直接讀（經自己部署的 Cloudflare Worker 轉發；鳴潮不支援連結讀取）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
+網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲。分三種頁：紀錄展示、匯入分析、設定。內建四份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼連結直接讀（HoYo 三款貼 Ascent 抓到的連結、鳴潮貼遊戲內 Convene 連結，經自己部署的 Cloudflare Worker 轉發）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
 
 ## 現在有什麼
 
 - `web/`：網頁版查看器。頁面分工：首頁選遊戲 → 每遊戲三頁（紀錄展示／匯入分析／設定）。
   - `index.html`：首頁，選遊戲（卡片由 `games.json` 驅動，點卡片直達各遊戲紀錄頁）。
   - `hk4e.html`／`hkrpg.html`／`nap.html`／`ww.html`：各遊戲紀錄展示頁（殼頁，只定遊戲 id，共用 `viewer.mjs`）。
-  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`／`ww-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`；鳴潮無連結讀取區）。
-  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`／`ww-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`；鳴潮無 Proxy 區）。
+  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`／`ww-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`）。
+  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`／`ww-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`）。
   - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
   - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
@@ -44,7 +44,7 @@
 
 ## 匯入
 
-支援 UIGF v2.0–v4.2、SRGF v1.0（崩鐵專用）、CSV。匯入前驗 UID 一致，按 id 去重，舊紀錄優先保留，不被新抓的蓋掉。180 天外的舊抽只能靠匯入補回來。UIGF v4 認得 HoyoBuddy 匯出的多遊戲格式（`hk4e`／`hkrpg`／`nap` 陣列，帳號層 uid 補進每筆），匯入時用種子表補名稱／類型，補不到的列入提醒、不整批失敗。鳴潮不支援連結讀取，WuWaTracker 原生匯出格式（`{data: [[cardPoolType, [...]], ...]}`）也不支援直接匯入，需先轉成 UIGF v4（見 `data-ww.json` 的轉檔方式：時間 UTC 減 8 小時存檔、id 為 UTC 毫秒＋池號＋num）。
+支援 UIGF v2.0–v4.2、SRGF v1.0（崩鐵專用）、CSV。匯入前驗 UID 一致，按 id 去重，舊紀錄優先保留，不被新抓的蓋掉。180 天外的舊抽只能靠匯入補回來。UIGF v4 認得 HoyoBuddy 匯出的多遊戲格式（`hk4e`／`hkrpg`／`nap` 陣列，帳號層 uid 補進每筆），匯入時用種子表補名稱／類型，補不到的列入提醒、不整批失敗。鳴潮連結讀取：貼遊戲內喚取紀錄頁的 Convene 連結（帶 svr_id／player_id／record_id），POST 到國際服 `gmserver-api.aki-game2.net/gacha/record/query`（國服 `.com`；做法對照 Solaris Record），連結約 10–20 分鐘過期、官方只留 6 個月；一池一次回傳全部紀錄，不用分頁。Kuro API 不回 id，id 按站內約定合成（UTC 毫秒＋池號＋池內時間順序 5 位），重抓時按同池、同時間、同 item_id 配對去重。聯動池 10 的 API 型別未驗證、新旅池 8／9 站內無池設定，暫不抓，實測有真實連結時再補。WuWaTracker 原生匯出格式（`{data: [[cardPoolType, [...]], ...]}`）也不支援直接匯入，需先轉成 UIGF v4（見 `data-ww.json` 的轉檔方式：時間 UTC 減 8 小時存檔、id 為 UTC 毫秒＋池號＋num）。
 
 ## 匯出
 
