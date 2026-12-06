@@ -1,22 +1,22 @@
 # ChiGacha
 
-以 [HoYo.Gacha](https://github.com/lgou2w/HoYo.Gacha) 為底，改成同時兼容電腦、網頁、手機版的抽卡紀錄工具。支援原神、崩壞：星穹鐵道、絕區零。
+以 [HoYo.Gacha](https://github.com/lgou2w/HoYo.Gacha) 為底，改成同時兼容電腦、網頁、手機版的抽卡紀錄工具。支援原神、崩壞：星穹鐵道、絕區零、鳴潮。
 
-網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲。分三種頁：紀錄展示、匯入分析、設定。內建三份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼 Ascent 抓到的連結直接讀（經自己部署的 Cloudflare Worker 轉發）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
+網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲。分三種頁：紀錄展示、匯入分析、設定。內建四份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼 Ascent 抓到的連結直接讀（經自己部署的 Cloudflare Worker 轉發；鳴潮不支援連結讀取）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
 
 ## 現在有什麼
 
 - `web/`：網頁版查看器。頁面分工：首頁選遊戲 → 每遊戲三頁（紀錄展示／匯入分析／設定）。
   - `index.html`：首頁，選遊戲（卡片由 `games.json` 驅動，點卡片直達各遊戲紀錄頁）。
-  - `hk4e.html`／`hkrpg.html`／`nap.html`：各遊戲紀錄展示頁（殼頁，只定遊戲 id，共用 `viewer.mjs`）。
-  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`）。
-  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`）。
+  - `hk4e.html`／`hkrpg.html`／`nap.html`／`ww.html`：各遊戲紀錄展示頁（殼頁，只定遊戲 id，共用 `viewer.mjs`）。
+  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`／`ww-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`；鳴潮無連結讀取區）。
+  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`／`ww-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`；鳴潮無 Proxy 區）。
   - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
   - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
-  - `core.test.mjs`：`node --test`，37 項全過（含三份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
-  - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`：預設紀錄（原神 1788 抽、崩鐵 2685 抽、絕區零 3482 抽）。
-  - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`：名稱＋頭像種子表（由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示）。
+  - `core.test.mjs`：`node --test`，39 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
+  - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1788 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 415 抽）。
+  - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json`＋`wuwatracker.com/assets/` 圖源產生，圖檔以 WuWaTracker repo 實際有的為準）。
   - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
   - `worker-proxy.js`：Cloudflare Worker 轉發範本（官方 API allowlist，不記 log、不存資料），瀏覽器直打被 CORS 擋時用。
 - `ARCHITECTURE.md`：架構評估與實作計畫（部分檔案清單已舊，以本 README 為準）。
@@ -30,6 +30,7 @@
 - 限定池 UP／歪以「開始時間最晚、且開始時間 ≤ 抽卡時間」的卡池判定，不用 EndTime（上游 EndTime 有缺口／錯值）。
 - 歐氣稱號（純顯示）：平均出金 ≤60「小歐皇」、≤70「歐氣平平」、≤80「小非酋」、>80「大非酋」。
 - 原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。
+- 鳴潮：每池硬保底 80 抽（新手池 50 抽內必出 5 星共鳴者），限定共鳴者 50/50、限定武器 100% 當期；「每常駐平均」是兩個常駐池（共鳴者＋武器）合併計算。限定武器卡池表暫缺（5 星武器 resourceId 無可靠來源），限定武器 S 目前判 unknown、不誤判為歪；卡池表只到 2025-02-12（洛可可／今汐復刻），之後的新卡池要再補。頭像取自 WuWaTracker（`wuwatracker.com/assets/`）；菲比／布蘭特／坎特蕾拉與漂泊者的圖檔不在其 repo，暫以首字顯示。
 
 ## 新增遊戲（以後擴充用）
 
@@ -43,7 +44,7 @@
 
 ## 匯入
 
-支援 UIGF v2.0–v4.2、SRGF v1.0（崩鐵專用）、CSV。匯入前驗 UID 一致，按 id 去重，舊紀錄優先保留，不被新抓的蓋掉。180 天外的舊抽只能靠匯入補回來。UIGF v4 認得 HoyoBuddy 匯出的多遊戲格式（`hk4e`／`hkrpg`／`nap` 陣列，帳號層 uid 補進每筆），匯入時用種子表補名稱／類型，補不到的列入提醒、不整批失敗。
+支援 UIGF v2.0–v4.2、SRGF v1.0（崩鐵專用）、CSV。匯入前驗 UID 一致，按 id 去重，舊紀錄優先保留，不被新抓的蓋掉。180 天外的舊抽只能靠匯入補回來。UIGF v4 認得 HoyoBuddy 匯出的多遊戲格式（`hk4e`／`hkrpg`／`nap` 陣列，帳號層 uid 補進每筆），匯入時用種子表補名稱／類型，補不到的列入提醒、不整批失敗。鳴潮不支援連結讀取，WuWaTracker 原生匯出格式（`{data: [[cardPoolType, [...]], ...]}`）也不支援直接匯入，需先轉成 UIGF v4（見 `data-ww.json` 的轉檔方式：時間 UTC 減 8 小時存檔、id 為 UTC 毫秒＋池號＋num）。
 
 ## Android 抓連結
 

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 鳴潮 — 匯入分析</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css?v=20261206">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">鳴潮</span></div>
+      </header>
+      <div id="app">
+        <div class="card" id="dataCard"><div class="loading">載入中…</div></div>
+
+        <div class="card io">
+          <h3 style="margin:0;font-size:14px;">匯入檔案</h3>
+          <div class="drop" id="dropZone">把 UIGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、CSV；按 id 去重、驗 UID、舊紀錄優先保留</span></div>
+          <input type="file" id="fileInput" accept=".json,.csv" hidden>
+          <div class="msg" id="ioMsg"></div>
+          <p class="note">鳴潮不是 HoYo 遊戲，沒有抽卡連結可貼、也不支援連結讀取。WuWaTracker 原生匯出格式（{data:[…]}）目前不支援，請先轉成 UIGF v2–v4 JSON 或 CSV 再匯入。</p>
+        </div>
+
+        <div class="card io">
+          <h3 style="margin:0;font-size:14px;">匯出 / 恢復</h3>
+          <div class="btn-row">
+            <button id="exportJsonBtn">匯出 UIGF JSON</button>
+            <button id="exportCsvBtn">匯出 CSV</button>
+            <button id="resetBtn">恢復預設資料</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>window.CHIGACHA_GAME = 'ww';</script>
+<script type="module" src="./import.mjs"></script>
+</body>
+</html>

@@ -37,8 +37,9 @@ function initThemeRadios() {
   });
 }
 
-// ---- 連結讀取：轉發 Proxy ----
+// ---- 連結讀取：轉發 Proxy（鳴潮頁沒有此區，HoYo 連結讀取不適用）----
 function initProxy() {
+  if (!$('#proxyInput')) return;
   $('#proxyInput').value = proxyUrl();
   $('#proxySaveBtn').addEventListener('click', () => {
     setProxy($('#proxyInput').value.trim());

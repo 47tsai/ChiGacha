@@ -66,6 +66,21 @@ export const GAMES = {
       { api: 5, uigf: 3001, name: '邦布', en: 'Bangboo Channel' },
     ],
   },
+  ww: {
+    id: 'ww',
+    name: '鳴潮',
+    // 非 HoYo 遊戲，沒有 game_biz／官方抽卡連結 API；池號即 UIGF 型別（WuWaTracker cardPoolType）。
+    // 保底 80（新手池 50），限定共鳴者 50/50、限定武器 100% 當期；保底同類池繼承。
+    pools: [
+      { api: 1, uigf: 1, name: '限定共鳴者', en: 'Featured Resonator' },
+      { api: 2, uigf: 2, name: '限定武器', en: 'Featured Weapon' },
+      { api: 3, uigf: 3, name: '常駐共鳴者', en: 'Permanent Resonator' },
+      { api: 4, uigf: 4, name: '常駐武器', en: 'Permanent Weapon' },
+      { api: 5, uigf: 5, name: '新手', en: 'Novice Convene' },
+      { api: 6, uigf: 6, name: '新手自選', en: "Beginner's Choice Convene" },
+      { api: 7, uigf: 7, name: '回歸', en: 'Giveback Event Convene' },
+    ],
+  },
 };
 
 // 官方 API rank_type → UIGF rank_type。
@@ -410,8 +425,8 @@ function normalizeRecord(raw, gameId, accountUid = null) {
 }
 
 // UIGF v4 多遊戲格式的遊戲鍵 → 內部遊戲 id（hksr 為 hkrpg 的別名）
-const UIGF_GAME_KEYS = { hk4e: 'hk4e', hkrpg: 'hkrpg', hksr: 'hkrpg', nap: 'nap' };
-const GAME_TO_UIGF_KEY = { hk4e: 'hk4e', hkrpg: 'hkrpg', nap: 'nap' };
+const UIGF_GAME_KEYS = { hk4e: 'hk4e', hkrpg: 'hkrpg', hksr: 'hkrpg', nap: 'nap', ww: 'ww' };
+const GAME_TO_UIGF_KEY = { hk4e: 'hk4e', hkrpg: 'hkrpg', nap: 'nap', ww: 'ww' };
 
 function uigfVersionOf(data) {
   // HoyoBuddy 匯出用 info.version（'v4.0'），標準 UIGF 用 info.uigf_version
@@ -421,7 +436,7 @@ function uigfVersionOf(data) {
 /**
  * UIGF 解析（v2.0–v4.2），認得三種形狀：
  *   1. {info, list} 單一帳號（v2 / v3 / v4 簡化版，含本專案匯出格式）
- *   2. {info, hk4e|hkrpg|nap: [{uid, timezone, list}, ...]} v4 多遊戲多帳號
+ *   2. {info, hk4e|hkrpg|nap|ww: [{uid, timezone, list}, ...]} v4 多遊戲多帳號
  *      （HoyoBuddy v1.19 匯出即此格式；每筆無 uid、無 name、無 item_type，uid 只在帳號層）
  *   3. {info, hk4e: {uid, list}} 單一帳號物件版
  * 回傳 { uid, records, format, game }。gameId 指定要取的遊戲；沒指定則取第一個非空區段。
@@ -580,7 +595,7 @@ export function parseImportFile(text, filename, gameId, opts = {}) {
     }
     if (data?.info?.srgf_version) {
       parsed = parseSrgfJson(data, gameId);
-    } else if (data?.info?.uigf_version || data?.info?.version || data?.hk4e || data?.hkrpg || data?.hksr || data?.nap || Array.isArray(data?.list)) {
+    } else if (data?.info?.uigf_version || data?.info?.version || data?.hk4e || data?.hkrpg || data?.hksr || data?.nap || data?.ww || Array.isArray(data?.list)) {
       parsed = parseUigfJson(data, gameId);
     } else {
       throw new Error('無法識別檔案格式：需為 UIGF / SRGF JSON 或 CSV');
@@ -696,6 +711,7 @@ const POOL_LABELS = {
   hk4e: { 100: '新手', 200: '常駐', 301: '角色活動', 302: '武器活動', 500: '集錄', 1000: '其他' },
   hkrpg: { 1: '常駐', 2: '新手', 11: '角色活動', 12: '光錐活動', 21: '聯動角色', 22: '聯動光錐' },
   nap: { 2001: '獨家', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '復刻角色', 103: '復刻音擎' },
+  ww: { 1: '限定共鳴者', 2: '限定武器', 3: '常駐共鳴者', 4: '常駐武器', 5: '新手', 6: '新手自選', 7: '回歸' },
 };
 export function poolLabel(gameId, gachaType) {
   const map = POOL_LABELS[gameId] || {};
@@ -709,6 +725,8 @@ const HARD_PITY = {
   hk4e: { 100: 20, 200: 90, 301: 90, 302: 80, 500: 90, 1000: 70 },
   hkrpg: { 1: 90, 2: 50, 11: 90, 12: 80, 21: 90, 22: 80 },
   nap: { 2001: 90, 2002: 80, 2003: 90, 3001: 80, 102: 90, 103: 80 },
+  // 鳴潮：每池硬保底 80（新手池 50 抽內必出 5 星共鳴者）；軟保底約 65～66 抽起（社群實測，官方未公布）
+  ww: { 1: 80, 2: 80, 3: 80, 4: 80, 5: 50, 6: 80, 7: 80 },
 };
 
 // 條子滿刻度＝90 抽（齊定）：條長＝墊數／90，與該池保底無關；
@@ -773,10 +791,10 @@ export function toTaipeiTime(timeStr) {
 }
 
 // 限定池分類（50/50 角色池與 75/25 武器池分開算不歪率）
-export const LIMITED_CHAR_POOLS = { hk4e: ['301'], hkrpg: ['11', '21'], nap: ['2001', '102'] };
-export const LIMITED_WEAPON_POOLS = { hk4e: ['302'], hkrpg: ['12', '22'], nap: ['2002', '103'] };
-// 常駐池（每常駐平均用）
-export const PERMANENT_POOLS = { hk4e: ['200'], hkrpg: ['1'], nap: ['2003'] };
+export const LIMITED_CHAR_POOLS = { hk4e: ['301'], hkrpg: ['11', '21'], nap: ['2001', '102'], ww: ['1'] };
+export const LIMITED_WEAPON_POOLS = { hk4e: ['302'], hkrpg: ['12', '22'], nap: ['2002', '103'], ww: ['2'] };
+// 常駐池（每常駐平均用；鳴潮有兩個常駐池——共鳴者與武器，平均合併計算，見 viewer.mjs）
+export const PERMANENT_POOLS = { hk4e: ['200'], hkrpg: ['1'], nap: ['2003'], ww: ['3', '4'] };
 
 /** banners.json → { gameId: [{ type, start, up: Set }] }，按 start 排序。 */
 export function buildBannerIndex(bannersByGame) {

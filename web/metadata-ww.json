@@ -1,0 +1,354 @@
+{
+ "game": "ww",
+ "items": {
+  "1102": {
+   "name": "散華",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/sanhua.webp"
+  },
+  "1103": {
+   "name": "白芷",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/baizhi.webp"
+  },
+  "1104": {
+   "name": "凌陽",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/lingyang.webp"
+  },
+  "1105": {
+   "name": "折枝",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/zhezhi.webp"
+  },
+  "1106": {
+   "name": "釉瑚",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/youhu.webp"
+  },
+  "1107": {
+   "name": "卡提西婭",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/carlotta.webp"
+  },
+  "1202": {
+   "name": "熾霞",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/chixia.webp"
+  },
+  "1203": {
+   "name": "安可",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/encore.webp"
+  },
+  "1204": {
+   "name": "莫特斐",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/mortefi.webp"
+  },
+  "1205": {
+   "name": "長離",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/changli.webp"
+  },
+  "1206": {
+   "name": "布蘭特",
+   "rank": 5,
+   "type": "共鳴者"
+  },
+  "1301": {
+   "name": "卡卡羅",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/calcharo.webp"
+  },
+  "1302": {
+   "name": "吟霖",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/yinlin.webp"
+  },
+  "1303": {
+   "name": "淵武",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/yuanwu.webp"
+  },
+  "1304": {
+   "name": "今汐",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/jinhsi.webp"
+  },
+  "1305": {
+   "name": "相里要",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/xiangli-yao.webp"
+  },
+  "1402": {
+   "name": "秧秧",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/yangyang.webp"
+  },
+  "1403": {
+   "name": "秋水",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/aalto.webp"
+  },
+  "1404": {
+   "name": "忌炎",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/jiyan.webp"
+  },
+  "1405": {
+   "name": "鑒心",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/jianxin.webp"
+  },
+  "1502": {
+   "name": "漂泊者-衍射",
+   "rank": 5,
+   "type": "共鳴者"
+  },
+  "1503": {
+   "name": "維里奈",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/verina.webp"
+  },
+  "1504": {
+   "name": "燈燈",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/lumi.webp"
+  },
+  "1505": {
+   "name": "守岸人",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/shorekeeper.webp"
+  },
+  "1506": {
+   "name": "菲比",
+   "rank": 5,
+   "type": "共鳴者"
+  },
+  "1601": {
+   "name": "桃祈",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/taoqi.webp"
+  },
+  "1602": {
+   "name": "丹瑾",
+   "rank": 4,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/danjin.webp"
+  },
+  "1603": {
+   "name": "椿",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/camellya.webp"
+  },
+  "1605": {
+   "name": "漂泊者-湮滅",
+   "rank": 5,
+   "type": "共鳴者"
+  },
+  "1606": {
+   "name": "洛可可",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://wuwatracker.com/assets/luckdraw/roccia.webp"
+  },
+  "1607": {
+   "name": "坎特蕾拉",
+   "rank": 5,
+   "type": "共鳴者"
+  },
+  "21010013": {
+   "name": "暗夜長刃．玄明",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/broadblade-of-night.webp"
+  },
+  "21010023": {
+   "name": "源能長刃．測壹",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/originite-type-i.webp"
+  },
+  "21010024": {
+   "name": "異響空靈",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/discord.webp"
+  },
+  "21010043": {
+   "name": "遠行者長刃．闢路",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/broadblade-of-voyager.webp"
+  },
+  "21010044": {
+   "name": "永夜長明",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/dauntless-evernight.webp"
+  },
+  "21020013": {
+   "name": "暗夜迅刀．黑閃",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/sword-of-night.webp"
+  },
+  "21020015": {
+   "name": "千古洑流",
+   "rank": 5,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/emerald-of-genesis.webp"
+  },
+  "21020023": {
+   "name": "源能迅刀．測貳",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/originite-type-ii.webp"
+  },
+  "21020043": {
+   "name": "遠行者迅刀．旅跡",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/sword-of-voyager.webp"
+  },
+  "21020064": {
+   "name": "西升",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/lunar-cutter.webp"
+  },
+  "21020084": {
+   "name": "永續坍縮",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/endless-collapse.webp"
+  },
+  "21030013": {
+   "name": "暗夜配槍．暗星",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/pistols-of-night.webp"
+  },
+  "21030023": {
+   "name": "源能配槍．測參",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/originite-type-iii.webp"
+  },
+  "21030024": {
+   "name": "華彩樂段",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/cadenza.webp"
+  },
+  "21030043": {
+   "name": "遠行者配槍．洞察",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/pistols-of-voyager.webp"
+  },
+  "21030044": {
+   "name": "無眠烈火",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/undying-flame.webp"
+  },
+  "21030064": {
+   "name": "飛逝",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/novaburst.webp"
+  },
+  "21030084": {
+   "name": "悖論噴流",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/relativistic-jet.webp"
+  },
+  "21040013": {
+   "name": "暗夜臂鎧．夜芒",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/gauntlets-of-night.webp"
+  },
+  "21040023": {
+   "name": "源能臂鎧．測肆",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/originite-type-iv.webp"
+  },
+  "21040024": {
+   "name": "呼嘯重音",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/marcato.webp"
+  },
+  "21040043": {
+   "name": "遠行者臂鎧．破障",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/gauntlets-of-voyager.webp"
+  },
+  "21040084": {
+   "name": "塵雲旋臂",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/celestial-spiral.webp"
+  },
+  "21050013": {
+   "name": "暗夜矩陣．暝光",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/rectifier-of-night.webp"
+  },
+  "21050023": {
+   "name": "源能音感儀．測五",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/originite-type-v.webp"
+  },
+  "21050024": {
+   "name": "奇幻變奏",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/variation.webp"
+  },
+  "21050043": {
+   "name": "遠行者矩陣．探幽",
+   "rank": 3,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/rectifier-of-voyager.webp"
+  },
+  "21050084": {
+   "name": "核熔星盤",
+   "rank": 4,
+   "type": "武器",
+   "icon": "https://wuwatracker.com/assets/weapons/fusion-accretion.webp"
+  }
+ }
+}

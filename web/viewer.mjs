@@ -152,8 +152,15 @@ function renderAll() {
   }
   const sum = summarize(d.records, GAME);
   const lim = limitedStats(d.records, GAME, state.bannerIndex);
-  const permPool = PERMANENT_POOLS[GAME][0];
-  const permAvg = sum.byPool[permPool]?.avg ?? null;
+  // 每常駐平均：常駐池可能不只一個（鳴潮有常駐共鳴者＋常駐武器兩個池），合併計算；
+  // 只有一個常駐池的遊戲結果與原來完全相同
+  let permCount = 0;
+  let permS = 0;
+  for (const p of PERMANENT_POOLS[GAME] || []) {
+    permCount += sum.byPool[p]?.count || 0;
+    permS += sum.byPool[p]?.s || 0;
+  }
+  const permAvg = permS > 0 ? permCount / permS : null;
 
   const tags = [];
   if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連 UP</b>`);

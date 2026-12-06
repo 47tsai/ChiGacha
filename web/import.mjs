@@ -57,9 +57,11 @@ function proxyUrl() {
 }
 
 function renderProxyState() {
+  const el = $('#proxyState');
+  if (!el) return; // 鳴潮頁沒有連結讀取區（非 HoYo 遊戲不支援連結讀取）
   const proxy = proxyUrl();
   const pages = state.bundle.entry?.pages || {};
-  $('#proxyState').innerHTML = proxy
+  el.innerHTML = proxy
     ? `已設定轉發 Proxy：${esc(proxy)}（<a href="${esc(pages.settings || './settings.html')}">去設定改</a>）`
     : `還沒設定轉發 Proxy：瀏覽器直連官方 API 會被 CORS 擋下，請先到<a href="${esc(pages.settings || './settings.html')}">設定</a>填 Worker 網址，或改用 JSON 檔案匯入。`;
 }
@@ -79,7 +81,7 @@ drop.addEventListener('drop', async (e) => {
   if (f) importText(await f.text(), f.name);
 });
 
-$('#fetchBtn').addEventListener('click', async () => {
+$('#fetchBtn')?.addEventListener('click', async () => {
   const rawUrl = $('#linkInput').value.trim();
   const proxy = proxyUrl();
   if (!rawUrl) { say('先貼上抽卡連結', false); return; }

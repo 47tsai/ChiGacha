@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 鳴潮 — 設定</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css?v=20261206">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">鳴潮</span></div>
+      </header>
+      <div id="app">
+        <div class="card io">
+          <h3 style="margin:0;font-size:14px;">外觀</h3>
+          <label>主題</label>
+          <div class="radio-row">
+            <label><input type="radio" name="theme" value="system"> 跟隨系統</label>
+            <label><input type="radio" name="theme" value="light"> 淺色</label>
+            <label><input type="radio" name="theme" value="dark"> 深色</label>
+          </div>
+        </div>
+
+        <div class="card io">
+          <h3 style="margin:0;font-size:14px;">資料管理</h3>
+          <div id="dataInfo"><div class="loading">載入中…</div></div>
+          <div class="btn-row">
+            <button id="resetBtn">恢復預設資料</button>
+            <button id="clearBtn">清除本地紀錄</button>
+          </div>
+          <div class="msg" id="dataMsg"></div>
+          <p class="note">紀錄只存在瀏覽器本地。清除後回到預設資料。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>window.CHIGACHA_GAME = 'ww';</script>
+<script type="module" src="./settings.mjs"></script>
+</body>
+</html>

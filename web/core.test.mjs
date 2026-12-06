@@ -1,5 +1,5 @@
 // core.mjs 單元測試（node --test）。只用假資料，不含真實 authkey / UID。
-// 真實檔案測試讀 web/data-*.json（已補好的三份紀錄）與 web/banners.json，
+// 真實檔案測試讀 web/data-*.json（已補好的四份紀錄）與 web/banners.json，
 // 驗證總數、S 數、現墊與已確認的關鍵墊數（見 MEMORY.md）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -197,6 +197,16 @@ test('parseImportFile：UIGF v4 單一帳號物件版 {hk4e: {uid, list}}、多�
   assert.throws(() => parseImportFile(multi, 'm.json', 'hkrpg'), /可用的遊戲：hk4e、nap/);
 });
 
+test('parseImportFile：WuWaTracker 原生格式目前不支援（需先轉 UIGF／CSV 再匯入）', () => {
+  // WuWaTracker 匯出是 {data: [[cardPoolType, [records...]], ...]}，不是 UIGF；
+  // 匯入頁只收 UIGF／CSV，轉檔由維護者事先做好（見 data-ww.json）。
+  const wuwa = JSON.stringify({
+    data: [[1, [{ num: 1, cardPoolType: 1, resourceId: 1203, qualityLevel: 5, name: 'Encore', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:16:26+00:00' }]]],
+    version: '0.0.1-beta', lastUpdated: '2025-04-12T09:55:16.958Z',
+  });
+  assert.throws(() => parseImportFile(wuwa, 'wuwatracker-pulls_700040763.json', 'ww'), /無法識別檔案格式/);
+});
+
 test('parseImportFile：同一檔案多個不同 UID 帳號要拒絕', () => {
   const two = JSON.stringify({
     info: { uigf_version: 'v4.0' },
@@ -353,12 +363,14 @@ test('buildApiUrl：ZZZ 參數差異備註——上游只送 real_gacha_type，�
 
 // ---- 顯示用函式（isS / sPulls / poolLabel / pityInfo / luckTitle）----
 
-test('isSRecord：絕區零認 API rank 4 與 UIGF 5，原／鐵只認 5', () => {
+test('isSRecord：絕區零認 API rank 4 與 UIGF 5，原／鐵／鳴潮只認 5', () => {
   assert.equal(isSRecord({ rank_type: '4' }, 'nap'), true);
   assert.equal(isSRecord({ rank_type: '5' }, 'nap'), true);
   assert.equal(isSRecord({ rank_type: '3' }, 'nap'), false);
   assert.equal(isSRecord({ rank_type: '5' }, 'hk4e'), true);
   assert.equal(isSRecord({ rank_type: '4' }, 'hk4e'), false);
+  assert.equal(isSRecord({ rank_type: '5' }, 'ww'), true);
+  assert.equal(isSRecord({ rank_type: '4' }, 'ww'), false);
   assert.equal(isSRecord({ rank_type: '4' }), false); // 不傳遊戲維持舊行為
 });
 
@@ -391,6 +403,9 @@ test('poolLabel：重映池與非標準池有名字，未知池顯示編號', ()
   assert.equal(poolLabel('nap', '2001'), '獨家');
   assert.equal(poolLabel('hk4e', '1000'), '其他');
   assert.equal(poolLabel('hkrpg', '21'), '聯動角色');
+  assert.equal(poolLabel('ww', '1'), '限定共鳴者');
+  assert.equal(poolLabel('ww', '3'), '常駐共鳴者');
+  assert.equal(poolLabel('ww', '7'), '回歸');
   assert.equal(poolLabel('hk4e', '999'), '池 999');
 });
 
@@ -401,6 +416,8 @@ test('pityInfo：保底數；條子三段色分段從每池保底去算（黃＝
   assert.deepEqual(pityInfo('hk4e', '1000'), { hard: 70, soft: 54, warm: 47, hot: 53 });
   assert.deepEqual(pityInfo('hkrpg', '2'), { hard: 50, soft: 34, warm: 33, hot: 38 });
   assert.deepEqual(pityInfo('hk4e', '100'), { hard: 20, soft: 4, warm: 13, hot: 15 });
+  assert.deepEqual(pityInfo('ww', '1'), { hard: 80, soft: 64, warm: 53, hot: 60 });
+  assert.deepEqual(pityInfo('ww', '5'), { hard: 50, soft: 34, warm: 33, hot: 38 });
   assert.equal(pityInfo('hk4e', '999'), null);
 });
 
@@ -482,9 +499,23 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 5]);
   assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]);
   assert.deepEqual([zzzSum.byPool['103'].count, zzzSum.byPool['103'].s], [20, 0]);
+
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  assert.equal(ww.uid, '700040763');
+  const wwSum = summarize(ww.records, 'ww');
+  assert.equal(wwSum.total, 415);
+  assert.equal(wwSum.s, 5);
+  assert.deepEqual([wwSum.byPool['1'].count, wwSum.byPool['1'].s, wwSum.byPool['1'].pity], [270, 4, 24]);
+  assert.deepEqual([wwSum.byPool['2'].count, wwSum.byPool['2'].s, wwSum.byPool['2'].pity], [41, 0, 41]);
+  assert.deepEqual([wwSum.byPool['3'].count, wwSum.byPool['3'].s, wwSum.byPool['3'].pity], [60, 0, 60]);
+  assert.deepEqual([wwSum.byPool['4'].count, wwSum.byPool['4'].s, wwSum.byPool['4'].pity], [44, 1, 26]);
+  // 新手／新手自選／回歸 0 抽（summarize 的 byPool 只含有的紀錄的池，0 抽池用 poolStats 看）
+  assert.deepEqual(poolStats(wwSum.byPool, '5'), { count: 0, s: 0, pity: 0 });
+  assert.deepEqual(poolStats(wwSum.byPool, '6'), { count: 0, s: 0, pity: 0 });
+  assert.deepEqual(poolStats(wwSum.byPool, '7'), { count: 0, s: 0, pity: 0 });
 });
 
-test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／挽晝）', () => {
+test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／挽晝、鳴潮安可／椿／凌陽／卡提西婭／千古洑流）', () => {
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrS = sPulls(hsr.records, 'hkrpg');
   const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
@@ -502,9 +533,18 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(zzzS, '1601', '2026-12-02'), 76); // 挽晝
   assert.equal(pityOn(zzzS, '1371', '2025-06-06'), 76); // 儀玄
   assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 42); // 橘福福
+
+  // 鳴潮：時間是 UTC-8 存檔（WuWaTracker 原檔 UTC 減 8 小時），日期以存檔時間為準
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  const wwS = sPulls(ww.records, 'ww');
+  assert.equal(pityOn(wwS, '1203', '2024-07-22'), 29); // 安可（長離池，歪）
+  assert.equal(pityOn(wwS, '1603', '2024-12-02'), 76); // 椿（UP）
+  assert.equal(pityOn(wwS, '1104', '2025-01-02'), 70); // 凌陽（卡提西婭池，歪）
+  assert.equal(pityOn(wwS, '1107', '2025-01-02'), 71); // 卡提西婭（UP）
+  assert.equal(pityOn(wwS, '21020015', '2024-12-05'), 18); // 千古洑流（常駐武器）
 });
 
-test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零未判定）', () => {
+test('真實檔案：限定池不歪率（105 抽限定 S 全部可判定，零未判定）', () => {
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
@@ -520,6 +560,11 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   const zzzLim = limitedStats(zzz.records, 'nap', index);
   assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]);
   assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP
+
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  const wwLim = limitedStats(ww.records, 'ww', index);
+  assert.deepEqual([wwLim.char.up, wwLim.char.off, wwLim.char.unknown], [2, 2, 0]); // 椿／卡提西婭 UP，安可／凌陽歪
+  assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [0, 0, 0]); // 限定武器池 0 金；武器卡池表未列，未來武器 S 判 unknown
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
@@ -566,10 +611,10 @@ test('orderedPools：紀錄裡的新池（設定還沒補）不會消失，排�
   assert.equal(pools.length, 7);
 });
 
-test('orderedPools：真實檔案——三款的池子全列出，且每池都有名稱與保底數', () => {
+test('orderedPools：真實檔案——四款的池子全列出，且每池都有名稱與保底數', () => {
   const manifest = JSON.parse(readWeb('games.json'));
   const orderOf = (id) => manifest.games.find((g) => g.id === id).pools;
-  for (const [game, file] of [['hk4e', 'data-genshin.json'], ['hkrpg', 'data-hsr.json'], ['nap', 'data-zzz.json']]) {
+  for (const [game, file] of [['hk4e', 'data-genshin.json'], ['hkrpg', 'data-hsr.json'], ['nap', 'data-zzz.json'], ['ww', 'data-ww.json']]) {
     const parsed = parseImportFile(readWeb(file), file, game);
     const pools = orderedPools(game, parsed.records, orderOf(game));
     const inRecords = [...new Set(parsed.records.map((r) => String(r.gacha_type)))];
@@ -587,6 +632,10 @@ test('orderedPools：真實檔案——三款的池子全列出，且每池都�
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrPools = orderedPools('hkrpg', hsr.records, orderOf('hkrpg'));
   for (const p of ['21', '22']) assert.ok(hsrPools.includes(p));
+  // 鳴潮：新手／新手自選／回歸 0 抽也要列出
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  const wwPools = orderedPools('ww', ww.records, orderOf('ww'));
+  assert.deepEqual(wwPools, ['1', '2', '3', '4', '5', '6', '7']);
 });
 
 test('poolStats：0 抽的池回 0 值，不回 undefined', () => {
@@ -605,9 +654,12 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1788／28、絕區 3482／59（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1788／28、絕區 3482／59、鳴潮 415／5（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.deepEqual([gi.total, gi.s], [1788, 28]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
+  const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  assert.deepEqual([ww.total, ww.s], [415, 5]);
+  assert.equal(ww.uid, '700040763');
 });
