@@ -397,11 +397,11 @@ test('summarize：傳 gameId 時絕區零 rank 4 算 S；不傳維持舊行為',
   assert.equal(summarize(rows).byPool['2001'].s, 0); // 不傳 gameId：只認 5
 });
 
-test('poolLabel：不歪池與非標準池有名字，未知池顯示編號', () => {
+test('poolLabel：不歪池有名字，未知池顯示編號', () => {
   assert.equal(poolLabel('nap', '102'), '角色不歪池');
   assert.equal(poolLabel('nap', '103'), '音擎不歪池');
   assert.equal(poolLabel('nap', '2001'), '獨家');
-  assert.equal(poolLabel('hk4e', '1000'), '其他');
+  assert.equal(poolLabel('hk4e', '1000'), '池 1000'); // 千星奇遇已移除，不再有專屬名稱
   assert.equal(poolLabel('hkrpg', '21'), '聯動角色');
   assert.equal(poolLabel('ww', '1'), '限定共鳴者');
   assert.equal(poolLabel('ww', '3'), '常駐共鳴者');
@@ -413,7 +413,7 @@ test('pityInfo：保底數；條子三段色分段從每池保底去算（黃＝
   assert.deepEqual(pityInfo('nap', '2001'), { hard: 90, soft: 74, warm: 60, hot: 68 });
   assert.deepEqual(pityInfo('nap', '2002'), { hard: 80, soft: 64, warm: 53, hot: 60 });
   assert.deepEqual(pityInfo('hk4e', '301'), { hard: 90, soft: 74, warm: 60, hot: 68 });
-  assert.deepEqual(pityInfo('hk4e', '1000'), { hard: 70, soft: 54, warm: 47, hot: 53 });
+  assert.equal(pityInfo('hk4e', '1000'), null); // 千星奇遇已移除
   assert.deepEqual(pityInfo('hkrpg', '2'), { hard: 50, soft: 34, warm: 33, hot: 38 });
   assert.deepEqual(pityInfo('hk4e', '100'), { hard: 20, soft: 4, warm: 13, hot: 15 });
   assert.deepEqual(pityInfo('ww', '1'), { hard: 80, soft: 64, warm: 53, hot: 60 });
@@ -508,11 +508,11 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.equal(gi.uid, '888918815');
   const giSum = summarize(gi.records, 'hk4e');
-  assert.equal(giSum.total, 1788);
+  assert.equal(giSum.total, 1725);
   assert.equal(giSum.s, 28);
   assert.deepEqual([giSum.byPool['301'].count, giSum.byPool['301'].s, giSum.byPool['301'].pity], [1334, 23, 2]);
   assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [391, 5, 6]);
-  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s], [63, 0]);
+  assert.equal(giSum.byPool['1000'], undefined); // 千星奇遇 63 抽已移除
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
@@ -625,10 +625,10 @@ test('orderedPools：只含部分池的紀錄也要列出全部池（含 0 抽�
     { gacha_type: '301', time: '2024-01-01 00:00:00', rank_type: '5', id: '1' },
     { gacha_type: '200', time: '2024-01-02 00:00:00', rank_type: '3', id: '2' },
   ];
-  // 原神：紀錄只有 301／200，也要列出 302／500／100／1000
+  // 原神：紀錄只有 301／200，也要列出 302／500／100
   assert.deepEqual(
-    orderedPools('hk4e', recs, ['301', '302', '200', '500', '100', '1000']),
-    ['301', '302', '200', '500', '100', '1000'],
+    orderedPools('hk4e', recs, ['301', '302', '200', '500', '100']),
+    ['301', '302', '200', '500', '100'],
   );
   // 崩鐵：沒有任何紀錄也要列出全部 6 池（含聯動 21／22）
   assert.deepEqual(
@@ -644,9 +644,9 @@ test('orderedPools：只含部分池的紀錄也要列出全部池（含 0 抽�
 
 test('orderedPools：紀錄裡的新池（設定還沒補）不會消失，排在最後', () => {
   const recs = [{ gacha_type: '999', time: '2024-01-01 00:00:00', rank_type: '3', id: '1' }];
-  const pools = orderedPools('hk4e', recs, ['301', '302', '200', '500', '100', '1000']);
+  const pools = orderedPools('hk4e', recs, ['301', '302', '200', '500', '100']);
   assert.equal(pools[pools.length - 1], '999');
-  assert.equal(pools.length, 7);
+  assert.equal(pools.length, 6);
 });
 
 test('orderedPools：真實檔案——四款的池子全列出，且每池都有名稱與保底數', () => {
@@ -692,9 +692,9 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1788／28、絕區 3482／59、鳴潮 415／5（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1725／28、絕區 3482／59、鳴潮 415／5（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual([gi.total, gi.s], [1788, 28]);
+  assert.deepEqual([gi.total, gi.s], [1725, 28]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
