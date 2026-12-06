@@ -152,7 +152,7 @@ function renderAll() {
   }
   const sum = summarize(d.records, GAME);
   const lim = limitedStats(d.records, GAME, state.bannerIndex);
-  // 每常駐平均：常駐池可能不只一個（鳴潮有常駐共鳴者＋常駐武器兩個池），合併計算；
+  // 每常駐平均：常駐池可能不只一個（鳴潮有常駐＋常駐武器兩個池），合併計算；
   // 只有一個常駐池的遊戲結果與原來完全相同
   let permCount = 0;
   let permS = 0;
