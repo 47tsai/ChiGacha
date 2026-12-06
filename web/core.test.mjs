@@ -677,7 +677,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(zzzS, '54022', '2026-12-02'), 69); // 超極傑克（時間照新匯出檔還原；最新邦布 S）
   assert.equal(pityOn(zzzS, '54024', '2026-12-02'), 68); // 夢遊布（時間照新匯出檔還原）
   assert.equal(pityOn(zzzS, '14110', '2025-07-27'), 80); // 燃獄齒輪（時間照新匯出檔還原）
-  assert.equal(pityOn(zzzS, '14109', '2024-12-18'), 1); // 霰落星殿（齊 12/5 確認改到星見雅首次 UP 日，時間不跟新檔走；它是還原後音擎池第一抽）
+  assert.equal(pityOn(zzzS, '14109', '2024-12-18'), 4); // 霰落星殿（齊 12/5 確認改到星見雅首次 UP 日，時間不跟新檔走；前面 3 抽 B 12008／12013／12005 也留在同一時間，所以墊數 4）
 
   // 鳴潮：時間是 UTC-8 存檔（WuWaTracker 原檔 UTC 減 8 小時），日期以存檔時間為準
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
