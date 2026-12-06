@@ -397,9 +397,9 @@ test('summarize：傳 gameId 時絕區零 rank 4 算 S；不傳維持舊行為',
   assert.equal(summarize(rows).byPool['2001'].s, 0); // 不傳 gameId：只認 5
 });
 
-test('poolLabel：重映池與非標準池有名字，未知池顯示編號', () => {
-  assert.equal(poolLabel('nap', '102'), '復刻角色');
-  assert.equal(poolLabel('nap', '103'), '復刻音擎');
+test('poolLabel：不歪池與非標準池有名字，未知池顯示編號', () => {
+  assert.equal(poolLabel('nap', '102'), '角色不歪池');
+  assert.equal(poolLabel('nap', '103'), '音擎不歪池');
   assert.equal(poolLabel('nap', '2001'), '獨家');
   assert.equal(poolLabel('hk4e', '1000'), '其他');
   assert.equal(poolLabel('hkrpg', '21'), '聯動角色');
@@ -462,6 +462,22 @@ test('classifyLimitedPull：最新開始的卡池為準，UP 在列就是 UP', (
   assert.equal(classifyLimitedPull(index, 'nap', '2001', '1411', '2025-07-01 10:00:00'), 'unknown');
   // 沒有該遊戲的卡池資料 → 未判定
   assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000140', '2026-09-23 15:37:11'), 'unknown');
+});
+
+test('classifyLimitedPull：絕區不歪池（102／103）出的 S 一律是 UP，不查卡池表', () => {
+  // 102 卡池表裡只有 1411／1091，抽到不在表上的 1181 仍是 UP（復刻跟 UP 是同一池，不可能歪）
+  const index = buildBannerIndex({
+    nap: [
+      { type: 102, start: '2026-01-21 12:00:00', end: '2026-02-05 14:59:59', up: ['1401', '1381', '1311'] },
+      { type: 103, start: '2026-01-21 12:00:00', end: '2026-02-05 14:59:59', up: ['14140', '14138', '14131'] },
+    ],
+  });
+  assert.equal(classifyLimitedPull(index, 'nap', '102', '1181', '2026-01-25 12:00:00'), 'up');
+  assert.equal(classifyLimitedPull(index, 'nap', '103', '14109', '2026-01-25 12:30:00'), 'up');
+  // 連卡池資料都沒有也不回 unknown：不歪池不需要卡池表
+  assert.equal(classifyLimitedPull({}, 'nap', '102', '1181', '2026-01-25 12:00:00'), 'up');
+  // 獨家池仍照卡池表判（對照組）
+  assert.equal(classifyLimitedPull(index, 'nap', '2001', '1181', '2026-01-25 12:00:00'), 'unknown');
 });
 
 test('classifyLimitedPull：原神 301 紀錄含 400 池的 UP（兩個並行角色池併著看）', () => {
@@ -619,7 +635,7 @@ test('orderedPools：只含部分池的紀錄也要列出全部池（含 0 抽�
     orderedPools('hkrpg', [], ['11', '12', '1', '2', '21', '22']),
     ['11', '12', '1', '2', '21', '22'],
   );
-  // 絕區：沒有任何紀錄也要列出全部 6 池（含重映 102／103）
+  // 絕區：沒有任何紀錄也要列出全部 6 池（含不歪池 102／103）
   assert.deepEqual(
     orderedPools('nap', [], ['2001', '2002', '2003', '3001', '102', '103']),
     ['2001', '2002', '2003', '3001', '102', '103'],

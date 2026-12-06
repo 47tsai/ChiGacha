@@ -706,11 +706,11 @@ export function sPulls(records, gameId = null) {
   return out;
 }
 
-// UIGF 池型 → 顯示名稱（含絕區零重映 102/103、原神非標準 1000）
+// UIGF 池型 → 顯示名稱（含絕區零不歪池 102/103、原神非標準 1000）
 const POOL_LABELS = {
   hk4e: { 100: '新手', 200: '常駐', 301: '角色活動', 302: '武器活動', 500: '集錄', 1000: '其他' },
   hkrpg: { 1: '常駐', 2: '新手', 11: '角色活動', 12: '光錐活動', 21: '聯動角色', 22: '聯動光錐' },
-  nap: { 2001: '獨家', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '復刻角色', 103: '復刻音擎' },
+  nap: { 2001: '獨家', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '角色不歪池', 103: '音擎不歪池' },
   ww: { 1: '限定共鳴者', 2: '限定武器', 3: '常駐共鳴者', 4: '常駐武器', 5: '新手', 6: '新手自選', 7: '回歸' },
 };
 export function poolLabel(gameId, gachaType) {
@@ -814,12 +814,16 @@ export function buildBannerIndex(bannersByGame) {
  * 用 start 而不用 end 比對：上游 metadata 的 EndTime 在絕區零有缺口／錯值
  *（如 37 天的「一池」），start 與 UpGolden 才是可信的部分。
  * 抽卡時間晚於最後一個已知卡池的開始時間、或遊戲沒有卡池資料時，回 'unknown'。
+ * 例外——絕區零不歪池（102／103）：復刻跟 UP 是同一池，出的 S 一律是當期，
+ * 直接判 UP，不查卡池表。
  * 例外——原神角色活動池有兩個並行池（301／400）：官方 API 分開記，但 HoyoBuddy
  * 匯出全部記成 301；限定角只能從自己的 UP 池出，301 紀錄裡出現 400 的 UP 角
  * 必定是抽了 400 池，應判 UP。所以 hk4e 301 判定時，把同一時段 301／400 的
  * UP 併在一起看（400 紀錄本身仍只對 400 的表）。
  */
 export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeStr) {
+  // 絕區零不歪池（102 角色／103 音擎）：復刻跟 UP 是同一池，出的 S 一定是當期，不可能歪。
+  if (gameId === 'nap' && (Number(poolUigf) === 102 || Number(poolUigf) === 103)) return 'up';
   const types = (gameId === 'hk4e' && Number(poolUigf) === 301) ? [301, 400] : [Number(poolUigf)];
   const list = (bannerIndex?.[gameId] || []).filter((b) => types.includes(b.type));
   if (list.length === 0) return 'unknown';
