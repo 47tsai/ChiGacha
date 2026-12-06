@@ -32,7 +32,7 @@
    "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_31_UI.webp"
   },
   "1107": {
-   "name": "卡提西婭",
+   "name": "珂萊塔",
    "rank": 5,
    "type": "共鳴者",
    "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_32_UI.webp"
@@ -354,6 +354,72 @@
    "rank": 4,
    "type": "武器",
    "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21050084_UI.webp"
+  },
+  "1409": {
+   "name": "卡提西婭",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_40_UI.webp"
+  },
+  "1508": {
+   "name": "千咲",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_57_UI.webp"
+  },
+  "1210": {
+   "name": "愛彌斯",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_53_UI.webp"
+  },
+  "1509": {
+   "name": "琳奈",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_60_UI.webp"
+  },
+  "1209": {
+   "name": "莫寧",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_61_UI.webp"
+  },
+  "1511": {
+   "name": "露西",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_68_UI.webp"
+  },
+  "1308": {
+   "name": "麗貝卡",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_69_UI.webp"
+  },
+  "1108": {
+   "name": "緋雪",
+   "rank": 5,
+   "type": "共鳴者",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/T_IconRoleHead256_67_UI.webp"
+  },
+  "21020056": {
+   "name": "不屈命定之冠",
+   "rank": 5,
+   "type": "武器",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21020056_UI.webp"
+  },
+  "21020076": {
+   "name": "永遠的啟明星",
+   "rank": 5,
+   "type": "武器",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21020076_UI.webp"
+  },
+  "21010015": {
+   "name": "浩境粼光",
+   "rank": 5,
+   "type": "武器",
+   "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/T_IconWeapon21010015_UI.webp"
   }
  }
 }
