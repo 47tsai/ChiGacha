@@ -305,7 +305,7 @@ test('exportHoyoBuddy：結構與 HoyoBuddy v1.19.0 原檔一模一樣（原／�
 
 test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一致，可再匯入', () => {
   const cases = [
-    ['data-genshin.json', 'hk4e', 'hk4e', 1806],
+    ['data-genshin.json', 'hk4e', 'hk4e', 1814],
     ['data-hsr.json', 'hkrpg', 'hkrpg', 3476],
     ['data-zzz.json', 'nap', 'nap', 3482],
   ];
@@ -597,10 +597,10 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.equal(gi.uid, '888918815');
   const giSum = summarize(gi.records, 'hk4e');
-  assert.equal(giSum.total, 1806);
-  assert.equal(giSum.s, 27); // 千星奇域 3 金不算 S（23＋4）
+  assert.equal(giSum.total, 1814);
+  assert.equal(giSum.s, 28); // 千星奇域 3 金不算 S（23＋5）
   assert.deepEqual([giSum.byPool['301'].count, giSum.byPool['301'].s, giSum.byPool['301'].pity], [1334, 23, 2]);
-  assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [383, 4, 78]);
+  assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [391, 5, 6]); // 常駐 8 抽已加回（天空之刃 2026-09-29）
   assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s, giSum.byPool['1000'].pity], [89, 0, 89]);
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
@@ -871,9 +871,9 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1806／27（千星奇域 3 金不算 S）、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1814／28（千星奇域 3 金不算 S）、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual([gi.total, gi.s], [1806, 27]);
+  assert.deepEqual([gi.total, gi.s], [1814, 28]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');

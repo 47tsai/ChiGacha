@@ -15,7 +15,7 @@
   - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
   - `core.test.mjs`：`node --test`，45 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
-  - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1806 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 415 抽）。
+  - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1814 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 415 抽）。
   - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮名稱由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json` 產生；共鳴者頭像取自 nanoka（hakush.in 後繼站）`static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/`，依遊戲內資產路徑對照，31 位全有；武器圖亦取自 nanoka `static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/`，依武器 item_id 對照 `T_IconWeapon{itemId}_UI.webp`，28 件全有）。
   - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
   - `worker-proxy.js`：Cloudflare Worker 轉發範本（官方 API allowlist，不記 log、不存資料），瀏覽器直打被 CORS 擋時用。
