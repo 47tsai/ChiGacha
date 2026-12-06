@@ -840,6 +840,9 @@ export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeS
 
 /**
  * 限定池統計：角色池與武器池各算不歪率、每 UP 平均抽數、連 UP／連歪。
+ * 不歪率＝小保底（50/50）勝率：只算真正拼 50/50 的那幾抽，大保底必 UP 的一抽
+ * 不計入分母與分子。微信（提瓦特小助手）與 HoyoBuddy 皆如此算——原神 7 勝／15 次
+ * ＝46.7%（HoyoBuddy 顯示 47%）；舊算法把全部 UP 除以全部金（15／23＝65.2%）是錯的。
  * streaks 只看角色限定 S 的時間順序；未判定的抽會打斷連勝／連歪。
  */
 export function limitedStats(records, gameId, bannerIndex) {
@@ -852,11 +855,20 @@ export function limitedStats(records, gameId, bannerIndex) {
     let maxOff = 0;
     let curUp = 0;
     let curOff = 0;
+    // 50/50 統計：guaranteed 為真表示上一金歪了，下一金必 UP（大保底），不算 50/50
+    let fifty = 0;
+    let fiftyWin = 0;
+    let guaranteed = false;
     for (const r of sList) {
       const c = classifyLimitedPull(bannerIndex, gameId, r.gacha_type, r.item_id, r.time);
       if (c === 'up') { up += 1; curUp += 1; curOff = 0; maxUp = Math.max(maxUp, curUp); }
       else if (c === 'off') { off += 1; curOff += 1; curUp = 0; maxOff = Math.max(maxOff, curOff); }
       else { unknown += 1; curUp = 0; curOff = 0; }
+      if (c === 'unknown') { guaranteed = false; continue; } // 未判定：不計入 50/50，保底狀態也無從得知，重置
+      if (guaranteed) { guaranteed = c === 'off'; continue; } // 大保底抽：UP 則保底消耗完畢，歪則（資料異常）保底續存
+      fifty += 1;
+      if (c === 'up') fiftyWin += 1;
+      else guaranteed = true; // 歪了，下一金必 UP
     }
     const total = (records || []).filter((r) => pools.includes(String(r.gacha_type))).length;
     return {
@@ -865,7 +877,9 @@ export function limitedStats(records, gameId, bannerIndex) {
       up,
       off,
       unknown,
-      winRate: up + off > 0 ? up / (up + off) : null,
+      winRate: fifty > 0 ? fiftyWin / fifty : null,
+      fifty,
+      fiftyWin,
       upAvg: up > 0 ? total / up : null, // 每出一隻 UP 平均花幾抽
       maxUpStreak: maxUp,
       maxOffStreak: maxOff,

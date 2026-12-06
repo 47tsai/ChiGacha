@@ -587,22 +587,47 @@ test('真實檔案：限定池不歪率（105 抽限定 S 全部可判定，零�
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
   assert.deepEqual([giLim.char.up, giLim.char.off, giLim.char.unknown], [15, 8, 0]); // 艾爾海森／芙寧娜／伊涅芙是 400 池 UP，不是歪
+  // 不歪率只算小保底（50/50）：7 勝／15 次＝46.7%，與微信／HoyoBuddy 一致；舊算法 15／23＝65.2% 是錯的
+  assert.deepEqual([giLim.char.fiftyWin, giLim.char.fifty], [7, 15]);
+  assert.equal(giLim.char.winRate, 7 / 15);
   assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
   assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [24, 14, 0]);
+  assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [10, 24]);
   assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [3, 2, 0]);
+  assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
   assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]);
+  assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 17]);
   assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP
+  assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [8, 8]);
 
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   const wwLim = limitedStats(ww.records, 'ww', index);
   assert.deepEqual([wwLim.char.up, wwLim.char.off, wwLim.char.unknown], [2, 2, 0]); // 椿／卡提西婭 UP，安可／凌陽歪
+  assert.deepEqual([wwLim.char.fiftyWin, wwLim.char.fifty], [0, 2]); // 兩次 50/50 都輸，兩隻 UP 都是大保底
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [0, 0, 0]); // 限定武器池 0 金；武器卡池表未列，未來武器 S 判 unknown
+});
+
+test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的不計入', () => {
+  const index = buildBannerIndex({ hk4e: [{ type: 301, start: '2024-01-01 00:00:00', up: ['10000001'] }] });
+  const mk = (itemId, time, id) => ({ gacha_type: '301', item_id: itemId, time, rank_type: '5', id });
+  const recs = [
+    mk('10000001', '2024-01-02 00:00:00', '1'), // UP：50/50 勝
+    mk('10000002', '2024-01-03 00:00:00', '2'), // 歪：50/50 輸
+    mk('10000001', '2024-01-04 00:00:00', '3'), // UP：大保底，不計入
+    mk('10000001', '2024-01-05 00:00:00', '4'), // UP：50/50 勝
+    mk('10000002', '2024-01-06 00:00:00', '5'), // 歪：50/50 輸
+    mk('10000001', '2024-01-07 00:00:00', '6'), // UP：大保底，不計入
+  ];
+  const lim = limitedStats(recs, 'hk4e', index);
+  assert.deepEqual([lim.char.up, lim.char.off, lim.char.unknown], [4, 2, 0]);
+  assert.deepEqual([lim.char.fiftyWin, lim.char.fifty], [2, 4]);
+  assert.equal(lim.char.winRate, 2 / 4); // 舊算法會算成 4／6＝66.7%
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
