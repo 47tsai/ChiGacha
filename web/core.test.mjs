@@ -305,8 +305,8 @@ test('exportHoyoBuddy：結構與 HoyoBuddy v1.19.0 原檔一模一樣（原／�
 
 test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一致，可再匯入', () => {
   const cases = [
-    ['data-genshin.json', 'hk4e', 'hk4e', 1788],
-    ['data-hsr.json', 'hkrpg', 'hkrpg', 3477],
+    ['data-genshin.json', 'hk4e', 'hk4e', 1806],
+    ['data-hsr.json', 'hkrpg', 'hkrpg', 3476],
     ['data-zzz.json', 'nap', 'nap', 3482],
   ];
   for (const [file, gameId, key, total] of cases) {
@@ -592,19 +592,19 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.equal(gi.uid, '888918815');
   const giSum = summarize(gi.records, 'hk4e');
-  assert.equal(giSum.total, 1788);
-  assert.equal(giSum.s, 28);
+  assert.equal(giSum.total, 1806);
+  assert.equal(giSum.s, 30);
   assert.deepEqual([giSum.byPool['301'].count, giSum.byPool['301'].s, giSum.byPool['301'].pity], [1334, 23, 2]);
-  assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [391, 5, 6]);
-  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s], [63, 0]);
+  assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [383, 4, 78]);
+  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s, giSum.byPool['1000'].pity], [89, 3, 3]);
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
   const hsrSum = summarize(hsr.records, 'hkrpg');
-  assert.equal(hsrSum.total, 3477);
+  assert.equal(hsrSum.total, 3476);
   assert.equal(hsrSum.s, 55);
   assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2168, 35, 0]);
-  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [742, 11, 35]);
+  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [741, 11, 35]); // 2024-11-21 的 1 筆占位 4 星已刪（微信常駐白露 75 抽、非 76）
   assert.deepEqual([hsrSum.byPool['12'].count, hsrSum.byPool['12'].s, hsrSum.byPool['12'].pity], [290, 4, 60]);
   assert.deepEqual([hsrSum.byPool['2'].count, hsrSum.byPool['2'].s, hsrSum.byPool['2'].pity], [50, 1, 0]);
   assert.deepEqual([hsrSum.byPool['21'].count, hsrSum.byPool['21'].s, hsrSum.byPool['21'].pity], [159, 3, 9]);
@@ -637,10 +637,16 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   assert.deepEqual(poolStats(wwSum.byPool, '7'), { count: 0, s: 0, pity: 0 });
 });
 
-test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／挽晝、鳴潮安可／椿／凌陽／卡提西婭／千古洑流）', () => {
+test('真實檔案：關鍵墊數（原神千星奇域艾梅莉埃／娜維婭、崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／挽晝、鳴潮安可／椿／凌陽／卡提西婭／千古洑流）', () => {
+  const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
+  const giS = sPulls(gi.records, 'hk4e');
+  const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
+  assert.equal(pityOn(giS, '10000099', '2025-12-29'), 3); // 艾梅莉埃（千星奇域，微信對帳補）
+  assert.equal(pityOn(giS, '10000091', '2026-01-21'), 25); // 娜維婭（千星奇域，微信對帳補）
+  assert.equal(pityOn(giS, '10000091', '2026-06-14'), 58); // 娜維婭（千星奇域，微信對帳補）
+
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrS = sPulls(hsr.records, 'hkrpg');
-  const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
   assert.equal(pityOn(hsrS, '1413', '2025-09-24'), 75); // 長夜月
   assert.equal(pityOn(hsrS, '1415', '2025-11-05'), 53); // 昔漣（首次 UP 日 2025-11-05）
   assert.equal(pityOn(hsrS, '1101', '2025-10-20'), 82); // 布洛妮婭（齊確認改到昔漣之前）
@@ -666,7 +672,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(wwS, '21020015', '2024-12-05'), 18); // 千古洑流（常駐武器）
 });
 
-test('真實檔案：限定池不歪率（105 抽限定 S 全部可判定，零未判定）', () => {
+test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零未判定）', () => {
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
@@ -678,9 +684,12 @@ test('真實檔案：限定池不歪率（105 抽限定 S 全部可判定，零�
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
-  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [24, 14, 0]);
-  assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [10, 24]);
-  assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [3, 2, 0]);
+  // 只算主池 11／12：聯動池 21 的 2 UP／1 歪、22 的 1 UP 不計入（與微信一致）
+  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [22, 13, 0]);
+  assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [9, 22]);
+  assert.equal(hsrLim.char.winRate, 9 / 22); // 40.9%，與微信一致；合併聯動池會變成 10／24＝41.7%
+  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [5, 6]); // 微信：角色 5 連 UP、6 連歪
+  assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
   assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
@@ -712,6 +721,23 @@ test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的�
   assert.deepEqual([lim.char.up, lim.char.off, lim.char.unknown], [4, 2, 0]);
   assert.deepEqual([lim.char.fiftyWin, lim.char.fifty], [2, 4]);
   assert.equal(lim.char.winRate, 2 / 4); // 舊算法會算成 4／6＝66.7%
+});
+
+test('limitedStats：連歪＝連續輸掉小保底的次數，大保底 UP 不打斷', () => {
+  const index = buildBannerIndex({ hk4e: [{ type: 301, start: '2024-01-01 00:00:00', up: ['10000001'] }] });
+  const mk = (itemId, time, id) => ({ gacha_type: '301', item_id: itemId, time, rank_type: '5', id });
+  const recs = [
+    mk('10000002', '2024-01-02 00:00:00', '1'), // 歪：50/50 輸（第 1 次）
+    mk('10000001', '2024-01-03 00:00:00', '2'), // UP：大保底，不打斷連歪
+    mk('10000002', '2024-01-04 00:00:00', '3'), // 歪：50/50 輸（第 2 次）
+    mk('10000001', '2024-01-05 00:00:00', '4'), // UP：大保底，不打斷連歪
+    mk('10000002', '2024-01-06 00:00:00', '5'), // 歪：50/50 輸（第 3 次）
+    mk('10000001', '2024-01-07 00:00:00', '6'), // UP：大保底
+    mk('10000001', '2024-01-08 00:00:00', '7'), // UP：50/50 勝，連歪歸零
+  ];
+  const lim = limitedStats(recs, 'hk4e', index);
+  assert.equal(lim.char.maxOffStreak, 3); // 舊算法算連續歪金，只會是 1
+  assert.equal(lim.char.maxUpStreak, 2); // 最後兩隻 UP 連著（大保底＋50/50 勝）
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
@@ -801,9 +827,9 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1788／28、絕區 3482／59、鳴潮 415／5（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1806／30、絕區 3482／59、鳴潮 415／5（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual([gi.total, gi.s], [1788, 28]);
+  assert.deepEqual([gi.total, gi.s], [1806, 30]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');

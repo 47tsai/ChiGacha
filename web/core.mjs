@@ -914,10 +914,15 @@ export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeS
 
 /**
  * 限定池統計：角色池與武器池各算不歪率、每 UP 平均抽數、連 UP／連歪。
+ * 只算主池（各列表第一個）：崩鐵 11／12、絕區 2001／2002——聯動池（21／22）與
+ * 絕區不歪池（102／103）各有自己的保底，不計入主池的不歪率與每 UP 平均（與微信一致：
+ * 崩鐵角色 9 勝／22 次＝40.9%、每 UP 角色 98.5 抽；合併算會變成 10／24＝41.7%）。
  * 不歪率＝小保底（50/50）勝率：只算真正拼 50/50 的那幾抽，大保底必 UP 的一抽
  * 不計入分母與分子。微信（提瓦特小助手）與 HoyoBuddy 皆如此算——原神 7 勝／15 次
  * ＝46.7%（HoyoBuddy 顯示 47%）；舊算法把全部 UP 除以全部金（15／23＝65.2%）是錯的。
- * streaks 只看角色限定 S 的時間順序；未判定的抽會打斷連勝／連歪。
+ * 連 UP＝連續出 UP 金（大保底 UP 也算）；連歪＝連續輸掉小保底的次數——只看 50/50
+ * 嘗試，大保底 UP 不打斷連歪（崩鐵開局連輸 6 次 50/50，中間的大保底 UP 不計為嘗試，
+ * 微信顯示角色 6 連歪；舊算法算連續歪金，恆為 1）。未判定的抽會打斷連勝／連歪。
  */
 export function limitedStats(records, gameId, bannerIndex) {
   const calc = (pools) => {
@@ -926,23 +931,23 @@ export function limitedStats(records, gameId, bannerIndex) {
     let off = 0;
     let unknown = 0;
     let maxUp = 0;
-    let maxOff = 0;
+    let maxLoss = 0;
     let curUp = 0;
-    let curOff = 0;
-    // 50/50 統計：guaranteed 為真表示上一金歪了，下一金必 UP（大保底），不算 50/50
+    let curLoss = 0;
+    // 50/50 統計：guaranteed 為真表示上一金歪了，下一金必 UP（大保底），不計入 50/50
     let fifty = 0;
     let fiftyWin = 0;
     let guaranteed = false;
     for (const r of sList) {
       const c = classifyLimitedPull(bannerIndex, gameId, r.gacha_type, r.item_id, r.time);
-      if (c === 'up') { up += 1; curUp += 1; curOff = 0; maxUp = Math.max(maxUp, curUp); }
-      else if (c === 'off') { off += 1; curOff += 1; curUp = 0; maxOff = Math.max(maxOff, curOff); }
-      else { unknown += 1; curUp = 0; curOff = 0; }
+      if (c === 'up') { up += 1; curUp += 1; maxUp = Math.max(maxUp, curUp); }
+      else if (c === 'off') { off += 1; curUp = 0; }
+      else { unknown += 1; curUp = 0; curLoss = 0; }
       if (c === 'unknown') { guaranteed = false; continue; } // 未判定：不計入 50/50，保底狀態也無從得知，重置
-      if (guaranteed) { guaranteed = c === 'off'; continue; } // 大保底抽：UP 則保底消耗完畢，歪則（資料異常）保底續存
+      if (guaranteed) { guaranteed = c === 'off'; continue; } // 大保底抽：UP 則保底消耗完畢，歪則（資料異常）保底續存；不影響連歪
       fifty += 1;
-      if (c === 'up') fiftyWin += 1;
-      else guaranteed = true; // 歪了，下一金必 UP
+      if (c === 'up') { fiftyWin += 1; curLoss = 0; } // 50/50 勝：連歪歸零
+      else { curLoss += 1; maxLoss = Math.max(maxLoss, curLoss); guaranteed = true; } // 50/50 輸：連歪＋1，下一金必 UP
     }
     const total = (records || []).filter((r) => pools.includes(String(r.gacha_type))).length;
     return {
@@ -956,12 +961,14 @@ export function limitedStats(records, gameId, bannerIndex) {
       fiftyWin,
       upAvg: up > 0 ? total / up : null, // 每出一隻 UP 平均花幾抽
       maxUpStreak: maxUp,
-      maxOffStreak: maxOff,
+      maxOffStreak: maxLoss,
     };
   };
+  // 角色／武器統計只算主池（各列表第一個）；限定 S 牆仍用全部限定池（見 viewer.mjs 的 LIMITED_SET）
+  const main = (list) => (list || []).slice(0, 1);
   return {
-    char: calc(LIMITED_CHAR_POOLS[gameId] || []),
-    weapon: calc(LIMITED_WEAPON_POOLS[gameId] || []),
+    char: calc(main(LIMITED_CHAR_POOLS[gameId])),
+    weapon: calc(main(LIMITED_WEAPON_POOLS[gameId])),
   };
 }
 
