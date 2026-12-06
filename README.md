@@ -14,9 +14,9 @@
   - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
   - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
-  - `core.test.mjs`：`node --test`，39 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
+  - `core.test.mjs`：`node --test`，40 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
   - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1788 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 415 抽）。
-  - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json`＋`wuwatracker.com/assets/` 圖源產生，圖檔以 WuWaTracker repo 實際有的為準）。
+  - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮名稱由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json` 產生；共鳴者頭像取自 nanoka（hakush.in 後繼站）`static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/`，依遊戲內資產路徑對照，31 位全有；武器圖仍用 `wuwatracker.com/assets/weapons/`）。
   - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
   - `worker-proxy.js`：Cloudflare Worker 轉發範本（官方 API allowlist，不記 log、不存資料），瀏覽器直打被 CORS 擋時用。
 - `ARCHITECTURE.md`：架構評估與實作計畫（部分檔案清單已舊，以本 README 為準）。
@@ -30,7 +30,7 @@
 - 限定池 UP／歪以「開始時間最晚、且開始時間 ≤ 抽卡時間」的卡池判定，不用 EndTime（上游 EndTime 有缺口／錯值）。
 - 歐氣稱號（純顯示）：平均出金 ≤60「小歐皇」、≤70「歐氣平平」、≤80「小非酋」、>80「大非酋」。
 - 原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。
-- 鳴潮：每池硬保底 80 抽（新手池 50 抽內必出 5 星共鳴者），限定共鳴者 50/50、限定武器 100% 當期；「每常駐平均」是兩個常駐池（共鳴者＋武器）合併計算。限定武器卡池表暫缺（5 星武器 resourceId 無可靠來源），限定武器 S 目前判 unknown、不誤判為歪；卡池表只到 2025-02-12（洛可可／今汐復刻），之後的新卡池要再補。頭像取自 WuWaTracker（`wuwatracker.com/assets/`）；菲比／布蘭特／坎特蕾拉與漂泊者的圖檔不在其 repo，暫以首字顯示。
+- 鳴潮：每池硬保底 80 抽（新手池 50 抽內必出 5 星共鳴者），限定共鳴者 50/50、限定武器 100% 當期；「每常駐平均」是兩個常駐池（共鳴者＋武器）合併計算。限定武器卡池表暫缺（5 星武器 resourceId 無可靠來源），限定武器 S 目前判 unknown、不誤判為歪；卡池表只到 2025-02-12（洛可可／今汐復刻），之後的新卡池要再補。共鳴者頭像取自 nanoka（`static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/`，31 位全有）；武器圖取自 WuWaTracker（`wuwatracker.com/assets/weapons/`）。
 
 ## 新增遊戲（以後擴充用）
 
