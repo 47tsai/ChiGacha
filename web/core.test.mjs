@@ -733,7 +733,8 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.equal(wwLim.char.winRate, 1 / 9);
   assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [2, 5]);
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
-  assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [2, 2]);
+  assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [0, 0]); // 限定武器 100% 當期、沒有 50/50，不計不歪率
+  assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率不顯示（—），100.0% 沒意義
   assert.equal(wwLim.weapon.upAvg, 80); // 限定武器 160 抽／2 UP（微信 70.5 是另一種算法，不改定義）
 });
 

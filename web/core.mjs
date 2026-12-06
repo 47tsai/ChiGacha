@@ -921,7 +921,7 @@ export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeS
  * 微信顯示角色 6 連歪；舊算法算連續歪金，恆為 1）。未判定的抽會打斷連勝／連歪。
  */
 export function limitedStats(records, gameId, bannerIndex) {
-  const calc = (pools) => {
+  const calc = (pools, countFifty = true) => {
     const sList = sPulls((records || []).filter((r) => pools.includes(String(r.gacha_type))), gameId);
     let up = 0;
     let off = 0;
@@ -939,6 +939,7 @@ export function limitedStats(records, gameId, bannerIndex) {
       if (c === 'up') { up += 1; curUp += 1; maxUp = Math.max(maxUp, curUp); }
       else if (c === 'off') { off += 1; curUp = 0; }
       else { unknown += 1; curUp = 0; curLoss = 0; }
+      if (!countFifty) continue; // 沒有 50/50 的池（鳴潮限定武器 100% 當期）：不計 50/50 勝率，winRate 為 null、頁面不顯示
       if (c === 'unknown') { guaranteed = false; continue; } // 未判定：不計入 50/50，保底狀態也無從得知，重置
       if (guaranteed) { guaranteed = c === 'off'; continue; } // 大保底抽：UP 則保底消耗完畢，歪則（資料異常）保底續存；不影響連歪
       fifty += 1;
@@ -961,10 +962,11 @@ export function limitedStats(records, gameId, bannerIndex) {
     };
   };
   // 角色／武器統計只算主池（各列表第一個）；限定 S 牆仍用全部限定池（見 viewer.mjs 的 LIMITED_SET）
+  // 鳴潮限定武器池 100% 當期、不會歪，沒有 50/50 可拼：不計不歪率（winRate 為 null，頁面顯示 —）
   const main = (list) => (list || []).slice(0, 1);
   return {
     char: calc(main(LIMITED_CHAR_POOLS[gameId])),
-    weapon: calc(main(LIMITED_WEAPON_POOLS[gameId])),
+    weapon: calc(main(LIMITED_WEAPON_POOLS[gameId]), gameId !== 'ww'),
   };
 }
 
