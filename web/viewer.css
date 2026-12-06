@@ -144,7 +144,7 @@
   .stats { display: flex; margin-top: 4px; }
   .stats > div { flex: 1; text-align: center; padding: 8px 2px; }
   .stats > div + div { border-left: 1px solid var(--chi-color-border-subtle); }
-  .stats .num { font-size: 18px; font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); }
+  .stats .num { font-size: 16px; font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); white-space: nowrap; }
   .stats .num.accent { color: var(--chi-color-accent); }
   .stats .lbl { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 2px; }
   .wall h3, .pool-sec h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px; color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }

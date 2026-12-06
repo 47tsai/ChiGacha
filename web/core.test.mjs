@@ -705,6 +705,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([giLim.char.fiftyWin, giLim.char.fifty], [7, 15]);
   assert.equal(giLim.char.winRate, 7 / 15);
   assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
+  assert.equal(giLim.weapon.upAvg, null); // 沒有武器紀錄，每武器 UP 平均顯示 —
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
@@ -715,6 +716,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [5, 6]); // 微信：角色 5 連 UP、6 連歪
   assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
   assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
+  assert.equal(hsrLim.weapon.upAvg, 145); // 光錐 290 抽／2 UP（微信 103 是另一種算法：算到最後一隻 UP 為止，不改定義）
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
@@ -722,6 +724,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 16]); // 7／16＝43.8%，與微信一致
   assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [7, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 7 金全 UP
   assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [7, 7]);
+  assert.equal(zzzLim.weapon.upAvg, 213 / 7); // 音擎 213 抽／7 UP，顯示 30.4（微信顯示 30，整數取捨差異）
 
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   const wwLim = limitedStats(ww.records, 'ww', index);
@@ -731,6 +734,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [2, 5]);
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
   assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [2, 2]);
+  assert.equal(wwLim.weapon.upAvg, 80); // 限定武器 160 抽／2 UP（微信 70.5 是另一種算法，不改定義）
 });
 
 test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的不計入', () => {
