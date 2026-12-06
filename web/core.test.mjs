@@ -620,10 +620,10 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const zzzSum = summarize(zzz.records, 'nap');
   assert.equal(zzzSum.total, 3482);
   assert.equal(zzzSum.s, 59);
-  assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1655, 27, 0]);
-  assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [283, 8, 2]);
-  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [616, 9, 29]);
-  assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 1]);
+  assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1655, 27, 6]); // 時間照新匯出檔（2026-12-06）還原後重算
+  assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [283, 8, 7]); // 時間照新匯出檔還原後重算
+  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [616, 9, 53]); // 時間照新匯出檔還原後重算
+  assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 5]); // 時間照新匯出檔還原後重算
   assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]);
   assert.deepEqual([zzzSum.byPool['103'].count, zzzSum.byPool['103'].s], [20, 0]);
 
@@ -662,21 +662,22 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzS = sPulls(zzz.records, 'nap');
-  assert.equal(pityOn(zzzS, '1091', '2024-12-18'), 80); // 雅（2026-12-06 加回 6 S 後重算；微信 75 是缺紀錄時的舊數）
-  assert.equal(pityOn(zzzS, '1311', '2025-01-22'), 79); // 耀嘉音（加回後重算；微信 75）
-  assert.equal(pityOn(zzzS, '1331', '2025-04-23'), 80); // 薇薇安（加回後重算；微信 75）
-  assert.equal(pityOn(zzzS, '1641', '2026-10-21'), 45); // 菲歐妮（加回後重算；微信 43）
-  assert.equal(pityOn(zzzS, '1601', '2026-12-02'), 6); // 挽晝（2026-12-06 加回；最新獨家 S）
-  assert.equal(pityOn(zzzS, '14158', '2026-07-29'), 33); // 空羽復歸之詩（加回後重算；微信 27）
-  assert.equal(pityOn(zzzS, '1141', '2025-12-05'), 97); // 常駐萊卡恩（燃獄齒輪加回後改從 2025-07-27 起算；微信 155 是缺燃獄齒輪時的舊數）
-  assert.equal(pityOn(zzzS, '1141', '2026-12-02'), 3); // 萊卡恩（獨家歪，2026-12-06 加回）
-  assert.equal(pityOn(zzzS, '54023', '2026-07-29'), 82); // 艾瑞兒（加回後重算；微信 71）
-  assert.equal(pityOn(zzzS, '1371', '2025-06-06'), 80); // 儀玄（加回後重算；微信 76）
-  assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 45); // 橘福福（加回後重算；微信 42）
-  assert.equal(pityOn(zzzS, '14160', '2026-12-02'), 20); // 蜃炎夢火（2026-12-06 加回；最新音擎 S）
-  assert.equal(pityOn(zzzS, '54022', '2026-12-02'), 11); // 超極傑克（2026-12-06 加回；最新邦布 S）
-  assert.equal(pityOn(zzzS, '54024', '2026-12-02'), 14); // 夢遊布（2026-12-06 加回）
-  assert.equal(pityOn(zzzS, '14110', '2025-07-27'), 66); // 燃獄齒輪（2026-12-06 加回）
+  assert.equal(pityOn(zzzS, '1091', '2024-12-18'), 75); // 雅（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1311', '2025-01-22'), 75); // 耀嘉音（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1331', '2025-04-23'), 75); // 薇薇安（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1641', '2026-10-21'), 43); // 菲歐妮（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1601', '2026-12-02'), 76); // 挽晝（時間照新匯出檔還原；最新獨家 S）
+  assert.equal(pityOn(zzzS, '14158', '2026-07-29'), 27); // 空羽復歸之詩（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1141', '2025-12-05'), 75); // 常駐萊卡恩（時間照新匯出檔還原；微信 155 是缺燃獄齒輪時的舊數，80＋75）
+  assert.equal(pityOn(zzzS, '1141', '2026-12-02'), 19); // 萊卡恩（獨家歪，時間照新匯出檔還原）
+  assert.equal(pityOn(zzzS, '54023', '2026-07-29'), 71); // 艾瑞兒（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1371', '2025-06-06'), 76); // 儀玄（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 42); // 橘福福（時間照新匯出檔還原；與微信一致）
+  assert.equal(pityOn(zzzS, '14160', '2026-12-02'), 66); // 蜃炎夢火（時間照新匯出檔還原；最新音擎 S）
+  assert.equal(pityOn(zzzS, '54022', '2026-12-02'), 69); // 超極傑克（時間照新匯出檔還原；最新邦布 S）
+  assert.equal(pityOn(zzzS, '54024', '2026-12-02'), 68); // 夢遊布（時間照新匯出檔還原）
+  assert.equal(pityOn(zzzS, '14110', '2025-07-27'), 80); // 燃獄齒輪（時間照新匯出檔還原）
+  assert.equal(pityOn(zzzS, '14109', '2024-12-18'), 1); // 霰落星殿（齊 12/5 確認改到星見雅首次 UP 日，時間不跟新檔走；它是還原後音擎池第一抽）
 
   // 鳴潮：時間是 UTC-8 存檔（WuWaTracker 原檔 UTC 減 8 小時），日期以存檔時間為準
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
