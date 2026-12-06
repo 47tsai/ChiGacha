@@ -749,10 +749,13 @@ export function summarizeGame(jsonText, filename, gameId) {
 /**
  * 是否為 S（金）。絕區零匯入檔的 rank_type 是官方 API rank（S=4），
  * UIGF 標準檔是 5，兩種都認；原神／崩鐵只認 5。
+ * 例外：原神千星奇域（1000 池）的金不算 S（齊定案：不計入 S 總數），
+ * 因此也不計入各池 S 數、現墊、平均出金與 S 清單。
  * gameId 不傳時維持舊行為（只認 '5'），既有測試不受影響。
  */
 export function isSRecord(rec, gameId = null) {
   if (gameId === 'nap') return rec.rank_type === '4' || rec.rank_type === '5';
+  if (gameId === 'hk4e' && String(rec.gacha_type) === '1000') return false;
   return rec.rank_type === '5';
 }
 
@@ -916,9 +919,12 @@ export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeS
  * 不歪率＝小保底（50/50）勝率：只算真正拼 50/50 的那幾抽，大保底必 UP 的一抽
  * 不計入分母與分子。微信（提瓦特小助手）與 HoyoBuddy 皆如此算——原神 7 勝／15 次
  * ＝46.7%（HoyoBuddy 顯示 47%）；舊算法把全部 UP 除以全部金（15／23＝65.2%）是錯的。
- * 連 UP＝連續出 UP 金（大保底 UP 也算）；連歪＝連續輸掉小保底的次數——只看 50/50
- * 嘗試，大保底 UP 不打斷連歪（崩鐵開局連輸 6 次 50/50，中間的大保底 UP 不計為嘗試，
- * 微信顯示角色 6 連歪；舊算法算連續歪金，恆為 1）。未判定的抽會打斷連勝／連歪。
+ * 連 UP＝連續贏下小保底（50/50 勝）的次數；連歪＝連續輸掉小保底的次數——只看 50/50
+ * 嘗試。歪＋後面那隻必 UP 的限定算一組（大保底）：大保底 UP 屬於前一組歪，不計入
+ * 連 UP、也不打斷連歪（原神最後 4 金是「大保底 UP＋3 連勝」，所以是 3 連 UP 不是
+ * 4 連 UP，微信提瓦特小助手同為 3；崩鐵開局連輸 6 次 50/50，微信顯示角色 6 連歪）。
+ * 注意：鐵／絕的微信小程式是照連續出金算連 UP（大保底 UP 也算），跟這裡不同，所以
+ * 崩鐵站上 4 連 UP（微信徽章 5）、絕區 3 連 UP（微信 4）。未判定的抽會打斷連勝／連歪。
  */
 export function limitedStats(records, gameId, bannerIndex) {
   const calc = (pools, countFifty = true) => {
@@ -936,7 +942,8 @@ export function limitedStats(records, gameId, bannerIndex) {
     let guaranteed = false;
     for (const r of sList) {
       const c = classifyLimitedPull(bannerIndex, gameId, r.gacha_type, r.item_id, r.time);
-      if (c === 'up') { up += 1; curUp += 1; maxUp = Math.max(maxUp, curUp); }
+      // 連 UP 只算連續贏下小保底（50/50 勝）：大保底 UP 屬於前一組歪（歪＋大保底＝一組），不計入連 UP
+      if (c === 'up') { up += 1; if (!guaranteed) { curUp += 1; maxUp = Math.max(maxUp, curUp); } }
       else if (c === 'off') { off += 1; curUp = 0; }
       else { unknown += 1; curUp = 0; curLoss = 0; }
       if (!countFifty) continue; // 沒有 50/50 的池（鳴潮限定武器 100% 當期）：不計 50/50 勝率，winRate 為 null、頁面不顯示

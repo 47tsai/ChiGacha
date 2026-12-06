@@ -444,6 +444,9 @@ test('isSRecord：絕區零認 API rank 4 與 UIGF 5，原／鐵／鳴潮只認 
   assert.equal(isSRecord({ rank_type: '3' }, 'nap'), false);
   assert.equal(isSRecord({ rank_type: '5' }, 'hk4e'), true);
   assert.equal(isSRecord({ rank_type: '4' }, 'hk4e'), false);
+  // 原神千星奇域（1000 池）的金不算 S（齊定案：不計入 S 總數）
+  assert.equal(isSRecord({ rank_type: '5', gacha_type: '1000' }, 'hk4e'), false);
+  assert.equal(isSRecord({ rank_type: '5', gacha_type: '301' }, 'hk4e'), true);
   assert.equal(isSRecord({ rank_type: '5' }, 'ww'), true);
   assert.equal(isSRecord({ rank_type: '4' }, 'ww'), false);
   assert.equal(isSRecord({ rank_type: '4' }), false); // 不傳遊戲維持舊行為
@@ -595,10 +598,10 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   assert.equal(gi.uid, '888918815');
   const giSum = summarize(gi.records, 'hk4e');
   assert.equal(giSum.total, 1806);
-  assert.equal(giSum.s, 30);
+  assert.equal(giSum.s, 27); // 千星奇域 3 金不算 S（23＋4）
   assert.deepEqual([giSum.byPool['301'].count, giSum.byPool['301'].s, giSum.byPool['301'].pity], [1334, 23, 2]);
   assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [383, 4, 78]);
-  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s, giSum.byPool['1000'].pity], [89, 3, 3]);
+  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s, giSum.byPool['1000'].pity], [89, 0, 89]);
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
@@ -640,13 +643,14 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   assert.deepEqual(poolStats(wwSum.byPool, '7'), { count: 0, s: 0, pity: 0 });
 });
 
-test('真實檔案：關鍵墊數（原神千星奇域艾梅莉埃／娜維婭、崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／菲歐妮、鳴潮安可／椿／凌陽／珂萊塔／守岸人／卡提西婭／維里奈／千咲／鑒心／愛彌斯／琳奈／緋雪／卡卡羅／莫寧／不屈命定之冠／永遠的啟明星／浩境粼光／麗貝卡／露西／千古洑流）', () => {
+test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／菲歐妮、鳴潮安可／椿／凌陽／珂萊塔／守岸人／卡提西婭／維里奈／千咲／鑒心／愛彌斯／琳奈／緋雪／卡卡羅／莫寧／不屈命定之冠／永遠的啟明星／浩境粼光／麗貝卡／露西／千古洑流）', () => {
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giS = sPulls(gi.records, 'hk4e');
   const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
-  assert.equal(pityOn(giS, '10000099', '2025-12-29'), 3); // 艾梅莉埃（千星奇域，微信對帳補）
-  assert.equal(pityOn(giS, '10000091', '2026-01-21'), 25); // 娜維婭（千星奇域，微信對帳補）
-  assert.equal(pityOn(giS, '10000091', '2026-06-14'), 58); // 娜維婭（千星奇域，微信對帳補）
+  // 原神千星奇域 3 金（艾梅莉埃／娜維婭）不算 S，不出現在 S 清單裡
+  assert.equal(pityOn(giS, '10000099', '2025-12-29'), undefined);
+  assert.equal(pityOn(giS, '10000091', '2026-01-21'), undefined);
+  assert.equal(pityOn(giS, '10000091', '2026-06-14'), undefined);
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrS = sPulls(hsr.records, 'hkrpg');
@@ -710,6 +714,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   // 不歪率只算小保底（50/50）：7 勝／15 次＝46.7%，與微信／HoyoBuddy 一致；舊算法 15／23＝65.2% 是錯的
   assert.deepEqual([giLim.char.fiftyWin, giLim.char.fifty], [7, 15]);
   assert.equal(giLim.char.winRate, 7 / 15);
+  assert.deepEqual([giLim.char.maxUpStreak, giLim.char.maxOffStreak], [3, 5]); // 微信：最多連 UP 3、最多連歪 5（歪＋大保底算一組，最後 4 金是「大保底 UP＋3 連勝」）
   assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
   assert.equal(giLim.weapon.upAvg, null); // 沒有武器紀錄，每武器 UP 平均顯示 —
 
@@ -719,7 +724,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [22, 13, 0]);
   assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [9, 22]);
   assert.equal(hsrLim.char.winRate, 9 / 22); // 40.9%，與微信一致；合併聯動池會變成 10／24＝41.7%
-  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [5, 6]); // 微信：角色 5 連 UP、6 連歪
+  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [4, 6]); // 連歪 6 與微信一致；連 UP 按「歪＋大保底算一組」是 4（微信徽章 5 是照連續出金算，大保底 UP 也算，算法不同）
   assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
   assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
   assert.equal(hsrLim.weapon.upAvg, 145); // 光錐 290 抽／2 UP（微信 103 是另一種算法：算到最後一隻 UP 為止，不改定義）
@@ -728,6 +733,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   const zzzLim = limitedStats(zzz.records, 'nap', index);
   assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]); // 挽晝 UP、萊卡恩歪加回
   assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 17]); // 7／17＝41.2%（微信 43.8% 是缺這兩金時的舊數）
+  assert.deepEqual([zzzLim.char.maxUpStreak, zzzLim.char.maxOffStreak], [3, 4]); // 連歪 4 與微信一致；連 UP 按「歪＋大保底算一組」是 3（微信 4 是照連續出金算，算法不同）
   assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP（蜃炎夢火加回）
   assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [8, 8]);
   assert.equal(zzzLim.weapon.upAvg, 283 / 8); // 音擎 283 抽／8 UP，顯示 35.4
@@ -737,7 +743,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([wwLim.char.up, wwLim.char.off, wwLim.char.unknown], [9, 8, 0]); // 9 UP／8 歪，聯動池 2 金不計入主池
   assert.deepEqual([wwLim.char.fiftyWin, wwLim.char.fifty], [1, 9]); // 不歪率 1／9＝11.1%，與微信一致
   assert.equal(wwLim.char.winRate, 1 / 9);
-  assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [2, 5]);
+  assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [1, 5]); // 50/50 只贏 1 次，連 UP 只有 1；連歪 5 與微信一致
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
   assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [0, 0]); // 限定武器 100% 當期、沒有 50/50，不計不歪率
   assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率那格直接刪掉，100.0% 沒意義
@@ -775,7 +781,7 @@ test('limitedStats：連歪＝連續輸掉小保底的次數，大保底 UP 不�
   ];
   const lim = limitedStats(recs, 'hk4e', index);
   assert.equal(lim.char.maxOffStreak, 3); // 舊算法算連續歪金，只會是 1
-  assert.equal(lim.char.maxUpStreak, 2); // 最後兩隻 UP 連著（大保底＋50/50 勝）
+  assert.equal(lim.char.maxUpStreak, 1); // 最後兩隻 UP 是「大保底 UP＋50/50 勝」：大保底 UP 屬於前一組歪，不計入連 UP
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
@@ -865,9 +871,9 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1806／30、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1806／27（千星奇域 3 金不算 S）、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual([gi.total, gi.s], [1806, 30]);
+  assert.deepEqual([gi.total, gi.s], [1806, 27]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
