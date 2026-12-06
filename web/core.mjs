@@ -30,8 +30,8 @@ export const GAMES = {
     pools: [
       { api: 100, uigf: 100, name: '新手', en: 'Beginner' },
       { api: 200, uigf: 200, name: '常駐', en: 'Permanent' },
-      { api: 301, uigf: 301, name: '角色', en: 'Character' },
-      { api: 302, uigf: 302, name: '武器', en: 'Weapon' },
+      { api: 301, uigf: 301, name: '角色活動', en: 'Character Event' },
+      { api: 302, uigf: 302, name: '武器活動', en: 'Weapon Event' },
       { api: 500, uigf: 500, name: '集錄', en: 'Chronicled' },
     ],
   },
@@ -47,8 +47,8 @@ export const GAMES = {
     pools: [
       { api: 1, uigf: 1, name: '常駐', en: 'Permanent' },
       { api: 2, uigf: 2, name: '新手', en: 'Beginner' },
-      { api: 11, uigf: 11, name: '角色', en: 'Character' },
-      { api: 12, uigf: 12, name: '光錐', en: 'Light Cone' },
+      { api: 11, uigf: 11, name: '角色活動', en: 'Character Event' },
+      { api: 12, uigf: 12, name: '光錐活動', en: 'Light Cone Event' },
     ],
   },
   nap: {
@@ -61,8 +61,8 @@ export const GAMES = {
     // 官方 API gacha_type → UIGF v4 gacha_type（以齊的 675 抽實檔驗證）
     pools: [
       { api: 1, uigf: 2003, name: '常駐', en: 'Stable Channel' },
-      { api: 2, uigf: 2001, name: '角色', en: 'Character' },
-      { api: 3, uigf: 2002, name: '音擎', en: 'W-Engine' },
+      { api: 2, uigf: 2001, name: '獨家', en: 'Exclusive Channel' },
+      { api: 3, uigf: 2002, name: '音擎', en: 'W-Engine Channel' },
       { api: 5, uigf: 3001, name: '邦布', en: 'Bangboo Channel' },
     ],
   },
@@ -70,11 +70,11 @@ export const GAMES = {
     id: 'ww',
     name: '鳴潮',
     // 非 HoYo 遊戲，沒有 game_biz／官方抽卡連結 API；池號即 UIGF 型別（WuWaTracker cardPoolType）。
-    // 保底 80（新手池 50），角色 50/50、武器 100% 當期；保底同類池繼承。
+    // 保底 80（新手池 50），限定共鳴者 50/50、限定武器 100% 當期；保底同類池繼承。
     pools: [
-      { api: 1, uigf: 1, name: '角色', en: 'Character' },
-      { api: 2, uigf: 2, name: '武器', en: 'Weapon' },
-      { api: 3, uigf: 3, name: '常駐', en: 'Permanent' },
+      { api: 1, uigf: 1, name: '限定共鳴者', en: 'Featured Resonator' },
+      { api: 2, uigf: 2, name: '限定武器', en: 'Featured Weapon' },
+      { api: 3, uigf: 3, name: '常駐共鳴者', en: 'Permanent Resonator' },
       { api: 4, uigf: 4, name: '常駐武器', en: 'Permanent Weapon' },
       { api: 5, uigf: 5, name: '新手', en: 'Novice Convene' },
       { api: 6, uigf: 6, name: '新手自選', en: "Beginner's Choice Convene" },
@@ -159,7 +159,7 @@ export function parseGachaUrl(rawUrl) {
     authAppid: params.get('auth_appid') || null,
     gachaType: num(params.get(gachaParam)),
     initGachaType: num(params.get(initParam)),
-    // ZZZ 頁面連結另帶 init_log_gacha_type（UIGF 型別，如 2001=角色），供顯示初始池用；
+    // ZZZ 頁面連結另帶 init_log_gacha_type（UIGF 型別，如 2001=獨家），供顯示初始池用；
     // 抓取時以 real_gacha_type / init_log_gacha_base_type（API 型別 1/2/3/5）為準
     initLogGachaType: game.id === 'nap' ? num(params.get('init_log_gacha_type')) : null,
     endpoint,
@@ -777,20 +777,16 @@ export function sPulls(records, gameId = null) {
 }
 
 // UIGF 池型 → 顯示名稱（含絕區零不歪池 102/103、原神非標準 1000）
-// 基礎池名統一：限定角色池叫「角色」、武器池叫「武器」、常駐池叫「常駐」；
-// 遊戲特有的叫法保留：崩鐵武器叫「光錐」、絕區武器叫「音擎」；
-// 鳴潮有兩個常駐池，為區分武器那個叫「常駐武器」；
-// 遊戲特有池（邦布、聯動、集錄、不歪池、新手自選、回歸）保持原名。
 const POOL_LABELS = {
-  hk4e: { 100: '新手', 200: '常駐', 301: '角色', 302: '武器', 500: '集錄', 1000: '其他' },
-  hkrpg: { 1: '常駐', 2: '新手', 11: '角色', 12: '光錐', 21: '聯動角色', 22: '聯動光錐' },
-  nap: { 2001: '角色', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '角色不歪池', 103: '音擎不歪池' },
-  ww: { 1: '角色', 2: '武器', 3: '常駐', 4: '常駐武器', 5: '新手', 6: '新手自選', 7: '回歸', 10: '聯動角色' },
+  hk4e: { 100: '新手', 200: '常駐', 301: '角色活動', 302: '武器活動', 500: '集錄', 1000: '千星奇遇' },
+  hkrpg: { 1: '常駐', 2: '新手', 11: '角色活動', 12: '光錐活動', 21: '聯動角色', 22: '聯動光錐' },
+  nap: { 2001: '獨家', 2002: '音擎', 2003: '常駐', 3001: '邦布', 102: '角色不歪池', 103: '音擎不歪池' },
+  ww: { 1: '限定共鳴者', 2: '限定武器', 3: '常駐共鳴者', 4: '常駐武器', 5: '新手', 6: '新手自選', 7: '回歸', 10: '聯動角色' },
 };
 export function poolLabel(gameId, gachaType) {
   const map = POOL_LABELS[gameId] || {};
   // 絕區零舊檔可能仍用官方型別 1/2/3/5，顯示時同樣對照
-  const napApi = { 1: '常駐', 2: '角色', 3: '音擎', 5: '邦布' };
+  const napApi = { 1: '常駐', 2: '獨家', 3: '音擎', 5: '邦布' };
   return map[String(gachaType)] || (gameId === 'nap' ? napApi[String(gachaType)] : undefined) || `池 ${gachaType}`;
 }
 

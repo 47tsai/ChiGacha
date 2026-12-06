@@ -25,7 +25,7 @@ test('parseGachaUrl：解析 gs 連結，判別遊戲／伺服器／端點', () 
   assert.equal(p.lang, 'zh-tw');
   assert.equal(p.authkey, FAKE_KEY);
   assert.equal(p.endpoint, 'https://public-operation-nap-sg.hoyoverse.com/common/gacha_record/api/getGachaLog');
-  // 頁面連結本身沒有 real_gacha_type；初始池看 init_log_gacha_base_type=2（角色）
+  // 頁面連結本身沒有 real_gacha_type；初始池看 init_log_gacha_base_type=2（獨家）
   // 與 init_log_gacha_type=2001（UIGF 型別）
   assert.equal(p.gachaType, null);
   assert.equal(p.initGachaType, 2);
@@ -75,7 +75,7 @@ test('fetchAllPools：mock fetch 分頁翻完、end_id 接力、四池都抓', a
   const p = parseGachaUrl(GS_LINK);
   const rows = await fetchAllPools(mockFetch, p);
   assert.equal(rows.length, 45 * 4);
-  // 角色池應為 UIGF 2001，且最後一筆為 S（rank 5）
+  // 獨家池應為 UIGF 2001，且最後一筆為 S（rank 5）
   const exclusive = rows.filter((r) => r.gacha_type === '2001');
   assert.equal(exclusive.length, 45);
   assert.equal(exclusive.filter((r) => r.rank_type === '5').length, 1);
@@ -472,22 +472,22 @@ test('summarize：傳 gameId 時絕區零 rank 4 算 S；不傳維持舊行為',
   assert.equal(summarize(rows).byPool['2001'].s, 0); // 不傳 gameId：只認 5
 });
 
-test('poolLabel：基礎池名統一（角色／武器／常駐），遊戲特有叫法保留（光錐／音擎）；未知池顯示編號', () => {
+test('poolLabel：不歪池有名字，未知池顯示編號', () => {
   assert.equal(poolLabel('nap', '102'), '角色不歪池');
   assert.equal(poolLabel('nap', '103'), '音擎不歪池');
-  assert.equal(poolLabel('nap', '2001'), '角色');
+  assert.equal(poolLabel('nap', '2001'), '獨家');
   assert.equal(poolLabel('nap', '2002'), '音擎');
-  assert.equal(poolLabel('nap', '2'), '角色'); // 舊 API 型別也對照
+  assert.equal(poolLabel('nap', '2'), '獨家'); // 舊 API 型別也對照
   assert.equal(poolLabel('nap', '3'), '音擎');
-  assert.equal(poolLabel('hk4e', '301'), '角色');
-  assert.equal(poolLabel('hk4e', '302'), '武器');
-  assert.equal(poolLabel('hk4e', '1000'), '其他');
-  assert.equal(poolLabel('hkrpg', '11'), '角色');
-  assert.equal(poolLabel('hkrpg', '12'), '光錐');
+  assert.equal(poolLabel('hk4e', '301'), '角色活動');
+  assert.equal(poolLabel('hk4e', '302'), '武器活動');
+  assert.equal(poolLabel('hk4e', '1000'), '千星奇遇');
+  assert.equal(poolLabel('hkrpg', '11'), '角色活動');
+  assert.equal(poolLabel('hkrpg', '12'), '光錐活動');
   assert.equal(poolLabel('hkrpg', '21'), '聯動角色');
-  assert.equal(poolLabel('ww', '1'), '角色');
-  assert.equal(poolLabel('ww', '2'), '武器');
-  assert.equal(poolLabel('ww', '3'), '常駐');
+  assert.equal(poolLabel('ww', '1'), '限定共鳴者');
+  assert.equal(poolLabel('ww', '2'), '限定武器');
+  assert.equal(poolLabel('ww', '3'), '常駐共鳴者');
   assert.equal(poolLabel('ww', '4'), '常駐武器'); // 鳴潮兩個常駐池，武器那個加後綴區分
   assert.equal(poolLabel('ww', '7'), '回歸');
   assert.equal(poolLabel('ww', '10'), '聯動角色');
@@ -562,7 +562,7 @@ test('classifyLimitedPull：絕區不歪池（102／103）出的 S 一律是 UP�
   assert.equal(classifyLimitedPull(index, 'nap', '103', '14109', '2026-01-25 12:30:00'), 'up');
   // 連卡池資料都沒有也不回 unknown：不歪池不需要卡池表
   assert.equal(classifyLimitedPull({}, 'nap', '102', '1181', '2026-01-25 12:00:00'), 'up');
-  // 角色池仍照卡池表判（對照組）
+  // 獨家池仍照卡池表判（對照組）
   assert.equal(classifyLimitedPull(index, 'nap', '2001', '1181', '2026-01-25 12:00:00'), 'unknown');
 });
 

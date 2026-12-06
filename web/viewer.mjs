@@ -152,7 +152,7 @@ function renderAll() {
   }
   const sum = summarize(d.records, GAME);
   const lim = limitedStats(d.records, GAME, state.bannerIndex);
-  // 每常駐平均：常駐池可能不只一個（鳴潮有常駐＋常駐武器兩個池），合併計算；
+  // 每常駐平均：常駐池可能不只一個（鳴潮有常駐共鳴者＋常駐武器兩個池），合併計算；
   // 只有一個常駐池的遊戲結果與原來完全相同
   let permCount = 0;
   let permS = 0;
@@ -209,7 +209,7 @@ function renderAll() {
 }
 
 const FOOT_NOTES = {
-  hk4e: '時間皆為台北時間。原神「其他」池是 HoyoBuddy 非標準匯出（63 抽、無 S）。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。',
+  hk4e: '時間皆為台北時間。原神「千星奇遇」池是 HoyoBuddy 非標準匯出（89 抽、3 S）。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。',
 };
 $('#footNote').textContent = FOOT_NOTES[GAME] ||
   '時間皆為台北時間。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。';
