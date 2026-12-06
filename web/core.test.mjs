@@ -464,6 +464,28 @@ test('classifyLimitedPull：最新開始的卡池為準，UP 在列就是 UP', (
   assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000140', '2026-09-23 15:37:11'), 'unknown');
 });
 
+test('classifyLimitedPull：原神 301 紀錄含 400 池的 UP（兩個並行角色池併著看）', () => {
+  const index = buildBannerIndex({
+    hk4e: [
+      { type: 301, start: '2024-06-05 06:00:00', end: '2024-06-25 17:59:00', up: ['10000098'] },
+      { type: 400, start: '2024-06-05 06:00:00', end: '2024-06-25 17:59:00', up: ['10000078'] },
+      { type: 301, start: '2024-06-25 18:00:00', end: '2024-07-16 14:59:59', up: ['10000102'] },
+      { type: 400, start: '2024-06-25 18:00:00', end: '2024-07-16 14:59:59', up: ['10000089'] },
+    ],
+  });
+  // 艾爾海森 10000078：2024-06-25 抽（檔），是 400 池 UP，不是歪
+  assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000078', '2024-06-25 00:12:00'), 'up');
+  // 克洛琳德 10000098：同一時段 301 池 UP
+  assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000098', '2024-06-25 00:14:00'), 'up');
+  // 芙寧娜 10000089：下半 400 池 UP，不是歪
+  assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000089', '2024-07-13 15:22:38'), 'up');
+  // 常駐角仍是歪
+  assert.equal(classifyLimitedPull(index, 'hk4e', '301', '10000069', '2024-06-25 01:22:35'), 'off');
+  // 真的 400 紀錄仍只對 400 的表
+  assert.equal(classifyLimitedPull(index, 'hk4e', '400', '10000078', '2024-06-25 00:12:00'), 'up');
+  assert.equal(classifyLimitedPull(index, 'hk4e', '400', '10000098', '2024-06-25 00:14:00'), 'off');
+});
+
 // ---- 三份真實檔案 ----
 
 test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致）', () => {
@@ -548,7 +570,7 @@ test('真實檔案：限定池不歪率（105 抽限定 S 全部可判定，零�
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
-  assert.deepEqual([giLim.char.up, giLim.char.off, giLim.char.unknown], [12, 11, 0]);
+  assert.deepEqual([giLim.char.up, giLim.char.off, giLim.char.unknown], [15, 8, 0]); // 艾爾海森／芙寧娜／伊涅芙是 400 池 UP，不是歪
   assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');

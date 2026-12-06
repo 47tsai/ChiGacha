@@ -814,18 +814,24 @@ export function buildBannerIndex(bannersByGame) {
  * 用 start 而不用 end 比對：上游 metadata 的 EndTime 在絕區零有缺口／錯值
  *（如 37 天的「一池」），start 與 UpGolden 才是可信的部分。
  * 抽卡時間晚於最後一個已知卡池的開始時間、或遊戲沒有卡池資料時，回 'unknown'。
+ * 例外——原神角色活動池有兩個並行池（301／400）：官方 API 分開記，但 HoyoBuddy
+ * 匯出全部記成 301；限定角只能從自己的 UP 池出，301 紀錄裡出現 400 的 UP 角
+ * 必定是抽了 400 池，應判 UP。所以 hk4e 301 判定時，把同一時段 301／400 的
+ * UP 併在一起看（400 紀錄本身仍只對 400 的表）。
  */
 export function classifyLimitedPull(bannerIndex, gameId, poolUigf, itemId, timeStr) {
-  const list = (bannerIndex?.[gameId] || []).filter((b) => b.type === Number(poolUigf));
+  const types = (gameId === 'hk4e' && Number(poolUigf) === 301) ? [301, 400] : [Number(poolUigf)];
+  const list = (bannerIndex?.[gameId] || []).filter((b) => types.includes(b.type));
   if (list.length === 0) return 'unknown';
   const t = toTaipeiTime(timeStr);
-  let cur = null;
+  let curStart = null;
   for (const b of list) {
-    if (b.start <= t) cur = b;
-    else break;
+    if (b.start <= t && (curStart === null || b.start > curStart)) curStart = b.start;
   }
-  if (!cur) return 'unknown';
-  return cur.up.has(String(itemId)) ? 'up' : 'off';
+  if (!curStart) return 'unknown';
+  const up = new Set();
+  for (const b of list) if (b.start === curStart) for (const id of b.up) up.add(id);
+  return up.has(String(itemId)) ? 'up' : 'off';
 }
 
 /**
