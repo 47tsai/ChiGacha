@@ -1439,7 +1439,7 @@
    "name": "沒有回報的加冕",
    "rank": 5,
    "type": "lightcone",
-   "icon": null
+   "icon": "https://enka.network/ui/hsr/SpriteOutput/LightConeIcons/23045.png"
   },
   "23046": {
    "name": "理想燃燒的地獄",
