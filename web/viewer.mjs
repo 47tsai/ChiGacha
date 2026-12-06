@@ -187,7 +187,7 @@ function renderAll() {
           <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>
           <div><div class="num">${lim.char.upAvg != null ? fmt(lim.char.upAvg) + '抽' : '—'}</div><div class="lbl">每角色 UP 平均</div></div>
           <div><div class="num">${permAvg != null ? fmt(permAvg) + '抽' : '—'}</div><div class="lbl">每常駐平均</div></div>
-          <div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>
+          ${GAME !== 'ww' ? `<div><div class="num">${lim.weapon.winRate != null ? fmt(lim.weapon.winRate * 100) + '%' : '—'}</div><div class="lbl">武器不歪率</div></div>` : ''}
           <div><div class="num">${lim.weapon.upAvg != null ? fmt(lim.weapon.upAvg) + '抽' : '—'}</div><div class="lbl">每武器 UP 平均</div></div>
         </div>
       </div>

@@ -307,7 +307,7 @@ test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一�
   const cases = [
     ['data-genshin.json', 'hk4e', 'hk4e', 1806],
     ['data-hsr.json', 'hkrpg', 'hkrpg', 3476],
-    ['data-zzz.json', 'nap', 'nap', 3146],
+    ['data-zzz.json', 'nap', 'nap', 3482],
   ];
   for (const [file, gameId, key, total] of cases) {
     const raw = JSON.parse(readWeb(file));
@@ -615,12 +615,12 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.equal(zzz.uid, '1302202179');
   const zzzSum = summarize(zzz.records, 'nap');
-  assert.equal(zzzSum.total, 3146);
-  assert.equal(zzzSum.s, 53);
-  assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1555, 25, 1]);
-  assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [213, 7, 3]);
-  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [590, 8, 27]);
-  assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [748, 13, 2]);
+  assert.equal(zzzSum.total, 3482);
+  assert.equal(zzzSum.s, 59);
+  assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1655, 27, 0]);
+  assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [283, 8, 2]);
+  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [616, 9, 29]);
+  assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 1]);
   assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]);
   assert.deepEqual([zzzSum.byPool['103'].count, zzzSum.byPool['103'].s], [20, 0]);
 
@@ -658,15 +658,21 @@ test('真實檔案：關鍵墊數（原神千星奇域艾梅莉埃／娜維婭�
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzS = sPulls(zzz.records, 'nap');
-  assert.equal(pityOn(zzzS, '1091', '2024-12-18'), 75); // 雅
-  assert.equal(pityOn(zzzS, '1311', '2025-01-22'), 75); // 耀嘉音
-  assert.equal(pityOn(zzzS, '1331', '2025-04-23'), 75); // 薇薇安
-  assert.equal(pityOn(zzzS, '1641', '2026-10-21'), 43); // 菲歐妮（微信最新獨家 S；挽晝不在微信清單）
-  assert.equal(pityOn(zzzS, '14158', '2026-07-29'), 27); // 空羽復歸之詩（微信最新音擎 S）
-  assert.equal(pityOn(zzzS, '1141', '2025-12-05'), 155); // 常駐萊卡恩（微信 155 抽一格；燃獄齒輪不在微信清單）
-  assert.equal(pityOn(zzzS, '54023', '2026-07-29'), 71); // 艾瑞兒（微信最新邦布 S）
-  assert.equal(pityOn(zzzS, '1371', '2025-06-06'), 76); // 儀玄
-  assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 42); // 橘福福
+  assert.equal(pityOn(zzzS, '1091', '2024-12-18'), 80); // 雅（2026-12-06 加回 6 S 後重算；微信 75 是缺紀錄時的舊數）
+  assert.equal(pityOn(zzzS, '1311', '2025-01-22'), 79); // 耀嘉音（加回後重算；微信 75）
+  assert.equal(pityOn(zzzS, '1331', '2025-04-23'), 80); // 薇薇安（加回後重算；微信 75）
+  assert.equal(pityOn(zzzS, '1641', '2026-10-21'), 45); // 菲歐妮（加回後重算；微信 43）
+  assert.equal(pityOn(zzzS, '1601', '2026-12-02'), 6); // 挽晝（2026-12-06 加回；最新獨家 S）
+  assert.equal(pityOn(zzzS, '14158', '2026-07-29'), 33); // 空羽復歸之詩（加回後重算；微信 27）
+  assert.equal(pityOn(zzzS, '1141', '2025-12-05'), 97); // 常駐萊卡恩（燃獄齒輪加回後改從 2025-07-27 起算；微信 155 是缺燃獄齒輪時的舊數）
+  assert.equal(pityOn(zzzS, '1141', '2026-12-02'), 3); // 萊卡恩（獨家歪，2026-12-06 加回）
+  assert.equal(pityOn(zzzS, '54023', '2026-07-29'), 82); // 艾瑞兒（加回後重算；微信 71）
+  assert.equal(pityOn(zzzS, '1371', '2025-06-06'), 80); // 儀玄（加回後重算；微信 76）
+  assert.equal(pityOn(zzzS, '1391', '2025-06-25'), 45); // 橘福福（加回後重算；微信 42）
+  assert.equal(pityOn(zzzS, '14160', '2026-12-02'), 20); // 蜃炎夢火（2026-12-06 加回；最新音擎 S）
+  assert.equal(pityOn(zzzS, '54022', '2026-12-02'), 11); // 超極傑克（2026-12-06 加回；最新邦布 S）
+  assert.equal(pityOn(zzzS, '54024', '2026-12-02'), 14); // 夢遊布（2026-12-06 加回）
+  assert.equal(pityOn(zzzS, '14110', '2025-07-27'), 66); // 燃獄齒輪（2026-12-06 加回）
 
   // 鳴潮：時間是 UTC-8 存檔（WuWaTracker 原檔 UTC 減 8 小時），日期以存檔時間為準
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
@@ -720,11 +726,11 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
-  assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [16, 9, 0]);
-  assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 16]); // 7／16＝43.8%，與微信一致
-  assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [7, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 7 金全 UP
-  assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [7, 7]);
-  assert.equal(zzzLim.weapon.upAvg, 213 / 7); // 音擎 213 抽／7 UP，顯示 30.4（微信顯示 30，整數取捨差異）
+  assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]); // 挽晝 UP、萊卡恩歪加回
+  assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 17]); // 7／17＝41.2%（微信 43.8% 是缺這兩金時的舊數）
+  assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP（蜃炎夢火加回）
+  assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [8, 8]);
+  assert.equal(zzzLim.weapon.upAvg, 283 / 8); // 音擎 283 抽／8 UP，顯示 35.4
 
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   const wwLim = limitedStats(ww.records, 'ww', index);
@@ -734,7 +740,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [2, 5]);
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
   assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [0, 0]); // 限定武器 100% 當期、沒有 50/50，不計不歪率
-  assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率不顯示（—），100.0% 沒意義
+  assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率那格直接刪掉，100.0% 沒意義
   assert.equal(wwLim.weapon.upAvg, 80); // 限定武器 160 抽／2 UP（微信 70.5 是另一種算法，不改定義）
 });
 
@@ -776,7 +782,7 @@ test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metada
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const again = mergeRecords(zzz.records, zzz.records, zzz.uid);
   assert.equal(again.added, 0);
-  assert.equal(again.merged.length, 3146);
+  assert.equal(again.merged.length, 3482);
 
   const meta = JSON.parse(readWeb('metadata-nap.json'));
   const withMeta = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap', { metadata: meta });
@@ -859,11 +865,11 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1806／30、絕區 3146／53、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1806／30、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.deepEqual([gi.total, gi.s], [1806, 30]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.deepEqual([zzz.total, zzz.s], [3146, 53]);
+  assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   assert.deepEqual([ww.total, ww.s], [1442, 23]);
   assert.equal(ww.uid, '700040763');
