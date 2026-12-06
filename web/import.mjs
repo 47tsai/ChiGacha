@@ -2,7 +2,7 @@
 // 展示只在紀錄頁，設定在設定頁，分工見 README。
 import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
-  exportUigfV4, exportCsv, summarize, poolLabel,
+  exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename, summarize, poolLabel,
   orderedPools, poolStats,
 } from './core.mjs';
 import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid } from './common.mjs';
@@ -130,6 +130,11 @@ function download(name, text, type) {
 $('#exportJsonBtn').addEventListener('click', () => {
   const d = state.bundle;
   download(`chigacha-${GAME}-${d.uid}.json`, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
+});
+// HoyoBuddy 格式：只有原／鐵／絕三頁有這個按鈕（鳴潮頁沒有，用 ?. 守著）
+$('#exportHoyoBuddyBtn')?.addEventListener('click', () => {
+  const d = state.bundle;
+  download(hoyoBuddyFilename(d.uid), exportHoyoBuddyText(d.records, d.uid, GAME), 'application/json');
 });
 $('#exportCsvBtn').addEventListener('click', () => {
   const d = state.bundle;

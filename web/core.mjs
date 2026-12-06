@@ -624,6 +624,76 @@ export function exportUigfV4(records, uid, lang = 'zh-tw') {
   };
 }
 
+// ---- HoyoBuddy 格式匯出 ----
+//
+// 照 HoyoBuddy v1.19.0 匯出檔的結構一模一樣（對照齊上傳的三份原檔）：
+//   {info: {export_timestamp, export_app: 'Hoyo Buddy', export_app_version: 'v1.19.0', version: 'v4.0'},
+//    hk4e|hkrpg|nap: [{uid: <數字>, timezone: 0, list: [...]}]}
+// 每筆只留原檔有的欄位（順序同原檔）：
+//   原神／絕區零：id, uigf_gacha_type, gacha_type, item_id, time, rank_type
+//   崩鐵：再加尾欄 gacha_id: ''（原檔全空字串）
+// 絕區零的兩欄型別寫官方型別（1/2/3/5），不是 UIGF（2001…）——原檔就是這樣寫的。
+// rank_type 照原值寫（絕區零是 API rank 2/3/4，不 +1；原神千星奇遇 1000 池的 rank '2' 亦照原值）。
+// 不重排：照傳入紀錄順序匯出（預設資料即原檔順序；匯入／抓取後的紀錄是時間倒序）。
+// 檔名：{uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_{隨機4碼}.json（與原檔同格式）。
+const HOYO_BUDDY_GAME_KEYS = { hk4e: 'hk4e', hkrpg: 'hkrpg', nap: 'nap' };
+const HOYO_BUDDY_APP_VERSION = 'v1.19.0';
+
+// 絕區零 UIGF 型別 → 官方型別（HoyoBuddy 的 nap 檔兩欄都寫官方型別 1/2/3/5，
+// 不是 UIGF 2001/2002/2003/3001；102／103 兩邊相同，不用轉）
+const UIGF_TO_API_NAP = { 2001: '2', 2002: '3', 2003: '1', 3001: '5' };
+
+function hoyoBuddyRecord(r, gameId) {
+  // 池型別：原／鐵直接用內部 gacha_type（即 UIGF 型別，與原檔一致）；
+  // 絕區零要轉回官方型別（見上），兩欄寫同一個值。
+  const gt = gameId === 'nap'
+    ? (UIGF_TO_API_NAP[String(r.gacha_type)] || String(r.gacha_type))
+    : String(r.gacha_type);
+  const row = {
+    id: String(r.id),
+    uigf_gacha_type: gt,
+    gacha_type: gt,
+    item_id: String(r.item_id),
+    time: String(r.time),
+    rank_type: String(r.rank_type),
+  };
+  if (gameId === 'hkrpg') row.gacha_id = '';
+  return row;
+}
+
+export function exportHoyoBuddy(records, uid, gameId) {
+  const key = HOYO_BUDDY_GAME_KEYS[gameId];
+  if (!key) throw new Error(`不支援匯出 HoyoBuddy 格式的遊戲：${gameId}（只支援原神／崩鐵／絕區零）`);
+  const numUid = Number(uid);
+  if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  return {
+    info: {
+      export_timestamp: Math.floor(Date.now() / 1000),
+      export_app: 'Hoyo Buddy',
+      export_app_version: HOYO_BUDDY_APP_VERSION,
+      version: 'v4.0',
+    },
+    [key]: [{
+      uid: numUid,
+      timezone: 0,
+      list: (records || []).map((r) => hoyoBuddyRecord(r, gameId)),
+    }],
+  };
+}
+
+/** HoyoBuddy 匯出檔文字（2 空格縮排、無結尾換行，與原檔位元組格式一致）。 */
+export function exportHoyoBuddyText(records, uid, gameId) {
+  return JSON.stringify(exportHoyoBuddy(records, uid, gameId), null, 2);
+}
+
+/** HoyoBuddy 匯出檔名（隨機 4 碼 a-z0-9，與原檔 w5rg／s9lr／yur8／7kqu 同格式）。 */
+export function hoyoBuddyFilename(uid) {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let suffix = '';
+  for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+  return `${uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_${suffix}.json`;
+}
+
 /** 匯出 CSV（欄位與 HoYo.Gacha 匯出一致，可再匯回）。 */
 export function exportCsv(records) {
   const cols = ['uid', 'gacha_id', 'gacha_type', 'item_id', 'count', 'time', 'name', 'lang', 'item_type', 'rank_type', 'id'];

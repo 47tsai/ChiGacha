@@ -14,7 +14,7 @@
   - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
   - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
-  - `core.test.mjs`：`node --test`，41 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
+  - `core.test.mjs`：`node --test`，45 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
   - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1788 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 415 抽）。
   - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `web/tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮名稱由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json` 產生；共鳴者頭像取自 nanoka（hakush.in 後繼站）`static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/`，依遊戲內資產路徑對照，31 位全有；武器圖亦取自 nanoka `static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/`，依武器 item_id 對照 `T_IconWeapon{itemId}_UI.webp`，28 件全有）。
   - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
@@ -46,6 +46,10 @@
 ## 匯入
 
 支援 UIGF v2.0–v4.2、SRGF v1.0（崩鐵專用）、CSV。匯入前驗 UID 一致，按 id 去重，舊紀錄優先保留，不被新抓的蓋掉。180 天外的舊抽只能靠匯入補回來。UIGF v4 認得 HoyoBuddy 匯出的多遊戲格式（`hk4e`／`hkrpg`／`nap` 陣列，帳號層 uid 補進每筆），匯入時用種子表補名稱／類型，補不到的列入提醒、不整批失敗。鳴潮不支援連結讀取，WuWaTracker 原生匯出格式（`{data: [[cardPoolType, [...]], ...]}`）也不支援直接匯入，需先轉成 UIGF v4（見 `data-ww.json` 的轉檔方式：時間 UTC 減 8 小時存檔、id 為 UTC 毫秒＋池號＋num）。
+
+## 匯出
+
+匯入頁的「匯出 UIGF JSON」是 ChiGacha 自己的 `{info, list}` 格式；原／鐵／絕另有「匯出 HoyoBuddy 格式」按鈕（鳴潮沒有），匯出檔與 HoyoBuddy v1.19.0 的匯出檔格式、欄位、結構一模一樣：`{info: {export_timestamp, export_app: 'Hoyo Buddy', export_app_version: 'v1.19.0', version: 'v4.0'}, hk4e|hkrpg|nap: [{uid, timezone: 0, list}]}`，每筆只留原檔欄位（原神／絕區零 6 欄、崩鐵再加尾欄 `gacha_id: ''`；絕區零兩欄型別寫官方型別 1/2/3/5、rank 照原值寫），檔名 `{uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_{隨機4碼}.json`，2 空格縮排、無結尾換行。匯出內容就是網站顯示的數據（含補過的占位抽、修正過的日期），順序不重排。`exportHoyoBuddy`／`exportHoyoBuddyText`／`hoyoBuddyFilename` 在 `core.mjs`，測試含三份真實檔案與原檔逐筆對照。
 
 ## Android 抓連結
 

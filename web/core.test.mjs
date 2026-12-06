@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
-  exportUigfV4, exportCsv, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
+  exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
 } from './core.mjs';
@@ -264,6 +264,81 @@ test('exportUigfV4 匯出後可再匯入，總數不變', () => {
   assert.equal(sum.byPool['2001'].s, 1);
   assert.equal(sum.byPool['2001'].pity, 0);
   assert.equal(sum.earliest, '2026-06-01 04:10:03');
+});
+
+test('exportHoyoBuddy：結構與 HoyoBuddy v1.19.0 原檔一模一樣（原／鐵／絕）', () => {
+  const rows = [
+    { uid: '1000000001', gacha_id: '0', gacha_type: '2001', uigf_gacha_type: '2001', item_id: '1601', count: '1', time: '2026-12-02 10:00:00', name: 'S', lang: 'zh-tw', item_type: '代理人', rank_type: '4', id: '20' },
+    { uid: '1000000001', gacha_id: '0', gacha_type: '2003', uigf_gacha_type: '2003', item_id: '12001', count: '1', time: '2026-06-01 04:10:03', name: '舊', lang: 'zh-tw', item_type: '音擎', rank_type: '3', id: '21' },
+  ];
+  const before = Math.floor(Date.now() / 1000);
+  const out = exportHoyoBuddy(rows, '1000000001', 'nap');
+  // 頂層只有 info＋遊戲鍵；info 只有原檔那四個欄位（無 uid／lang／uigf_version／export_time）
+  assert.deepEqual(Object.keys(out), ['info', 'nap']);
+  assert.deepEqual(Object.keys(out.info), ['export_timestamp', 'export_app', 'export_app_version', 'version']);
+  assert.equal(out.info.export_app, 'Hoyo Buddy');
+  assert.equal(out.info.export_app_version, 'v1.19.0');
+  assert.equal(out.info.version, 'v4.0');
+  assert.ok(out.info.export_timestamp >= before && out.info.export_timestamp <= before + 5);
+  // 帳號層：uid 是數字、timezone 0
+  assert.equal(out.nap.length, 1);
+  assert.strictEqual(out.nap[0].uid, 1000000001);
+  assert.equal(out.nap[0].timezone, 0);
+  // 每筆只有原檔的 6 個欄位（順序同原檔），rank 照原值（絕區零 API rank 4 不 +1）；
+  // 池型別寫官方型別（內部 2001 → 原檔的 2），不是 UIGF
+  assert.deepEqual(Object.keys(out.nap[0].list[0]), ['id', 'uigf_gacha_type', 'gacha_type', 'item_id', 'time', 'rank_type']);
+  assert.deepEqual(out.nap[0].list[0], { id: '20', uigf_gacha_type: '2', gacha_type: '2', item_id: '1601', time: '2026-12-02 10:00:00', rank_type: '4' });
+  assert.deepEqual(out.nap[0].list[1], { id: '21', uigf_gacha_type: '1', gacha_type: '1', item_id: '12001', time: '2026-06-01 04:10:03', rank_type: '3' });
+  // 不重排：照傳入順序匯出
+  assert.equal(out.nap[0].list[1].id, '21');
+  // 崩鐵多尾欄 gacha_id: ''（原檔全空字串）；原神 6 欄、千星奇遇 rank '2' 照原值
+  const hsr = exportHoyoBuddy([{ uid: '1', gacha_id: '0', gacha_type: '11', item_id: '1001', time: '2026-01-01 00:00:00', rank_type: '5', id: '7' }], '828342901', 'hkrpg');
+  assert.deepEqual(Object.keys(hsr.hkrpg[0].list[0]), ['id', 'uigf_gacha_type', 'gacha_type', 'item_id', 'time', 'rank_type', 'gacha_id']);
+  assert.equal(hsr.hkrpg[0].list[0].gacha_id, '');
+  const gi = exportHoyoBuddy([{ uid: '1', gacha_type: '1000', uigf_gacha_type: '1000', item_id: '12305', time: '2026-05-12 07:19:16', rank_type: '2', id: '9' }], '888918815', 'hk4e');
+  assert.deepEqual(Object.keys(gi.hk4e[0]), ['uid', 'timezone', 'list']);
+  assert.equal(gi.hk4e[0].list[0].rank_type, '2');
+  // 鳴潮不支援、UID 錯誤要報錯
+  assert.throws(() => exportHoyoBuddy(rows, '1000000001', 'ww'), /不支援匯出 HoyoBuddy 格式/);
+  assert.throws(() => exportHoyoBuddy(rows, 'abc', 'nap'), /UID 格式不正確/);
+});
+
+test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一致，可再匯入', () => {
+  const cases = [
+    ['data-genshin.json', 'hk4e', 'hk4e', 1788],
+    ['data-hsr.json', 'hkrpg', 'hkrpg', 3477],
+    ['data-zzz.json', 'nap', 'nap', 3482],
+  ];
+  for (const [file, gameId, key, total] of cases) {
+    const raw = JSON.parse(readWeb(file));
+    const rawList = raw[key][0].list;
+    const parsed = parseImportFile(readWeb(file), file, gameId);
+    assert.equal(parsed.records.length, total);
+    const out = exportHoyoBuddy(parsed.records, parsed.uid, gameId);
+    const list = out[key][0].list;
+    assert.equal(list.length, total);
+    // 順序與原檔一致、每筆值與原檔一致（絕區零原檔混有 gacha_id 欄位的筆，匯出後一律只有 6 欄）
+    for (let i = 0; i < rawList.length; i++) {
+      const want = { id: rawList[i].id, uigf_gacha_type: rawList[i].uigf_gacha_type, gacha_type: rawList[i].gacha_type, item_id: rawList[i].item_id, time: rawList[i].time, rank_type: rawList[i].rank_type };
+      if (gameId === 'hkrpg') want.gacha_id = '';
+      assert.deepEqual(list[i], want);
+    }
+    // 匯出檔可再匯入，總數／S 數不變
+    const back = parseImportFile(JSON.stringify(out), 'out.json', gameId);
+    assert.equal(back.records.length, total);
+    assert.equal(summarize(back.records, gameId).total, total);
+  }
+});
+
+test('exportHoyoBuddyText／hoyoBuddyFilename：文字格式與檔名同原檔', () => {
+  const rows = [{ uid: '1', gacha_type: '301', item_id: '10000003', time: '2026-01-01 00:00:00', rank_type: '5', id: '1' }];
+  const text = exportHoyoBuddyText(rows, '888918815', 'hk4e');
+  assert.ok(text.startsWith('{\n  "info": {\n    "export_timestamp": ')); // 2 空格縮排
+  assert.ok(!text.endsWith('\n')); // 原檔無結尾換行
+  assert.equal(JSON.parse(text).hk4e[0].list[0].item_id, '10000003');
+  const name = hoyoBuddyFilename('888918815');
+  assert.match(name, /^888918815_hoyo_buddy_gacha_log_export_uigf_v4_0_0_[a-z0-9]{4}\.json$/);
+  assert.notEqual(name, hoyoBuddyFilename('888918815')); // 隨機 4 碼每次不同
 });
 
 test('exportCsv 欄位與 HoYo.Gacha 一致', () => {
