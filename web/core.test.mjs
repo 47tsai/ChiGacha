@@ -10,7 +10,7 @@ import {
   exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso,
   exportPaimonMoe, exportPaimonMoeText, paimonMoeFilename, paimonComputeCounter, paimonBannerPeriods, paimonSiteTimeToServerTime,
   exportWuWaTrackerProfile, exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
-  exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId,
+  exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId, triggerDownload,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
@@ -1482,4 +1482,60 @@ test('assignWwRecordIds：重抓既有紀錄沿用原 id、新抽按池內時間
   const out3 = assignWwRecordIds(ww.records, [dupA, dupB]);
   assert.equal(out3.length, 2);
   assert.notEqual(out3[0].id, out3[1].id);
+});
+
+test('triggerDownload：a 先 append 進 body、再 click、點完 remove，href 是 blob URL、download 是檔名', () => {
+  const events = [];
+  const anchor = {
+    href: '', download: '',
+    click() { events.push('click'); },
+  };
+  const doc = {
+    createElement(tag) { events.push(`create:${tag}`); return anchor; },
+    body: {
+      appendChild(el) { events.push('append'); assert.equal(el, anchor); },
+      removeChild(el) { events.push('remove'); assert.equal(el, anchor); },
+    },
+  };
+  const url = triggerDownload(doc, 'test.json', '{"a":1}', 'application/json', { revokeDelayMs: 60000 });
+  assert.equal(anchor.download, 'test.json');
+  assert.ok(anchor.href.startsWith('blob:'), `href 應為 blob URL，實際：${anchor.href}`);
+  assert.equal(url, anchor.href);
+  assert.deepEqual(events, ['create:a', 'append', 'click', 'remove']);
+});
+
+test('triggerDownload：revoke 在延遲後才呼叫（不立刻 revoke，否則下載會被取消）', async () => {
+  const revoked = [];
+  const origRevoke = URL.revokeObjectURL;
+  URL.revokeObjectURL = (u) => revoked.push(u);
+  try {
+    const anchor = { href: '', download: '', click() {} };
+    const doc = {
+      createElement: () => anchor,
+      body: { appendChild() {}, removeChild() {} },
+    };
+    const url = triggerDownload(doc, 't.json', 'x', 'application/json', { revokeDelayMs: 10 });
+    assert.deepEqual(revoked, []); // 還沒到時間，不該 revoke
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(revoked, [url]);
+  } finally {
+    URL.revokeObjectURL = origRevoke;
+  }
+});
+
+test('triggerDownload：click 拋錯時 a 仍要從 DOM 移除、錯誤往上拋（呼叫端 say 顯示）', () => {
+  const events = [];
+  const anchor = {
+    href: '', download: '',
+    click() { events.push('click'); throw new Error('click 被瀏覽器擋下'); },
+  };
+  const doc = {
+    createElement: () => anchor,
+    body: {
+      appendChild() { events.push('append'); },
+      removeChild() { events.push('remove'); },
+    },
+  };
+  assert.throws(() => triggerDownload(doc, 't.json', 'x', 'application/json', { revokeDelayMs: 60000 }), /click 被瀏覽器擋下/);
+  assert.deepEqual(events, ['append', 'click', 'remove']);
 });

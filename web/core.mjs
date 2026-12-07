@@ -18,6 +18,10 @@
 //
 // 安全規則：authkey 只存在記憶體與使用者自己的裝置，絕不寫入檔案、絕不送到第三方。
 // 瀏覽器直連官方 API 通常會被 CORS 擋下，見 worker-proxy.js（使用者自己部署的轉發）。
+//
+// 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用）。
+
+import { compressToUTF16 } from './lz-string.mjs';
 
 export const GAMES = {
   hk4e: {
@@ -1627,6 +1631,422 @@ export function rngMoeFilename(uid) {
   return `zzz-rngmoe-backup_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}_${now.getHours()}_${rand}.json`;
 }
 
+// ---- Star Rail Station 格式匯出（崩鐵）----
+//
+// 對照齊上傳的原檔 starrailstation-backup_2026-12-7_19_na18.dat（.dat，111K，
+// 2598 筆，2026-12-07 備份）實測解開：
+//   檔頭 3 位元組 'srs'，之後是 lz-string compressToUTF16(JSON)（UTF-8 文字檔，
+//   見 web/lz-string.mjs；以 node 的 lz-string 套件驗算：壓縮結果 byte-identical、
+//   解回與原 JSON 完全一致）。
+//   {version: 2, profiles: {"1": {id, name, key}}, storageActionIdx, nextIdx,
+//    data: {stores: {"1_warp-v2", "1_warp-social", "profileDataNew"}}, curAccountIdx}
+//   1_warp-v2：{types: {1,2,11,12,21,22}, banners: {gachaId: {...}}, identities: {},
+//                items_1, items_2, items_11, items_12, items_21, items_22}
+//   單筆：{uid（紀錄 id 字串）, itemId（數字）, timestamp（毫秒 epoch）,
+//          gachaType, gachaId（卡池 id）, rarity, manual: false,
+//          pity4, pity5, pullNo（池內時間順序 1 起）, result,
+//          anchorItemId: "0", sort: 1000000000 - pullNo}
+//   items 陣列是 pullNo 降序（最新一抽在前）。
+// result 語義（以原檔數據驗證）：0＝無 50/50 競爭（3 星、常駐／新手池、
+//   或 UP 資料未知的 4 星）；2＝贏下 50/50；3＝大保底必 UP（上一金歪了）；
+//   4＝輸掉 50/50（歪）。4 星與 5 星皆適用；聯動池（21／22）沒有 4 星 50/50，
+//   4 星一律 2。5 星的 50/50 狀態機與站內 limitedStats 同邏輯（大保底不計入挑戰）。
+// 墊數（以原檔驗證）：pity4／pity5 是池級 running count（含本抽）：每抽各＋1，
+//   4 星出後 pity4 歸零、5 星出後 pity5 歸零（5 星不重算 pity4、4 星不重算 pity5——
+//   5 星當抽的 pity4 是距上次 4 星的抽數，不是 1）。
+// 聚合（types／banners，皆以原檔自身 items 重建、全部比對相符）：
+//   pullCount3／4／5；avgPity5／avgPity4／avgPity4Char／avgPity4LC＝該池 5 星／
+//   4 星／4 星角色（itemId＜20000）／4 星光錐（itemId≥20000）抽到時身上帶的池級
+//   墊數之平均，無則 0；pity4／pity5＝池內最後一金之後的抽數（若最新一抽本身就是
+//   該星級則為 0）；guarantee5／guarantee4＝池內最後一金是否為 result 4；
+//   lastItemId＝池內最新一抽的 uid；rateupChallenges＝5 星中 result 2＋4 的個數，
+//   rateupWins＝result 2 的個數。banners 同上（無 guarantee／lastItemId）；
+//   其中 pity4／pity5 是卡池內自上次同星級後的抽數，avgPity 用抽到時身上帶的
+//   池級墊數平均。
+// 卡池 id：原檔已知的沿用（見 SRS_BANNER_MAP）；原檔沒有的（2026-05-15 之後的新
+//   卡池、以及原檔沒抽到的舊卡池）按卡池開始時間順編（11 號池 2121 起、12 號池
+//   3068 起、21 號池 5002）——僅匯出用、未經官方證實；以後站內卡池表新增條目時，
+//   匯出自動按同規則續編（以已編最大號＋1）。
+// 卡池比對：站內卡池時間是 UTC+8 寫法、站內抽卡時間是 UTC，開始時間減 8 小時後
+//   再比（與 toTaipeiTime 的＋16 小時不同：站內崩鐵時間就是 UTC，＋16 小時會把
+//   卡池開始前 8 小時內的抽誤判到新卡池，實測 27 筆 3／4 星受影響、0 筆 5 星；
+//   以原檔 2598 筆時間戳驗證，減 8 小時 0 筆落出窗口）。
+// 並行卡池（同一站內卡池條目對到兩個 SRS 卡池，如 2015／2016）：5 星按自己的 UP
+//   表分（UP 在誰那池就歸誰；歪的 5 星兩個表都沒有，歸 session）；4 星按 UP 表分
+//   （分不出來的歸 session）；3 星歸 session；session（紀錄 id 前 10 碼相同）的
+//   卡池取該 session 內 UP 訊號的多數（平手取最早的訊號，沒訊號歸該條目在原檔中
+//   抽數多的那池）。池級統計不受卡池分配影響；5 星 UP 一定分對。
+// 時間：站內時間字串就是 UTC（與原檔毫秒時間戳一致，2598 筆共同紀錄中 2540 筆
+//   完全相符；58 筆不符是齊指示改過日期的那批，匯出照站內時間）。
+// profile／dupePresets：沿用原檔備份的值（同一帳號；dupePresets 是使用者在 SRS
+//   手動設的命座預設、不是抽卡推導的，見下方註解）。
+// 檔名：starrailstation-backup_{年}-{月}-{日}_{時}_{隨機4碼}.dat（月日不補零，
+//   與原檔同格式）。
+
+// 站內卡池條目 → SRS 卡池 id。key 是 `${type}:${start}`（start 照 banners.json 原字串）。
+// ids[0] 是預設池（該條目在原檔中抽數最多的卡池；單一卡池時只有一個）。
+// 原檔沒有的條目是按開始時間順編的新號（見上方註解）。
+const SRS_BANNER_MAP = {
+  '11:2023-10-11 06:00:00': [2011],
+  '11:2023-12-06 12:00:00': [2016, 2015],
+  '11:2023-12-27 06:00:00': [2017],
+  '11:2024-01-17 12:00:00': [2020],
+  '11:2024-02-29 12:00:00': [2023],
+  '11:2024-03-27 06:00:00': [2025],
+  '11:2024-04-17 12:00:00': [2027],
+  '11:2024-05-29 12:00:00': [2032, 2031],
+  '11:2024-06-19 06:00:00': [2033, 2034],
+  '11:2024-10-02 12:00:00': [2045],
+  '11:2024-10-23 06:00:00': [2121],
+  '11:2024-11-13 12:00:00': [2122],
+  '11:2024-12-04 06:00:00': [2123],
+  '11:2024-12-25 12:00:00': [2124],
+  '11:2025-01-15 06:00:00': [2055],
+  '11:2025-02-26 06:00:00': [2063],
+  '11:2025-04-09 06:00:00': [2067],
+  '11:2025-04-30 12:00:00': [2071],
+  '11:2025-05-21 06:00:00': [2073],
+  '11:2025-07-02 06:00:00': [2077, 2079],
+  '11:2025-07-23 12:00:00': [2125],
+  '11:2025-08-13 06:00:00': [2126],
+  '11:2025-09-02 12:00:00': [2127],
+  '11:2025-09-24 06:00:00': [2128],
+  '11:2025-10-15 12:00:00': [2129],
+  '11:2025-11-05 06:00:00': [2130],
+  '11:2026-02-13 06:00:00': [2105],
+  '11:2026-03-03 12:00:00': [2109],
+  '11:2026-04-22 06:00:00': [2116],
+  '11:2026-05-13 12:00:00': [2120],
+  '11:2026-07-15 06:00:00': [2131],
+  '11:2026-08-26 06:00:00': [2132],
+  '11:2026-09-28 06:00:00': [2133],
+  '11:2026-11-11 06:00:00': [2134],
+  '12:2024-03-27 06:00:00': [3025],
+  '12:2025-01-15 06:00:00': [3055],
+  '12:2025-02-05 12:00:00': [3061],
+  '12:2025-04-09 06:00:00': [3067],
+  '12:2025-04-30 12:00:00': [3068],
+  '12:2025-05-21 06:00:00': [3069],
+  '12:2025-06-11 12:00:00': [3070],
+  '21:2025-07-11 12:00:00': [5001],
+  '21:2026-07-24 12:00:00': [5002],
+  '22:2025-07-11 12:00:00': [6001],
+};
+// 並行卡池的 5 星 UP 分配（key 同上；值是 {卡池 id: [UP 的 5 星 itemId]}）。
+// 以原檔 .dat 的 5 星 result 2／3 為準；沒抽到的那池用站內 up 剩下的補
+// （如 2015 沒出過金，1302 是該條目 up 扣掉 2016 的 1006 後剩下的）。
+const SRS_MERGED_UP5 = {
+  '11:2023-12-06 12:00:00': { 2016: [1006], 2015: [1302] },
+  '11:2024-05-29 12:00:00': { 2032: [1208], 2031: [1315] },
+  '11:2024-06-19 06:00:00': { 2033: [1310], 2034: [1303] },
+  '11:2025-07-02 06:00:00': { 2077: [1408], 2079: [1403, 1313, 1306] },
+};
+// 4 星 UP 表（以原檔 .dat 逐卡池萃出：result 2／3 的 4 星即當期 UP；
+// 原檔沒抽全的卡池可能少列——該卡池沒出過的 UP 4 星不會在表裡，
+// 屆時該 4 星 result 寫 0，不影響任何統計。2020／2031 的 UP 4 星原檔完全沒出過，不列＝空）。
+const SRS_UP4 = {
+  2011: [1108, 1201, 1202],
+  2015: [1009, 1215],
+  2016: [1009],
+  2017: [1001, 1202],
+  2023: [1108, 1201, 1215],
+  2025: [1002, 1106, 1301],
+  2027: [1103, 1110, 1111],
+  2032: [1106, 1109, 1111],
+  2033: [1214, 1301, 1312],
+  2034: [1214, 1301, 1312],
+  2045: [1105, 1312],
+  2055: [1009, 1105, 1223],
+  2063: [1109, 1110],
+  2067: [1110],
+  2071: [1002],
+  2073: [1103, 1105, 1312],
+  2077: [1001, 1202, 1207],
+  2079: [1202],
+  2105: [1106, 1201, 1215],
+  2109: [1201, 1215],
+  2116: [1109, 1214, 1301],
+  2120: [1110, 1206, 1210],
+  3025: [21000, 21001, 21017],
+  3055: [21003, 21020],
+  3061: [21017, 21051],
+  3067: [21000, 21001, 21044],
+};
+// 齊的 Star Rail Station 備份檔（同一帳號）的固定值。
+const SRS_PROFILE_ID = 'd25d5845';
+const SRS_PROFILE_NAME = '默认';
+// dupePresets 是使用者在 SRS 手動設的命座預設、不是抽卡推導的
+// （原檔 29 位 4 星以上角色抽過 2 次以上，dupePresets 只有 8 位）；匯出沿用備份值。
+const SRS_DUPE_PRESETS = { 1001: 1, 1002: 1, 1013: 3, 1103: 1, 1110: 1, 1201: 1, 1207: 1, 1305: 1 };
+const SRS_NEXT_IDX = 21;
+const SRS_PROFILE_DATA_IDX = 20;
+
+/** 站內時間 'YYYY-MM-DD HH:MM:SS'（UTC）→ 毫秒 epoch。 */
+function srsTimeToMs(timeStr) {
+  const ms = Date.parse(String(timeStr || '').replace(' ', 'T') + 'Z');
+  if (Number.isNaN(ms)) throw new Error(`時間格式不正確：${timeStr}`);
+  return ms;
+}
+
+/** 一池／一卡池的 SRS 統計（與原檔存值公式一致，見上方註解）。rows 是已算好 pity／result 的列。 */
+function srsStats(rows) {
+  let pullCount3 = 0, pullCount4 = 0, pullCount5 = 0;
+  let sum5 = 0, sum4 = 0, sum4Char = 0, sum4LC = 0;
+  let n5 = 0, n4 = 0, n4Char = 0, n4LC = 0;
+  let rateupWins = 0, rateupChallenges = 0;
+  for (const x of rows) {
+    if (x.rarity === 3) pullCount3++;
+    else if (x.rarity === 4) {
+      pullCount4++; sum4 += x.pity4; n4++;
+      if (x.itemId < 20000) { sum4Char += x.pity4; n4Char++; }
+      else { sum4LC += x.pity4; n4LC++; }
+    } else if (x.rarity === 5) {
+      pullCount5++; sum5 += x.pity5; n5++;
+      if (x.result === 2) { rateupWins++; rateupChallenges++; }
+      else if (x.result === 4) rateupChallenges++;
+    }
+  }
+  return {
+    pullCount3, pullCount4, pullCount5,
+    avgPity4Char: n4Char ? sum4Char / n4Char : 0,
+    avgPity4LC: n4LC ? sum4LC / n4LC : 0,
+    avgPity4: n4 ? sum4 / n4 : 0,
+    avgPity5: n5 ? sum5 / n5 : 0,
+    rateupWins, rateupChallenges,
+  };
+}
+
+/** 站內崩鐵紀錄 → Star Rail Station 備份檔物件（version 2）。bannerIndex 是 buildBannerIndex 的結果（必填，5 星 UP 判定與卡池對照用）。 */
+export function exportStarRailStation(records, uid, bannerIndex) {
+  const numUid = Number(uid);
+  if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  if (!bannerIndex?.hkrpg) throw new Error('匯出 Star Rail Station 需要卡池表（bannerIndex）');
+  const rows = (records || []).slice().sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0)));
+  const knownPools = new Set([1, 2, 11, 12, 21, 22]);
+  for (const r of rows) {
+    const p = Number(r.gacha_type);
+    if (Number.isInteger(p) && !knownPools.has(p)) throw new Error(`不支援的池型別：${r.gacha_type}`);
+  }
+  // 卡池條目 → SRS id：表裡有的用表裡的；表裡沒有的（以後新增的卡池）按開始時間順編。
+  const entryIds = new Map();
+  const maxIdByType = new Map();
+  for (const [k, ids] of Object.entries(SRS_BANNER_MAP)) {
+    entryIds.set(k, ids);
+    const t = Number(k.split(':')[0]);
+    maxIdByType.set(t, Math.max(maxIdByType.get(t) || 0, ...ids));
+  }
+  const slots = [];
+  for (const e of (bannerIndex.hkrpg || []).slice().sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))) {
+    const k = `${e.type}:${e.start}`;
+    if (!entryIds.has(k)) {
+      const next = (maxIdByType.get(e.type) || 0) + 1;
+      entryIds.set(k, [next]);
+      maxIdByType.set(e.type, next);
+    }
+    slots.push({ pool: e.type, startMs: srsTimeToMs(e.start) - 8 * 3600 * 1000, ids: entryIds.get(k), up: e.up || new Set(), key: k });
+  }
+  const slotFor = (pool, t) => {
+    let best = null;
+    for (const s of slots) {
+      if (s.pool !== pool) continue;
+      if (s.startMs <= t && (!best || s.startMs > best.startMs)) best = s;
+    }
+    if (!best) for (const s of slots) {
+      if (s.pool !== pool) continue;
+      if (!best || s.startMs < best.startMs) best = s;
+    }
+    return best;
+  };
+  // 某卡池的 5 星 UP 表（並行卡池用 SRS_MERGED_UP5 的分配，否則用條目的 up）。
+  const up5For = (slot, gid) => {
+    if (!slot) return new Set();
+    const merged = SRS_MERGED_UP5[slot.key];
+    if (merged && merged[gid]) return new Set(merged[gid].map(String));
+    return new Set(slot.up || []);
+  };
+  const up4Has = (gid, itemId) => (SRS_UP4[gid] || []).includes(itemId);
+  const types = {};
+  const banners = {};
+  const itemsOut = {};
+  for (const pool of [1, 2, 11, 12, 21, 22]) {
+    const poolRows = rows.filter((r) => Number(r.gacha_type) === pool);
+    // 每筆對到條目
+    const enriched = poolRows.map((r) => {
+      if (pool === 1) return { r, slot: null, gid: 1001 };
+      if (pool === 2) return { r, slot: null, gid: 4001 };
+      const slot = slotFor(pool, srsTimeToMs(r.time));
+      return { r, slot, gid: slot ? slot.ids[0] : pool };
+    });
+    // 並行卡池才需要分：先按條目分組，再在多卡池條目內按 session 分
+    const bySlot = new Map();
+    for (const x of enriched) {
+      const k = x.slot ? x.slot.key : `pool${pool}`;
+      if (!bySlot.has(k)) bySlot.set(k, { slot: x.slot, rows: [] });
+      bySlot.get(k).rows.push(x);
+    }
+    for (const { slot, rows: srows } of bySlot.values()) {
+      if (!slot || slot.ids.length === 1) continue;
+      const sess = new Map();
+      for (const x of srows) {
+        const sk = String(x.r.id ?? '').slice(0, 10) || String(x.r.id);
+        if (!sess.has(sk)) sess.set(sk, []);
+        sess.get(sk).push(x);
+      }
+      // 每個 session 的卡池：取 session 內 UP 訊號的多數（平手取最早的訊號，沒訊號歸預設池）
+      const sessGid = new Map();
+      for (const [sk, g] of sess) {
+        const votes = new Map();
+        for (const x of g) {
+          const item = String(x.r.item_id);
+          const rank = Number(x.r.rank_type);
+          let pick = null;
+          if (rank === 5) {
+            if (up5For(slot, slot.ids[0]).has(item)) pick = slot.ids[0];
+            else if (up5For(slot, slot.ids[1]).has(item)) pick = slot.ids[1];
+          } else if (rank === 4) {
+            const in0 = up4Has(slot.ids[0], Number(item));
+            const in1 = up4Has(slot.ids[1], Number(item));
+            if (in0 && !in1) pick = slot.ids[0];
+            else if (in1 && !in0) pick = slot.ids[1];
+          }
+          if (pick !== null) votes.set(pick, (votes.get(pick) || 0) + 1);
+        }
+        let gid = slot.ids[0];
+        if (votes.size) {
+          let top = -1;
+          for (const [p, v] of votes) if (v > top) { top = v; gid = p; }
+        }
+        sessGid.set(sk, gid);
+      }
+      // 5 星／4 星有自己的 UP 訊號時，以自己的為準（不跟 session 走）；
+      // 其餘（3 星、歪的 5 星、分不出來的 4 星）跟 session。
+      for (const x of srows) {
+        const item = String(x.r.item_id);
+        const itemNum = Number(x.r.item_id);
+        const rank = Number(x.r.rank_type);
+        if (rank === 5) {
+          if (up5For(slot, slot.ids[0]).has(item)) { x.gid = slot.ids[0]; continue; }
+          if (up5For(slot, slot.ids[1]).has(item)) { x.gid = slot.ids[1]; continue; }
+        } else if (rank === 4) {
+          const in0 = up4Has(slot.ids[0], itemNum);
+          const in1 = up4Has(slot.ids[1], itemNum);
+          if (in0 && !in1) { x.gid = slot.ids[0]; continue; }
+          if (in1 && !in0) { x.gid = slot.ids[1]; continue; }
+        }
+        x.gid = sessGid.get(String(x.r.id ?? '').slice(0, 10) || String(x.r.id));
+      }
+    }
+    // 池級狀態機（時間升序）算 pity／result／pullNo
+    let run4 = 0, run5 = 0, pullNo = 0;
+    let guar5 = false, guar4 = false;
+    const items = [];
+    const bannerRows = new Map();
+    const bannerRun = new Map();
+    for (const x of enriched) {
+      const r = x.r;
+      const rank = Number(r.rank_type) || 0;
+      const itemId = Number(r.item_id) || 0;
+      pullNo++;
+      run4++; run5++;
+      const pity4 = run4, pity5 = run5;
+      if (!bannerRun.has(x.gid)) bannerRun.set(x.gid, { run4: 0, run5: 0 });
+      const br = bannerRun.get(x.gid);
+      br.run4++; br.run5++;
+      let result = 0;
+      if (rank === 5 && pool !== 1 && pool !== 2) {
+        if (up5For(x.slot, x.gid).has(String(itemId))) { result = guar5 ? 3 : 2; guar5 = false; }
+        else { result = 4; guar5 = true; }
+      } else if (rank === 4 && pool !== 1 && pool !== 2) {
+        if (pool === 21 || pool === 22) { result = 2; guar4 = false; }
+        else if (up4Has(x.gid, itemId)) { result = guar4 ? 3 : 2; guar4 = false; }
+        else { result = 4; guar4 = true; }
+      }
+      if (rank === 4) { run4 = 0; br.run4 = 0; }
+      if (rank === 5) { run5 = 0; br.run5 = 0; }
+      const item = {
+        uid: String(r.id),
+        itemId,
+        timestamp: srsTimeToMs(r.time),
+        gachaType: pool,
+        gachaId: x.gid,
+        rarity: rank,
+        manual: false,
+        pity4, pity5,
+        pullNo,
+        result,
+        anchorItemId: '0',
+        sort: 1000000000 - pullNo,
+      };
+      items.push(item);
+      if (!bannerRows.has(x.gid)) bannerRows.set(x.gid, []);
+      bannerRows.get(x.gid).push(item);
+    }
+    const st = srsStats(items);
+    types[pool] = {
+      type: pool,
+      lastItemId: items.length ? items[items.length - 1].uid : '0',
+      pullCount3: st.pullCount3, pullCount4: st.pullCount4, pullCount5: st.pullCount5,
+      avgPity4Char: st.avgPity4Char, avgPity4LC: st.avgPity4LC,
+      avgPity4: st.avgPity4, avgPity5: st.avgPity5,
+      pity4: run4, pity5: run5,
+      guarantee5: guar5, guarantee4: guar4,
+      rateupChallenges: st.rateupChallenges, rateupWins: st.rateupWins,
+      advanceInfo: {},
+    };
+    for (const [gid, brows] of bannerRows) {
+      const br = bannerRun.get(gid);
+      const bst = srsStats(brows);
+      banners[gid] = {
+        id: gid,
+        type: pool,
+        pullCount3: bst.pullCount3, pullCount4: bst.pullCount4, pullCount5: bst.pullCount5,
+        avgPity4Char: bst.avgPity4Char, avgPity4LC: bst.avgPity4LC,
+        avgPity4: bst.avgPity4, avgPity5: bst.avgPity5,
+        pity4: br.run4, pity5: br.run5,
+        rateupWins: bst.rateupWins, rateupChallenges: bst.rateupChallenges,
+        advanceInfo: {},
+      };
+    }
+    itemsOut[pool] = items.slice().reverse();
+  }
+  return {
+    version: 2,
+    profiles: { 1: { id: SRS_PROFILE_ID, name: SRS_PROFILE_NAME, key: '1' } },
+    storageActionIdx: Date.now(),
+    nextIdx: SRS_NEXT_IDX,
+    data: {
+      stores: {
+        '1_warp-v2': {
+          types,
+          banners,
+          identities: {},
+          items_1: itemsOut[1] || [],
+          items_2: itemsOut[2] || [],
+          items_11: itemsOut[11] || [],
+          items_12: itemsOut[12] || [],
+          items_21: itemsOut[21] || [],
+          items_22: itemsOut[22] || [],
+        },
+        '1_warp-social': { name: String(numUid), icon: 8001, presets: {}, dupePresets: { ...SRS_DUPE_PRESETS } },
+        profileDataNew: { curAccountId: '1', curAccountIdx: SRS_PROFILE_DATA_IDX, accountStore: { 1: { id: SRS_PROFILE_ID, name: SRS_PROFILE_NAME, key: '1' } } },
+      },
+    },
+    curAccountIdx: 1,
+  };
+}
+
+/** Star Rail Station 匯出檔文字（'srs'＋lz-string compressToUTF16 緊湊 JSON，與原檔位元組格式一致）。 */
+export function exportStarRailStationText(records, uid, bannerIndex) {
+  return 'srs' + compressToUTF16(JSON.stringify(exportStarRailStation(records, uid, bannerIndex)));
+}
+
+/** Star Rail Station 匯出檔名（與原檔同格式：starrailstation-backup_YYYY-M-D_H_隨機4碼.dat）。 */
+export function starRailStationFilename(uid) {
+  const now = new Date();
+  const rand = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+  return `starrailstation-backup_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}_${now.getHours()}_${rand}.dat`;
+}
+
 /** 匯出 CSV（欄位與 HoYo.Gacha 匯出一致，可再匯回）。 */
 export function exportCsv(records) {
   const cols = ['uid', 'gacha_id', 'gacha_type', 'item_id', 'count', 'time', 'name', 'lang', 'item_type', 'rank_type', 'id'];
@@ -1637,6 +2057,29 @@ export function exportCsv(records) {
   const lines = [cols.join(',')];
   for (const r of sortRecordsDesc(records)) lines.push(cols.map((c) => esc(r[c])).join(','));
   return lines.join('\n');
+}
+
+/**
+ * 觸發瀏覽器下載（匯入頁的 download() 用這個）。
+ * a 必須先 append 進 document.body 再 click：有些手機瀏覽器／WebView 對不在 DOM 裡的
+ * a 點了也沒反應（2026-12-07 實測：絕區零匯出按鈕與 UIGF 匯出按鈕在手機上都點了沒反應）。
+ * 點完立刻把 a 從 DOM 移除，blob URL 延後 revoke（預設 1000ms，太早 revoke 會取消下載）。
+ * doc 參數化是為了 node 測試能用假 document 驗證「先 append、再 click、後 remove」的順序。
+ * 失敗時直接拋錯，由呼叫端用 say() 顯示，不要靜默失敗。
+ */
+export function triggerDownload(doc, name, text, type, { revokeDelayMs = 1000 } = {}) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = doc.createElement('a');
+  a.href = url;
+  a.download = name;
+  doc.body.appendChild(a);
+  try {
+    a.click();
+  } finally {
+    doc.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs);
+  }
+  return url;
 }
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */

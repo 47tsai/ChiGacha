@@ -6,6 +6,7 @@ import {
   exportWuWaTrackerText, wuwaTrackerFilename, exportPaimonMoeText, paimonMoeFilename,
   exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoeText, rngMoeFilename, buildBannerIndex,
+  exportStarRailStationText, starRailStationFilename, triggerDownload,
   orderedPools, poolStats,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
@@ -170,20 +171,29 @@ async function fetchWwLink(rawUrl, proxy) {
 }
 
 function download(name, text, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  // a 先進 DOM 再點（見 core.mjs triggerDownload 註解）；失敗直接拋，由各按鈕 catch 後 say()
+  triggerDownload(document, name, text, type);
 }
 $('#exportJsonBtn').addEventListener('click', () => {
   const d = state.bundle;
-  download(`chigacha-${GAME}-${d.uid}.json`, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
+  try {
+    const name = `chigacha-${GAME}-${d.uid}.json`;
+    download(name, JSON.stringify(exportUigfV4(d.records, d.uid), null, 1), 'application/json');
+    say(`已匯出 UIGF JSON：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 // HoyoBuddy 格式：只有原／鐵／絕三頁有這個按鈕（鳴潮頁沒有，用 ?. 守著）
 $('#exportHoyoBuddyBtn')?.addEventListener('click', () => {
   const d = state.bundle;
-  download(hoyoBuddyFilename(d.uid), exportHoyoBuddyText(d.records, d.uid, GAME), 'application/json');
+  try {
+    const name = hoyoBuddyFilename(d.uid);
+    download(name, exportHoyoBuddyText(d.records, d.uid, GAME), 'application/json');
+    say(`已匯出 HoyoBuddy 格式：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 // Paimon.moe 格式：只有原神頁有這個按鈕（其他頁沒有，用 ?. 守著）
 $('#exportPaimonMoeBtn')?.addEventListener('click', async () => {
@@ -203,21 +213,56 @@ $('#exportPaimonMoeBtn')?.addEventListener('click', async () => {
 // WuWaTracker 格式：只有鳴潮頁有這個按鈕（原／鐵／絕沒有，用 ?. 守著）
 $('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
   const d = state.bundle;
-  download(wuwaTrackerFilename(d.uid), exportWuWaTrackerText(d.records, d.uid), 'application/json');
+  try {
+    const name = wuwaTrackerFilename(d.uid);
+    download(name, exportWuWaTrackerText(d.records, d.uid), 'application/json');
+    say(`已匯出 WuWaTracker 格式：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 // WuWaTracker Profile 格式：只有鳴潮頁有這個按鈕（v4 要先有 profile 才能匯 pulls，見 core.mjs 註解）
 $('#exportWuWaTrackerProfileBtn')?.addEventListener('click', () => {
   const d = state.bundle;
-  download(wuwaTrackerProfileFilename(), exportWuWaTrackerProfileText(d.uid), 'application/json');
+  try {
+    const name = wuwaTrackerProfileFilename();
+    download(name, exportWuWaTrackerProfileText(d.uid), 'application/json');
+    say(`已匯出 WuWaTracker Profile 格式（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 // zzz.rng.moe 格式：只有絕區零頁有這個按鈕（其他遊戲沒有，用 ?. 守著）
 $('#exportRngMoeBtn')?.addEventListener('click', () => {
   const d = state.bundle;
-  download(rngMoeFilename(d.uid), exportRngMoeText(d.records, d.uid, buildBannerIndex(d.banners)), 'application/json');
+  try {
+    const name = rngMoeFilename(d.uid);
+    download(name, exportRngMoeText(d.records, d.uid, buildBannerIndex(d.banners)), 'application/json');
+    say(`已匯出 zzz.rng.moe 格式：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
+});
+// Star Rail Station 格式：只有崩鐵頁有這個按鈕（其他遊戲沒有，用 ?. 守著）
+$('#exportStarRailStationBtn')?.addEventListener('click', () => {
+  const d = state.bundle;
+  try {
+    const name = starRailStationFilename(d.uid);
+    download(name, exportStarRailStationText(d.records, d.uid, buildBannerIndex(d.banners)), 'application/octet-stream');
+    say(`已匯出 Star Rail Station 格式：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 $('#exportCsvBtn').addEventListener('click', () => {
   const d = state.bundle;
-  download(`chigacha-${GAME}-${d.uid}.csv`, exportCsv(d.records), 'text/csv');
+  try {
+    const name = `chigacha-${GAME}-${d.uid}.csv`;
+    download(name, exportCsv(d.records), 'text/csv');
+    say(`已匯出 CSV：${d.records.length} 抽（${name}）`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
 });
 $('#resetBtn').addEventListener('click', async () => {
   clearLocal(GAME);
