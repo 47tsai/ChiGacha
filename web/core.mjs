@@ -939,6 +939,10 @@ export function hoyoBuddyFilename(uid) {
 // 不用 item_id、只認名字）、count（'1'）、time、name（簡體中文）、lang（'zh-cn'）、
 // item_type（簡體「角色」／「武器」）、rank_type、id、_isoTime、uigf_gacha_type
 // （400 池寫 '301'，與範例檔一致；gacha_type 本身保留 '400'）。
+// 時間：站內原神時間是 UTC（伺服器時間減 8 小時，與鳴潮的 UTC-8 存檔同一慣例），
+// paimon.moe 的 list 與卡池查表都用伺服器時間（UTC+8）；匯出時全部加 8 小時。
+// 已驗證：範例檔 1492 筆與站上同一批紀錄逐筆對照，時間全部正好差 8.0 小時，
+// 加 8 小時後 list 與範例檔完全一致、計數器也與範例檔存的完全一致。
 // 名字與 slug 的對照表在 web/paimon-items.json（item_id → {slug, name}，
 // slug 取自 paimon.moe 的 characters.js／weaponList.js，name 取自 zh.json 簡體名）。
 // characters／weapons 字典：wish＝實際抽到次數（範例檔那份是舊的、凍結在轉檔時；
@@ -946,6 +950,15 @@ export function hoyoBuddyFilename(uid) {
 // traveler_anemo／geo／electro／dendro，與範例檔一致）。
 // 千星奇遇（1000 池）排除：paimon.moe 沒有此池型、沒有物品資料也沒有計數器
 // （89 抽，含 63 筆 25xxxx／27xxxx 未知物品）；匯出只含 301／400／200／302。
+// 301／400 區分：HoyoBuddy 的匯出檔把 400 池也寫成 301（gacha_type 與
+// uigf_gacha_type 都是 '301'），站上數據繼承了這一點，無法區分兩池；
+// 範例檔（提瓦特小助手匯出，保留 400）證明其中 320 筆其實是 400 池。
+// 匯出照站上數據寫（全寫 301），不猜測：按同秒一批的 UP 5 星推斷只能救回
+// 12／320 筆（含 400 池 5 星 6 隻中的 3 隻），半調子修正比不修更誤導。
+// 計數器不受影響（paimon.moe 本來就把 400 併進 301 算）；只影響 list 的
+// gacha_type 與計數器 pulls 的 code 欄位在 paimon.moe 裡的池子顯示。
+// 真要修應以範例檔為準、把站上 data-genshin.json 的 320 筆改回 400——
+// 那是站上數據修正，須齊逐項確認，不在這次匯出裡做。
 // ar／wl 取自齊自己的範例備份檔（60／9）。
 // 文字格式同範例檔：緊湊 JSON（無縮排）、無結尾換行。檔名 paimon-moe-local-data.json。
 
@@ -960,6 +973,16 @@ function paimonTimeToUnix(time) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(String(time || '').trim());
   if (!m) return null;
   return Math.floor(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() / 1000);
+}
+
+/** 站內時間（UTC）→ 伺服器時間（UTC+8），'YYYY-MM-DD HH:MM:SS' 進出；格式不對回原值。 */
+export function paimonSiteTimeToServerTime(time) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(String(time || '').trim());
+  if (!m) return String(time || '');
+  const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  d.setTime(d.getTime() + 8 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 /**
@@ -1124,8 +1147,9 @@ export function exportPaimonMoe(records, uid, items, banners) {
     const it = items[String(r.item_id)];
     if (!it?.slug || !it?.name) throw new Error(`Paimon.moe 沒有 ${r.item_id}（${r.name || '未知物品'}）的資料，無法匯出；請先更新 paimon-items.json`);
     const isWeapon = r.item_type === 'weapon' || r.item_type === '武器';
+    const serverTime = paimonSiteTimeToServerTime(r.time); // 站內 UTC → 伺服器時間（見上方註解）
     byPool[gt].push({
-      time: String(r.time),
+      time: serverTime,
       type: isWeapon ? 'weapon' : 'character',
       code: gt,
       id: it.slug,
@@ -1138,13 +1162,13 @@ export function exportPaimonMoe(records, uid, items, banners) {
       gacha_type: gt,
       item_id: '',
       count: '1',
-      time: String(r.time),
+      time: serverTime,
       name: it.name,
       lang: 'zh-cn',
       item_type: isWeapon ? '武器' : '角色',
       rank_type: String(r.rank_type),
       id: String(r.id),
-      _isoTime: String(r.time).replace(' ', 'T'),
+      _isoTime: serverTime.replace(' ', 'T'),
       uigf_gacha_type: gt === '400' ? '301' : gt,
     });
   }
@@ -1322,6 +1346,56 @@ export function exportWuWaTrackerText(records, uid) {
 /** WuWaTracker 匯出檔名（與原檔同格式）。 */
 export function wuwaTrackerFilename(uid) {
   return `wuwatracker-pulls_${uid}.json`;
+}
+
+// ── WuWaTracker Profile 匯出（v4 profiles 檔，鳴潮專用） ──
+// 格式對照齊的 wuwatracker-profiles 匯出檔（version '0.0.2'）：
+// 頂層 {data: [{playerId, achievements: [], items: [], todos: [],
+// queryArgs: {playerId, recordId, serverId, languageCode: 'en', serverArea: 'global'}}],
+// version: '0.0.2', lastUpdated, syncVersion: 0}；檔名 wuwatracker-profiles.json。
+// v4 的 pulls（wuwatracker-pulls_{uid}.json，0.0.1-beta，見上）與 profiles 是兩個檔，
+// 要用 Data Settings 的 Import Profile／Import Pull History 各匯一次。
+// 只匯 pulls 時，若站上沒有該 playerId 的有效 profile，就報
+// "Your active profile ID is invalid. We're changing it to Guest."，
+// 所以要先匯這個 profile 檔註冊 profile，再匯 pulls 檔。
+// recordId／serverId 是 Convene 連結帶的當次值（約 10–20 分鐘過期），
+// 站內不存（record_id 只留記憶體），這裡寫空字串；下次在 WuWaTracker
+// 貼新的 Convene 連結匯入時它會自己更新，profile 本人只認 playerId。
+const WUWA_TRACKER_PROFILE_VERSION = '0.0.2';
+
+/** 站內鳴潮 UID → WuWaTracker v4 profiles 檔物件（0.0.2，與齊的匯出檔同結構）。 */
+export function exportWuWaTrackerProfile(uid) {
+  const strUid = String(uid ?? '').trim();
+  const numUid = Number(strUid);
+  if (!strUid || !Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  return {
+    data: [{
+      playerId: strUid,
+      achievements: [],
+      items: [],
+      todos: [],
+      queryArgs: {
+        playerId: strUid,
+        recordId: '',
+        serverId: '',
+        languageCode: 'en',
+        serverArea: 'global',
+      },
+    }],
+    version: WUWA_TRACKER_PROFILE_VERSION,
+    lastUpdated: new Date().toISOString(),
+    syncVersion: 0,
+  };
+}
+
+/** WuWaTracker Profile 匯出檔文字（緊湊 JSON、無結尾換行）。 */
+export function exportWuWaTrackerProfileText(uid) {
+  return JSON.stringify(exportWuWaTrackerProfile(uid));
+}
+
+/** WuWaTracker Profile 匯出檔名（與 v4 profiles 匯出檔同名）。 */
+export function wuwaTrackerProfileFilename() {
+  return 'wuwatracker-profiles.json';
 }
 
 // ── zzz.rng.moe 匯出（絕區零專用） ──

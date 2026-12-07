@@ -55,9 +55,11 @@
           <div class="btn-row">
             <button id="exportJsonBtn">匯出 UIGF JSON</button>
             <button id="exportWuWaTrackerBtn">匯出 WuWaTracker 格式</button>
+            <button id="exportWuWaTrackerProfileBtn">匯出 WuWaTracker Profile 格式</button>
             <button id="exportCsvBtn">匯出 CSV</button>
             <button id="resetBtn">恢復預設資料</button>
           </div>
+          <p class="note">WuWaTracker v4 要先匯 Profile 再匯抽卡紀錄：先用「匯出 WuWaTracker Profile 格式」到 Data Settings 按 Import Profile 匯入，再用「匯出 WuWaTracker 格式」按 Import Pull History 匯入；只匯紀錄會報 active profile ID 無效。Profile 裡的 recordId／serverId 是 Convene 連結的當次值，站內不存所以是空的，下次在 WuWaTracker 貼新連結匯入時會自己更新。</p>
         </div>
       </div>
     </div>

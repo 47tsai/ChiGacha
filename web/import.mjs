@@ -3,7 +3,8 @@
 import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename, summarize, poolLabel,
-  exportWuWaTrackerText, wuwaTrackerFilename,
+  exportWuWaTrackerText, wuwaTrackerFilename, exportPaimonMoeText, paimonMoeFilename,
+  exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoeText, rngMoeFilename, buildBannerIndex,
   orderedPools, poolStats,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
@@ -184,10 +185,30 @@ $('#exportHoyoBuddyBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   download(hoyoBuddyFilename(d.uid), exportHoyoBuddyText(d.records, d.uid, GAME), 'application/json');
 });
+// Paimon.moe 格式：只有原神頁有這個按鈕（其他頁沒有，用 ?. 守著）
+$('#exportPaimonMoeBtn')?.addEventListener('click', async () => {
+  const d = state.bundle;
+  try {
+    const items = await fetch('./paimon-items.json').then((r) => {
+      if (!r.ok) throw new Error(`paimon-items.json 載入失敗（${r.status}）`);
+      return r.json();
+    });
+    download(paimonMoeFilename(), exportPaimonMoeText(d.records, d.uid, items, d.banners.hk4e), 'application/json');
+    const excluded = d.records.filter((r) => String(r.gacha_type) === '1000').length;
+    say(`已匯出 Paimon.moe 格式：${d.records.length - excluded} 抽${excluded ? `（千星奇遇 ${excluded} 抽未匯出，paimon.moe 沒有此池）` : ''}`);
+  } catch (e) {
+    say(`匯出失敗：${e.message}`, false);
+  }
+});
 // WuWaTracker 格式：只有鳴潮頁有這個按鈕（原／鐵／絕沒有，用 ?. 守著）
 $('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   download(wuwaTrackerFilename(d.uid), exportWuWaTrackerText(d.records, d.uid), 'application/json');
+});
+// WuWaTracker Profile 格式：只有鳴潮頁有這個按鈕（v4 要先有 profile 才能匯 pulls，見 core.mjs 註解）
+$('#exportWuWaTrackerProfileBtn')?.addEventListener('click', () => {
+  const d = state.bundle;
+  download(wuwaTrackerProfileFilename(), exportWuWaTrackerProfileText(d.uid), 'application/json');
 });
 // zzz.rng.moe 格式：只有絕區零頁有這個按鈕（其他遊戲沒有，用 ?. 守著）
 $('#exportRngMoeBtn')?.addEventListener('click', () => {

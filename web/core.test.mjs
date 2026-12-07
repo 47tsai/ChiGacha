@@ -8,6 +8,8 @@ import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso,
+  exportPaimonMoe, exportPaimonMoeText, paimonMoeFilename, paimonComputeCounter, paimonBannerPeriods, paimonSiteTimeToServerTime,
+  exportWuWaTrackerProfile, exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
@@ -344,6 +346,182 @@ test('exportHoyoBuddyText／hoyoBuddyFilename：文字格式與檔名同原檔',
   assert.notEqual(name, hoyoBuddyFilename('888918815')); // 隨機 4 碼每次不同
 });
 
+test('paimonSiteTimeToServerTime：站內 UTC 時間加 8 小時回伺服器時間', () => {
+  assert.equal(paimonSiteTimeToServerTime('2026-01-20 17:26:43'), '2026-01-21 01:26:43'); // 跨日
+  assert.equal(paimonSiteTimeToServerTime('2024-01-01 00:00:00'), '2024-01-01 08:00:00');
+  assert.equal(paimonSiteTimeToServerTime('not-a-time'), 'not-a-time');
+});
+
+test('paimonBannerPeriods：301／400 同期合併，featured／featuredRare 取 up／up4 的 slug', () => {
+  const items = {
+    10000001: { slug: 'c1' }, 10000002: { slug: 'r1' }, 10000003: { slug: 'c2' },
+    10000004: { slug: 'r2' }, 11501: { slug: 'w1' }, 12501: { slug: 'w2' },
+  };
+  const entries = [
+    { type: 301, start: '2024-01-01 00:00:00', end: '2024-02-01 00:00:00', up: ['10000001'], up4: ['10000002'] },
+    { type: 400, start: '2024-01-01 00:00:00', end: '2024-02-01 00:00:00', up: ['10000003'], up4: ['10000004'] },
+    { type: 302, start: '2024-01-01 00:00:00', end: '2024-02-01 00:00:00', up: ['11501'], up4: ['12501'] },
+  ];
+  const ce = paimonBannerPeriods(entries.filter((e) => e.type === 301 || e.type === 400), items);
+  assert.equal(ce.length, 1); // 同期合併成一期
+  assert.deepEqual([...ce[0].featured].sort(), ['c1', 'c2']);
+  assert.deepEqual([...ce[0].featuredRare].sort(), ['r1', 'r2']);
+  const we = paimonBannerPeriods(entries.filter((e) => e.type === 302), items);
+  assert.equal(we.length, 1);
+  assert.deepEqual(we[0].featured, ['w1']);
+  assert.deepEqual(we[0].featuredRare, ['w2']);
+});
+
+test('paimonComputeCounter：墊數／rate／rateoff 與 paimon.moe 原始碼邏輯一致（手算案例）', () => {
+  const start = Math.floor(new Date(2024, 0, 1).getTime() / 1000);
+  const end = Math.floor(new Date(2024, 1, 1).getTime() / 1000);
+  const periods = [{ start, end, featured: ['up_char'], featuredRare: ['up_rare'] }];
+  const pulls = [
+    { time: '2024-01-01 00:00:01', type: 'weapon', code: '301', id: 'w3a', rank: 3 },
+    { time: '2024-01-01 00:00:02', type: 'weapon', code: '301', id: 'w3b', rank: 3 },
+    { time: '2024-01-01 00:00:03', type: 'character', code: '301', id: 'off_char', rank: 4 },
+    { time: '2024-01-01 00:00:04', type: 'weapon', code: '301', id: 'w3c', rank: 3 },
+    { time: '2024-01-01 00:00:05', type: 'character', code: '301', id: 'up_rare', rank: 4 },
+    { time: '2024-01-01 00:00:06', type: 'character', code: '301', id: 'off_char5', rank: 5 },
+    { time: '2024-01-01 00:00:07', type: 'character', code: '301', id: 'up_char', rank: 5 },
+    { time: '2024-01-01 00:00:08', type: 'weapon', code: '301', id: 'w3d', rank: 3 },
+  ];
+  const out = paimonComputeCounter(pulls, periods, true);
+  assert.equal(out.total, 8);
+  assert.equal(out.legendary, 1); // 最後一抽後距上次 5 星 1 抽
+  assert.equal(out.rare, 3); // 距上次 4 星 3 抽（5 星不重置 4 星墊）
+  assert.deepEqual(out.guaranteed, { legendary: false, rare: false });
+  assert.deepEqual(out.rateoff.legendary, { total: 2, win: 0, lose: 1, prevPity: 1, totalPityFeatured: 7, avgPityFeatured: 7, featuredTotal: 1, maxStreak: 0, currentStreak: 0 });
+  assert.deepEqual(out.rateoff.rare, { win: 0, lose: 1, maxStreak: 0, currentStreak: 0 });
+  assert.deepEqual(out.pulls[2], { type: 'character', code: '301', id: 'off_char', time: '2024-01-01 00:00:03', pity: 3, rate: 0 });
+  assert.equal(out.pulls[4].pity, 2);
+  assert.equal(out.pulls[4].rate, 2); // 大保底 4 星
+  assert.equal(out.pulls[5].pity, 6);
+  assert.equal(out.pulls[5].rate, 0); // 輸 50/50
+  assert.equal(out.pulls[6].pity, 1);
+  assert.equal(out.pulls[6].rate, 2); // 大保底 5 星
+  assert.equal(out.pulls[0].pity, 1);
+  assert.ok(!('rate' in out.pulls[0])); // 3 星沒有 rate
+  // 常駐池不算 rate：同樣 pulls、total／墊數相同，沒有 guaranteed／rateoff、pulls 沒有 rate
+  const std = paimonComputeCounter(pulls, periods, false);
+  assert.equal(std.total, 8);
+  assert.equal(std.legendary, 1);
+  assert.equal(std.rare, 3);
+  assert.ok(!('guaranteed' in std) && !('rateoff' in std));
+  assert.ok(std.pulls.every((p) => !('rate' in p)));
+});
+
+test('exportPaimonMoe：結構／千星奇遇排除／計數器／字典與範例備份檔一致（合成資料）', () => {
+  const items = {
+    10000001: { slug: 'up_char', name: 'UP角' },
+    10000002: { slug: 'up_rare', name: 'UP四星' },
+    10000003: { slug: 'off_char', name: '非UP角' },
+    20000001: { slug: 'w3', name: '三星武器' },
+    20000002: { slug: 'w3b', name: '三星武器B' },
+  };
+  const banners = [
+    { type: 301, start: '2024-01-01 00:00:00', end: '2024-02-01 00:00:00', up: ['10000001'], up4: ['10000002'] },
+    { type: 400, start: '2024-01-01 00:00:00', end: '2024-02-01 00:00:00', up: ['10000003'], up4: ['10000002'] },
+  ];
+  const rows = [
+    { uid: '888918815', gacha_type: '301', item_id: '10000001', time: '2024-01-07 10:00:00', name: 'UP角', item_type: 'character', rank_type: '5', id: '10' },
+    { uid: '888918815', gacha_type: '301', item_id: '20000001', time: '2024-01-07 10:00:00', name: '三星武器', item_type: 'weapon', rank_type: '3', id: '9' },
+    { uid: '888918815', gacha_type: '400', item_id: '10000003', time: '2024-01-06 10:00:00', name: '非UP角', item_type: 'character', rank_type: '5', id: '8' },
+    { uid: '888918815', gacha_type: '200', item_id: '20000002', time: '2024-01-05 10:00:00', name: '三星武器B', item_type: 'weapon', rank_type: '3', id: '7' },
+    { uid: '888918815', gacha_type: '1000', item_id: '250101', time: '2024-01-04 10:00:00', name: '未知', item_type: 'weapon', rank_type: '3', id: '6' },
+    { uid: '888918815', gacha_type: '301', item_id: '10000002', time: '2024-01-03 10:00:00', name: 'UP四星', item_type: 'character', rank_type: '4', id: '5' },
+  ];
+  const out = exportPaimonMoe(rows, '888918815', items, banners);
+  // 頂層鍵順序同範例檔（字母順序），沒有武器池計數器（沒有 302 紀錄）
+  assert.deepEqual(Object.keys(out), ['ar', 'characters', 'collectables-updated', 'converted', 'info', 'list', 'locale', 'update-time', 'weapons', 'wish-counter-character-event', 'wish-counter-setting', 'wish-counter-standard', 'wish-uid', 'wl']);
+  assert.equal(out.ar, 60);
+  assert.equal(out.wl, 9);
+  assert.equal(out.locale, 'zh');
+  assert.equal(out['collectables-updated'], true);
+  assert.strictEqual(out['wish-uid'], 888918815);
+  assert.deepEqual(out.info, { uid: '888918815', lang: 'zh-cn', export_time: out.info.export_time, export_timestamp: out.info.export_timestamp, export_app: 'ChiGacha', export_app_version: '0.1.0', uigf_version: 'v4.0' });
+  assert.match(out.info.export_time, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  assert.ok(Number.isInteger(out.info.export_timestamp) && out.info.export_timestamp > 1700000000000);
+  // list：1000 池排除、時間倒序、站內時間加 8 小時、欄位順序同範例檔
+  assert.equal(out.list.length, 5);
+  assert.deepEqual(Object.keys(out.list[0]), ['uid', 'gacha_type', 'item_id', 'count', 'time', 'name', 'lang', 'item_type', 'rank_type', 'id', '_isoTime', 'uigf_gacha_type']);
+  assert.deepEqual(out.list[0], { uid: '888918815', gacha_type: '301', item_id: '', count: '1', time: '2024-01-07 18:00:00', name: 'UP角', lang: 'zh-cn', item_type: '角色', rank_type: '5', id: '10', _isoTime: '2024-01-07T18:00:00', uigf_gacha_type: '301' });
+  const row400 = out.list.find((r) => r.id === '8');
+  assert.equal(row400.gacha_type, '400'); // gacha_type 保留 400
+  assert.equal(row400.uigf_gacha_type, '301'); // uigf 欄位寫 301，與範例檔一致
+  // 計數器：角色池 4 抽（301 三抽＋400 一抽）、常駐 1 抽；同一秒的兩抽按站內倒序反轉回時間順序
+  const ce = out['wish-counter-character-event'];
+  assert.equal(ce.total, 4);
+  assert.equal(ce.legendary, 0);
+  assert.equal(ce.rare, 3);
+  assert.deepEqual(ce.guaranteed, { legendary: false, rare: false });
+  assert.deepEqual(ce.rateoff.legendary, { total: 2, win: 2, lose: 0, prevPity: 2, totalPityFeatured: 4, avgPityFeatured: 2, featuredTotal: 2, maxStreak: 2, currentStreak: 2 });
+  assert.deepEqual(ce.rateoff.rare, { win: 1, lose: 0, maxStreak: 1, currentStreak: 1 });
+  assert.equal(ce.pulls[0].id, 'up_rare'); // 時間升序第一抽
+  assert.equal(ce.pulls[0].rate, 1);
+  assert.equal(ce.pulls[2].id, 'w3'); // 同一秒：三星先、五星後（站內倒序反轉）
+  assert.equal(ce.pulls[3].id, 'up_char');
+  const std = out['wish-counter-standard'];
+  assert.deepEqual(Object.keys(std), ['total', 'legendary', 'rare', 'pulls']);
+  assert.equal(std.total, 1);
+  assert.equal(std.pulls[0].pity, 1);
+  // 字典：免費角 default 1、抽到的 wish 計數、武器另算
+  assert.equal(Object.keys(out.characters).length, 12); // 9 免費角＋3 抽到的角
+  assert.deepEqual(out.characters.amber, { default: 1, wish: 0, manual: 0 });
+  assert.deepEqual(out.characters.up_char, { default: 0, wish: 1, manual: 0 });
+  assert.deepEqual(out.characters.off_char, { default: 0, wish: 1, manual: 0 });
+  assert.deepEqual(Object.keys(out.weapons).sort(), ['w3', 'w3b']);
+  assert.deepEqual(out.weapons.w3, { default: 0, manual: 0, wish: 1 });
+  // 沒有 slug 的非 1000 池紀錄直接報錯（不無聲丟資料）、UID 錯誤報錯
+  assert.throws(() => exportPaimonMoe([{ gacha_type: '301', item_id: '99999999', time: '2024-01-01 00:00:00', rank_type: '5', id: '1' }], '888918815', items, banners), /沒有 99999999/);
+  assert.throws(() => exportPaimonMoe(rows, 'abc', items, banners), /UID 格式不正確/);
+});
+
+test('exportPaimonMoe：真實檔案——1814 抽匯出 1725 筆，計數器與站上統計一致', () => {
+  const parsed = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e', { metadata: JSON.parse(readWeb('metadata-hk4e.json')) });
+  assert.equal(parsed.records.length, 1814);
+  const items = JSON.parse(readWeb('paimon-items.json'));
+  const banners = JSON.parse(readWeb('banners.json'));
+  const out = exportPaimonMoe(parsed.records, parsed.uid, items, banners.hk4e);
+  assert.equal(out.list.length, 1725); // 1814 − 89 千星奇遇
+  assert.ok(out.list.every((r) => r.gacha_type !== '1000'));
+  const ce = out['wish-counter-character-event'];
+  const std = out['wish-counter-standard'];
+  assert.equal(ce.total, 1334);
+  assert.equal(std.total, 391);
+  assert.ok(!('wish-counter-weapon-event' in out)); // 沒有武器池紀錄
+  assert.equal(ce.legendary, 2); // 目前 5 星墊
+  assert.equal(ce.rare, 4); // 目前 4 星墊
+  assert.equal(std.legendary, 6);
+  assert.equal(std.rare, 9);
+  // 不歪率 7 勝／15 次＝46.7%（與站上一致）
+  assert.equal(ce.rateoff.legendary.win, 7);
+  assert.equal(ce.rateoff.legendary.lose, 8);
+  assert.equal(ce.rateoff.legendary.featuredTotal, 15);
+  assert.equal(ce.rateoff.legendary.avgPityFeatured, 88.8);
+  // 字典：角色 58（51 抽到＋7 未抽到的免費角）、武器 34；wish 總數＝list 總數
+  assert.equal(Object.keys(out.characters).length, 58);
+  assert.equal(Object.keys(out.weapons).length, 34);
+  const wishChars = Object.values(out.characters).reduce((s, c) => s + c.wish, 0);
+  const wishWeaps = Object.values(out.weapons).reduce((s, c) => s + c.wish, 0);
+  assert.equal(wishChars, 172);
+  assert.equal(wishWeaps, 1553);
+  assert.equal(wishChars + wishWeaps, 1725);
+  // list 時間倒序、全部是伺服器時間（站內時間＋8 小時：最早一抽 2023-10-01 21:36:37）
+  assert.equal(out.list.at(-1).time, '2023-10-01 21:36:37');
+  assert.ok(out.list.every((r) => r.lang === 'zh-cn' && r.item_id === '' && r.count === '1'));
+});
+
+test('exportPaimonMoeText／paimonMoeFilename：緊湊 JSON、無結尾換行、檔名同備份檔', () => {
+  const rows = [{ uid: '1', gacha_type: '301', item_id: '10000003', time: '2026-01-01 00:00:00', name: '測試角', item_type: 'character', rank_type: '5', id: '1' }];
+  const items = { 10000003: { slug: 'test_char', name: '测试角' } };
+  const text = exportPaimonMoeText(rows, '888918815', items, []);
+  assert.ok(!text.includes('\n')); // 緊湊 JSON（無縮排），與範例備份檔一致
+  assert.ok(!text.endsWith('\n')); // 無結尾換行
+  assert.equal(JSON.parse(text)['wish-counter-character-event'].total, 1);
+  assert.equal(paimonMoeFilename(), 'paimon-moe-local-data.json');
+});
+
 test('wwArchiveTimeToUtcIso：站內 UTC-8 存檔時間加 8 小時回 UTC ISO', () => {
   assert.equal(wwArchiveTimeToUtcIso('2024-07-22 04:53:57'), '2024-07-22T12:53:57+00:00');
   assert.equal(wwArchiveTimeToUtcIso('2024-07-22 20:00:00'), '2024-07-23T04:00:00+00:00'); // 跨日
@@ -437,6 +615,38 @@ test('exportWuWaTracker：站內 data-ww.json 匯出後池數／關鍵墊數與�
   assert.ok(p1Tail3.length > 0);
   assert.ok(p1Tail3.every((r) => r.resourceType === 'Weapon'));
   assert.ok(byPool[3].filter((r) => r.qualityLevel === 3).every((r) => r.resourceType === 'Item'));
+});
+
+test('exportWuWaTrackerProfile：與齊的 wuwatracker-profiles 匯出檔（0.0.2）結構一致', () => {
+  const out = exportWuWaTrackerProfile('700040763');
+  // 頂層只有 data／version／lastUpdated／syncVersion（順序同齊貼的檔案）
+  assert.deepEqual(Object.keys(out), ['data', 'version', 'lastUpdated', 'syncVersion']);
+  assert.equal(out.version, '0.0.2');
+  assert.equal(out.syncVersion, 0);
+  assert.match(out.lastUpdated, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  // data 只有一筆 profile，欄位順序同齊貼的檔案
+  assert.equal(out.data.length, 1);
+  const p = out.data[0];
+  assert.deepEqual(Object.keys(p), ['playerId', 'achievements', 'items', 'todos', 'queryArgs']);
+  assert.equal(p.playerId, '700040763');
+  assert.deepEqual(p.achievements, []);
+  assert.deepEqual(p.items, []);
+  assert.deepEqual(p.todos, []);
+  assert.deepEqual(Object.keys(p.queryArgs), ['playerId', 'recordId', 'serverId', 'languageCode', 'serverArea']);
+  assert.equal(p.queryArgs.playerId, '700040763');
+  // recordId／serverId 是 Convene 連結的當次值、站內不存，這裡寫空字串（見 core.mjs 註解）
+  assert.equal(p.queryArgs.recordId, '');
+  assert.equal(p.queryArgs.serverId, '');
+  assert.equal(p.queryArgs.languageCode, 'en');
+  assert.equal(p.queryArgs.serverArea, 'global');
+  // 文字格式：緊湊 JSON、無結尾換行；檔名同 v4 profiles 匯出檔；UID 數字也接受
+  const text = exportWuWaTrackerProfileText(700040763);
+  assert.ok(!text.includes('\n'));
+  assert.ok(!text.endsWith('\n'));
+  assert.equal(JSON.parse(text).data[0].playerId, '700040763');
+  assert.equal(wuwaTrackerProfileFilename(), 'wuwatracker-profiles.json');
+  assert.throws(() => exportWuWaTrackerProfile('abc'), /UID 格式不正確/);
+  assert.throws(() => exportWuWaTrackerProfile(''), /UID 格式不正確/);
 });
 
 test('exportRngMoe：池型別／卡池 id／墊數／S result／統計與原檔規則一致（合成資料）', () => {
