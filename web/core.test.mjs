@@ -3,11 +3,12 @@
 // 驗證總數、S 數、現墊與已確認的關鍵墊數（見 MEMORY.md）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso,
+  exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
@@ -436,6 +437,147 @@ test('exportWuWaTracker：站內 data-ww.json 匯出後池數／關鍵墊數與�
   assert.ok(p1Tail3.length > 0);
   assert.ok(p1Tail3.every((r) => r.resourceType === 'Weapon'));
   assert.ok(byPool[3].filter((r) => r.qualityLevel === 3).every((r) => r.resourceType === 'Item'));
+});
+
+test('exportRngMoe：池型別／卡池 id／墊數／S result／統計與原檔規則一致（合成資料）', () => {
+  const banners = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  // 2024-07-04 檔期（獨家 UP 1191；1241 是下一檔期 UP，在本檔期算歪）；站內時間是 UTC-8，台北＝站內＋16h
+  const rows = [
+    { uid: '1302202179', gacha_type: '2', item_id: '12013', time: '2024-07-04 00:00:00', rank_type: '2', id: '1' },
+    { uid: '1302202179', gacha_type: '2', item_id: '12005', time: '2024-07-04 01:00:00', rank_type: '2', id: '2' },
+    { uid: '1302202179', gacha_type: '2', item_id: '1061', time: '2024-07-04 02:00:00', rank_type: '3', id: '3' },
+    { uid: '1302202179', gacha_type: '2', item_id: '1191', time: '2024-07-04 03:00:00', rank_type: '4', id: '4' },
+    { uid: '1302202179', gacha_type: '2', item_id: '12008', time: '2024-07-04 04:00:00', rank_type: '2', id: '5' },
+    { uid: '1302202179', gacha_type: '2', item_id: '1241', time: '2024-07-04 05:00:00', rank_type: '4', id: '6' },
+    { uid: '1302202179', gacha_type: '2', item_id: '1191', time: '2024-07-04 06:00:00', rank_type: '4', id: '7' },
+    // 官方型別 1 與 UIGF 2003 都是常駐；UIGF 3001 是邦布；不歪池兩次復刻分屬兩個桶
+    { uid: '1302202179', gacha_type: '1', item_id: '12013', time: '2024-07-04 07:00:00', rank_type: '2', id: '8' },
+    { uid: '1302202179', gacha_type: '2003', item_id: '12005', time: '2024-07-04 08:00:00', rank_type: '3', id: '9' },
+    { uid: '1302202179', gacha_type: '3001', item_id: '12013', time: '2024-07-04 09:00:00', rank_type: '2', id: '10' },
+    { uid: '1302202179', gacha_type: '102', item_id: '12004', time: '2026-01-25 00:00:00', rank_type: '2', id: '11' },
+    { uid: '1302202179', gacha_type: '103', item_id: '12012', time: '2026-08-19 00:00:00', rank_type: '2', id: '12' },
+  ];
+  const out = exportRngMoe(rows, '1302202179', banners);
+  // 頂層只有 version／game／data；profile 固定值與原檔一致
+  assert.deepEqual(Object.keys(out), ['version', 'game', 'data']);
+  assert.equal(out.version, 1);
+  assert.equal(out.game, 'zzz');
+  assert.deepEqual(Object.keys(out.data), ['actionIdx', 'profileIdx', 'profiles', 'curProfileId']);
+  assert.equal(out.data.profileIdx, 2);
+  assert.equal(out.data.curProfileId, 1);
+  const prof = out.data.profiles['1'];
+  assert.deepEqual(Object.keys(prof), ['name', 'id', 'bindUid', 'stores', 'version']);
+  assert.equal(prof.name, 'Default');
+  assert.equal(prof.bindUid, 1302202179);
+  assert.equal(prof.version, 12);
+  const s0 = prof.stores['0'];
+  assert.deepEqual(Object.keys(s0), ['identityHash', 'gachaBanners', 'gachaTypes', 'items', 'lastManualImportUid', 'share', 'itemAppend', 'flags', 'ambiguousPullCount', 'scheduleFingerprint']);
+  assert.deepEqual(s0.share, { name: 'Proxy', profile: 3200000 });
+  assert.deepEqual(s0.itemAppend, { 1011: 1, 1031: 1, 1081: 1 });
+  assert.deepEqual(s0.flags, { full: true });
+  assert.equal(s0.ambiguousPullCount, 0);
+  assert.deepEqual(prof.stores['1'], { itemList: [] });
+  assert.deepEqual(prof.stores['2'], { version: 2, enabled: {}, arcadeEnabled: {}, poEnabled: {} });
+  assert.deepEqual(prof.stores['3'], { version: 1, settings: { player_gender: 'm', inventory_limit: false } });
+  // 獨家 7 筆：時間升序、墊數、S result（UP 1／歪 2／大保底 3）、時間加 8 小時回 UTC
+  const p2001 = s0.items['2001'];
+  assert.equal(p2001.length, 7);
+  assert.deepEqual(p2001[0], { uid: '1', id: 12013, timestamp: Date.parse('2024-07-04T08:00:00Z'), rarity: 2, gacha: 2001001, gachaType: 2001, pity: 0, manual: false, no: 1, result: 0 });
+  assert.deepEqual(p2001[2], { uid: '3', id: 1061, timestamp: Date.parse('2024-07-04T10:00:00Z'), rarity: 3, gacha: 2001001, gachaType: 2001, pity: 3, manual: false, no: 3, result: 0 });
+  assert.deepEqual(p2001[3], { uid: '4', id: 1191, timestamp: Date.parse('2024-07-04T11:00:00Z'), rarity: 4, gacha: 2001001, gachaType: 2001, pity: 4, manual: false, no: 4, result: 1 });
+  assert.deepEqual(p2001[5], { uid: '6', id: 1241, timestamp: Date.parse('2024-07-04T13:00:00Z'), rarity: 4, gacha: 2001001, gachaType: 2001, pity: 2, manual: false, no: 6, result: 2 });
+  assert.deepEqual(p2001[6], { uid: '7', id: 1191, timestamp: Date.parse('2024-07-04T14:00:00Z'), rarity: 4, gacha: 2001001, gachaType: 2001, pity: 1, manual: false, no: 7, result: 3 });
+  assert.deepEqual(s0.gachaTypes['2001'], { id: 2001, lastItemId: '7', count2: 3, count3: 1, count4: 3, avgPityS: 7 / 3, avgPityA: 3, winRate: 0.5, sWinCount: 1, sChallengeCount: 2, pity: { pityS: 0, pityA: 0 }, s_challenge_win_streak: 1, s_challenge_lose_streak: 1 });
+  assert.deepEqual(s0.gachaBanners['2001001'], { id: 2001001, gachaType: 2001, count2: 3, count3: 1, count4: 3, avgPityS: 7 / 3, avgPityA: 3, sWinCount: 1, sChallengeCount: 2, winRate: 0.5, s_challenge_win_streak: 1, s_challenge_lose_streak: 1 });
+  // 池型別對照：官方 1／UIGF 2003 → 1001；UIGF 3001 → 5001；不歪池兩次復刻分桶
+  assert.equal(s0.items['1001'].length, 2);
+  assert.equal(s0.items['1001'][0].gacha, 1001001);
+  assert.equal(s0.items['5001'][0].gacha, 5001001);
+  assert.equal(s0.items['12001'][0].gacha, 2002001);
+  assert.equal(s0.items['13001'][0].gacha, 3002004);
+  assert.deepEqual(Object.keys(s0.gachaBanners), ['1001001', '2001001', '2002001', '3002004', '5001001']);
+  // 卡池 id 對照（檔期順序→序號）：2025-07-16 是 2001027、2026-02-06 是 2001045
+  assert.equal(rngMoeBannerId(banners, 2001, '2025-07-16 00:00:00'), 2001027);
+  assert.equal(rngMoeBannerId(banners, 3001, '2025-07-16 00:00:00'), 3001027);
+  assert.equal(rngMoeBannerId(banners, 2001, '2026-02-06 00:00:00'), 2001045);
+  assert.equal(rngMoeBannerId(banners, 1001, '2024-07-04 00:00:00'), 1001001);
+  assert.equal(rngMoeBannerId(banners, 5001, '2024-07-04 00:00:00'), 5001001);
+  // 文字格式：緊湊 JSON、無結尾換行；檔名同原檔；UID 錯誤報錯
+  const text = exportRngMoeText(rows, '1302202179', banners);
+  assert.ok(!text.includes('\n'));
+  assert.ok(!text.endsWith('\n'));
+  assert.equal(JSON.parse(text).data.profiles['1'].bindUid, 1302202179);
+  assert.match(rngMoeFilename('1302202179'), /^zzz-rngmoe-backup_\d{4}-\d{1,2}-\d{1,2}_\d{1,2}_[a-z0-9]{4}\.json$/);
+  assert.throws(() => exportRngMoe(rows, 'abc', banners), /UID 格式不正確/);
+});
+
+test('exportRngMoe：站內 data-zzz.json 匯出後池數／總數／關鍵值與站內一致', () => {
+  const parsed = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
+  assert.equal(parsed.records.length, 3482);
+  const banners = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const s0 = exportRngMoe(parsed.records, parsed.uid, banners).data.profiles['1'].stores['0'];
+  const total = Object.values(s0.items).reduce((a, l) => a + l.length, 0);
+  assert.equal(total, 3482);
+  assert.deepEqual(Object.keys(s0.items), ['1001', '2001', '3001', '5001', '12001', '13001']);
+  assert.equal(s0.items['1001'].length, 616);
+  assert.equal(s0.items['2001'].length, 1655);
+  assert.equal(s0.items['3001'].length, 283);
+  assert.equal(s0.items['5001'].length, 888);
+  assert.equal(s0.items['12001'].length, 20);
+  assert.equal(s0.items['13001'].length, 20);
+  // S 總數 59；獨家不歪率 7/17 與站內 limitedStats 一致；音擎全勝 8/8；連勝敗 3／4 與站內一致
+  const sTotal = Object.values(s0.gachaTypes).reduce((a, g) => a + g.count4, 0);
+  assert.equal(sTotal, 59);
+  assert.equal(s0.gachaTypes['2001'].winRate, 7 / 17);
+  assert.equal(s0.gachaTypes['3001'].winRate, 1);
+  assert.equal(s0.gachaTypes['2001'].s_challenge_win_streak, 3);
+  assert.equal(s0.gachaTypes['2001'].s_challenge_lose_streak, 4);
+  // 關鍵筆：第一隻獨家 S（1261，2001004，墊 76，贏 50/50）；霰落星殿（音擎 3001009，墊 4）
+  assert.deepEqual(s0.items['2001'].find((x) => x.rarity === 4), { uid: '1726628400000103179', id: 1261, timestamp: 1726631288000, rarity: 4, gacha: 2001004, gachaType: 2001, pity: 76, manual: false, no: 76, result: 1 });
+  assert.deepEqual(s0.items['3001'].find((x) => x.id === 14109), { uid: '1726628400000119479', id: 14109, timestamp: 1734581550000, rarity: 4, gacha: 3001009, gachaType: 3001, pity: 4, manual: false, no: 4, result: 1 });
+  // 不歪池兩次復刻分屬兩個桶；獨家／音擎 S 都有 result（無 0）
+  assert.equal(s0.items['12001'][0].gacha, 2002001);
+  assert.equal(s0.items['12001'][19].gacha, 2002004);
+  assert.equal(s0.items['13001'][19].gacha, 3002004);
+  assert.ok(s0.items['2001'].filter((x) => x.rarity === 4).every((x) => x.result !== 0));
+  assert.ok(s0.items['3001'].filter((x) => x.rarity === 4).every((x) => x.result !== 0));
+  // A 的 result 一律 0（站內沒有各池 A UP 名單，無法判定，見 README）
+  assert.ok(Object.values(s0.items).flat().filter((x) => x.rarity === 3).every((x) => x.result === 0));
+});
+
+// 齊的 rng.moe 備份檔在 workspace/user/files 才跑（repo 內沒有，缺檔就跳過、不失敗）。
+const RNG_SAMPLE_URL = new URL('../../user/files/zzz-rngmoe-backup_2026-12-7_20_0kzi.json', import.meta.url);
+test('exportRngMoe：齊的 rng.moe 備份檔還原後再匯出，1592 筆與統計全數一致（A result 除外）', { skip: !existsSync(RNG_SAMPLE_URL) }, () => {
+  const sample = JSON.parse(readFileSync(RNG_SAMPLE_URL, 'utf8'));
+  const s0 = sample.data.profiles['1'].stores['0'];
+  const banners = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const rngToApi = { 1001: '1', 2001: '2', 3001: '3', 5001: '5', 12001: '102', 13001: '103' };
+  const rows = [];
+  for (const [t, list] of Object.entries(s0.items)) {
+    for (const x of list) {
+      const d = new Date(x.timestamp - 8 * 3600 * 1000);
+      rows.push({ id: x.uid, item_id: String(x.id), time: d.toISOString().slice(0, 19).replace('T', ' '), rank_type: String(x.rarity), gacha_type: rngToApi[t] });
+    }
+  }
+  const out = exportRngMoe(rows, '1302202179', banners).data.profiles['1'].stores['0'];
+  // 欄位／順序與原檔一致（A 的 result 除外：站內沒有各池 A UP 名單，一律寫 0）
+  for (const t of Object.keys(s0.items)) {
+    assert.equal(out.items[t].length, s0.items[t].length);
+    for (let i = 0; i < s0.items[t].length; i++) {
+      const e = s0.items[t][i];
+      const g = out.items[t][i];
+      for (const k of ['uid', 'id', 'timestamp', 'rarity', 'gacha', 'gachaType', 'pity', 'no']) assert.equal(g[k], e[k], `${t} #${i} ${k}`);
+      if (e.rarity === 4) assert.equal(g.result, e.result, `${t} #${i} S result`);
+      else assert.equal(g.result, 0);
+    }
+  }
+  assert.deepEqual(out.gachaTypes, s0.gachaTypes);
+  assert.deepEqual(out.gachaBanners, s0.gachaBanners);
+  // 固定欄位與原檔一致
+  assert.equal(out.identityHash, s0.identityHash);
+  assert.equal(out.scheduleFingerprint, s0.scheduleFingerprint);
+  assert.deepEqual(out.share, s0.share);
+  assert.deepEqual(out.itemAppend, s0.itemAppend);
 });
 
 test('exportCsv 欄位與 HoYo.Gacha 一致', () => {

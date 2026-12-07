@@ -4,6 +4,7 @@ import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename, summarize, poolLabel,
   exportWuWaTrackerText, wuwaTrackerFilename,
+  exportRngMoeText, rngMoeFilename, buildBannerIndex,
   orderedPools, poolStats,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
@@ -187,6 +188,11 @@ $('#exportHoyoBuddyBtn')?.addEventListener('click', () => {
 $('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   download(wuwaTrackerFilename(d.uid), exportWuWaTrackerText(d.records, d.uid), 'application/json');
+});
+// zzz.rng.moe 格式：只有絕區零頁有這個按鈕（其他遊戲沒有，用 ?. 守著）
+$('#exportRngMoeBtn')?.addEventListener('click', () => {
+  const d = state.bundle;
+  download(rngMoeFilename(d.uid), exportRngMoeText(d.records, d.uid, buildBannerIndex(d.banners)), 'application/json');
 });
 $('#exportCsvBtn').addEventListener('click', () => {
   const d = state.bundle;

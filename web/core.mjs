@@ -911,6 +911,307 @@ export function hoyoBuddyFilename(uid) {
   return `${uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_${suffix}.json`;
 }
 
+// ---- Paimon.moe 格式匯出（原神）----
+//
+// 照 paimon.moe 的本地備份檔（paimon-moe-local-data.json）結構：
+//   {ar, characters, collectables-updated, converted, info, list, locale,
+//    update-time, weapons, wish-counter-character-event, wish-counter-setting,
+//    wish-counter-standard, wish-uid, wl}
+// 沒有 wish-counter-weapon-event（站上目前沒有武器池紀錄；有 302 紀錄時才會出現）。
+// 對照齊的範例備份檔 paimon-moe-local-data_18_ukst.json（UID 888918815，
+// 2024-08-29 轉檔、2026-06-21 匯出，提瓦特小助手 v3.0.0、UIGF v2.2）。
+// 計數器演算法完整照抄 paimon.moe 原始碼（MadeBaruna/paimon-moe
+// src/routes/wish/import.svelte 的 processWishes，含卡池查表與 rateoff 累計）：
+// 用範例檔驗證過——拿範例 list 截至 2024-12-11 的紀錄重算，角色池 716 筆與
+// 常駐池 189 筆的 pity／rate／保底狀態與範例檔存的計數器完全一致
+// （唯一差異是範例檔是舊版格式：rateoff.legendary 缺 total／prevPity／
+// totalPityFeatured／avgPityFeatured／featuredTotal 五欄、常駐池的 pulls 沒有
+// rate 欄位，匯出照現行原始碼寫齊全）。
+//   - 墊數：5 星墊與 4 星墊獨立算（5 星不重置 4 星墊、4 星不重置 5 星墊）；3 星 pity 固定 1。
+//   - rate（只有角色／武器池有）：0 輸 50/50、1 贏 50/50、2 大保底必中，
+//     rate = guaranteed（上次是否歪）+ winRateOff（這次是否 UP）。
+//   - 卡池查表：按時間找卡池，301／400 同期合併查（paimon.moe 每期只有一條
+//     卡池紀錄，featured 同時含兩個池的 5 星、featuredRare 同時含 4 星 UP）；
+//     查不到下一期就沿用上一期（卡池空檔期的抽卡沿用前一期，與原始碼一致）。
+//   - avgPityFeatured：paimon.moe 原始碼無零保護（featuredTotal 為 0 時是 NaN，
+//     JSON 寫成 null），這裡照抄不另加保護。
+// list 每筆欄位順序同範例檔：uid、gacha_type、item_id（永遠 ''，paimon.moe
+// 不用 item_id、只認名字）、count（'1'）、time、name（簡體中文）、lang（'zh-cn'）、
+// item_type（簡體「角色」／「武器」）、rank_type、id、_isoTime、uigf_gacha_type
+// （400 池寫 '301'，與範例檔一致；gacha_type 本身保留 '400'）。
+// 名字與 slug 的對照表在 web/paimon-items.json（item_id → {slug, name}，
+// slug 取自 paimon.moe 的 characters.js／weaponList.js，name 取自 zh.json 簡體名）。
+// characters／weapons 字典：wish＝實際抽到次數（範例檔那份是舊的、凍結在轉檔時；
+// 這裡照最新紀錄重算），免費角 default 1（amber、kaeya、lisa、barbara、xiangling、
+// traveler_anemo／geo／electro／dendro，與範例檔一致）。
+// 千星奇遇（1000 池）排除：paimon.moe 沒有此池型、沒有物品資料也沒有計數器
+// （89 抽，含 63 筆 25xxxx／27xxxx 未知物品）；匯出只含 301／400／200／302。
+// ar／wl 取自齊自己的範例備份檔（60／9）。
+// 文字格式同範例檔：緊湊 JSON（無縮排）、無結尾換行。檔名 paimon-moe-local-data.json。
+
+// 免費送的角色（paimon.moe characters 字典裡 default: 1 的九個，與範例檔一致）。
+const PAIMON_FREE_CHARACTERS = ['amber', 'kaeya', 'lisa', 'traveler_geo', 'traveler_anemo', 'barbara', 'xiangling', 'traveler_electro', 'traveler_dendro'];
+// 齊自己的 ar／世界等級（取自他的 paimon-moe 備份範例檔）。
+const PAIMON_AR = 60;
+const PAIMON_WL = 9;
+
+/** 'YYYY-MM-DD HH:MM:SS' → unix 秒（本地時間，與 paimon.moe 的 dayjs 解析一致）；格式不對回 null。 */
+function paimonTimeToUnix(time) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(String(time || '').trim());
+  if (!m) return null;
+  return Math.floor(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() / 1000);
+}
+
+/**
+ * 卡池期表：把 banners.json 某池型的條目按 start 分組（301／400 同期合併、302 另算），
+ * 每期 {start, end, featured: [slug], featuredRare: [slug]}，按 start 升序。
+ * featured 用 up 的 slug、featuredRare 用 up4 的 slug（up4 見 banners.json，取自 paimon.moe 的 banners.js）。
+ */
+export function paimonBannerPeriods(bannerEntries, items) {
+  const byStart = new Map();
+  for (const e of bannerEntries || []) {
+    const start = paimonTimeToUnix(e.start);
+    const end = paimonTimeToUnix(e.end);
+    if (start == null || end == null) continue;
+    if (!byStart.has(e.start)) byStart.set(e.start, { start, end, featured: new Set(), featuredRare: new Set() });
+    const p = byStart.get(e.start);
+    p.end = Math.max(p.end, end);
+    for (const id of e.up || []) {
+      const it = items?.[String(id)];
+      if (it?.slug) p.featured.add(it.slug);
+    }
+    for (const id of e.up4 || []) {
+      const it = items?.[String(id)];
+      if (it?.slug) p.featuredRare.add(it.slug);
+    }
+  }
+  return [...byStart.values()].sort((a, b) => a.start - b.start)
+    .map((p) => ({ start: p.start, end: p.end, featured: [...p.featured], featuredRare: [...p.featuredRare] }));
+}
+
+/**
+ * paimon.moe 計數器（照抄 import.svelte processWishes，見上方註解）。
+ * pulls：時間升序 [{time, type: 'character'|'weapon', code: '301'|'400'|'200'|'302', id: slug, rank: 3|4|5}]。
+ * periods：paimonBannerPeriods() 的結果（與 withRate 的池型對應）。
+ * withRate：角色／武器池 true（算 rate／guaranteed／rateoff），常駐池 false。
+ * 查不到卡池時視為不在 UP（paimon.moe 原始碼會直接報錯中斷匯入；這裡不讓匯出整批失敗）。
+ */
+export function paimonComputeCounter(pulls, periods, withRate) {
+  let rateOn = withRate;
+  let rateUp = false;
+  let rateUpRare = false;
+  const rateOffLegendary = { total: 0, win: 0, lose: 0, prevPity: 0, totalPityFeatured: 0, avgPityFeatured: 0, featuredTotal: 0, maxStreak: 0, currentStreak: 0 };
+  const rateOffRare = { win: 0, lose: 0, maxStreak: 0, currentStreak: 0 };
+  let currentBanner = null;
+  let currentBannerIndex = -1;
+  let lastBanner;
+  let lastBannerIndex;
+  let rare = 0;
+  let legendary = 0;
+  let latestLegendary = null;
+  let latestRare = null;
+  const out = [];
+  for (const p of pulls) {
+    rare++;
+    legendary++;
+    const row = { type: p.type, code: p.code, id: p.id, time: p.time, pity: 0 };
+    if (rateOn) {
+      const unixTime = paimonTimeToUnix(p.time);
+      if (unixTime == null) {
+        rateOn = false; // 照 paimon.moe：時間解析失敗就整段不算 rate
+      } else if (currentBanner === null || currentBanner.end < unixTime) {
+        lastBannerIndex = currentBannerIndex;
+        let found = null;
+        for (let i = currentBannerIndex + 1; i < periods.length; i++) {
+          if (unixTime >= periods[i].start && unixTime < periods[i].end) { found = { index: i, banner: periods[i] }; break; }
+        }
+        if (found === null) {
+          currentBannerIndex = lastBannerIndex;
+          currentBanner = lastBanner; // 查不到下一期就沿用上一期
+        } else {
+          currentBanner = found.banner;
+          currentBannerIndex = found.index;
+          lastBanner = currentBanner;
+        }
+      }
+    }
+    const rank = Number(p.rank) || 0;
+    if (rank === 5) {
+      if (rateOn) {
+        const guaranteed = rateUp;
+        const winRateOff = currentBanner ? currentBanner.featured.includes(p.id) : false;
+        rateUp = !winRateOff;
+        row.rate = (guaranteed ? 1 : 0) + (winRateOff ? 1 : 0);
+        rateOffLegendary.total++;
+        if (rateUp) {
+          rateOffLegendary.lose++;
+          rateOffLegendary.maxStreak = Math.max(rateOffLegendary.maxStreak, rateOffLegendary.currentStreak);
+          rateOffLegendary.currentStreak = 0;
+        } else if (!guaranteed) {
+          rateOffLegendary.totalPityFeatured += legendary;
+          rateOffLegendary.featuredTotal++;
+          rateOffLegendary.win++;
+          rateOffLegendary.currentStreak++;
+        }
+        if (row.rate === 2) {
+          rateOffLegendary.totalPityFeatured += rateOffLegendary.prevPity + legendary;
+          rateOffLegendary.featuredTotal++;
+        }
+        rateOffLegendary.prevPity = legendary;
+      }
+      latestLegendary = row;
+      row.pity = legendary;
+      legendary = 0;
+    } else if (rank === 4) {
+      if (rateOn) {
+        const guaranteed = rateUpRare;
+        const winRateOff = currentBanner ? currentBanner.featuredRare.includes(p.id) : false;
+        rateUpRare = !winRateOff;
+        row.rate = (guaranteed ? 1 : 0) + (winRateOff ? 1 : 0);
+        if (rateUpRare) {
+          rateOffRare.lose++;
+          rateOffRare.maxStreak = Math.max(rateOffRare.maxStreak, rateOffRare.currentStreak);
+          rateOffRare.currentStreak = 0;
+        } else if (!guaranteed) {
+          rateOffRare.win++;
+          rateOffRare.currentStreak++;
+        }
+      }
+      latestRare = row;
+      row.pity = rare;
+      rare = 0;
+    } else {
+      row.pity = 1;
+    }
+    out.push(row);
+  }
+  const data = { total: out.length, legendary, rare, pulls: out };
+  if (rateOn) {
+    rateOffLegendary.maxStreak = Math.max(rateOffLegendary.maxStreak, rateOffLegendary.currentStreak);
+    rateOffLegendary.avgPityFeatured = rateOffLegendary.totalPityFeatured / rateOffLegendary.featuredTotal;
+    rateOffRare.maxStreak = Math.max(rateOffRare.maxStreak, rateOffRare.currentStreak);
+    data.guaranteed = {
+      legendary: latestLegendary !== null ? latestLegendary.rate === 0 : false,
+      rare: latestRare !== null ? latestRare.rate === 0 : false,
+    };
+    data.rateoff = { legendary: rateOffLegendary, rare: rateOffRare };
+  }
+  return data;
+}
+
+/**
+ * 匯出 Paimon.moe 本地備份檔。
+ * records：站內原神紀錄（parseImportFile 後的格式，須有 gacha_type／item_id／time／rank_type／id／item_type）。
+ * items：paimon-items.json（item_id → {slug, name}）。
+ * banners：banners.json 的 hk4e 陣列。
+ * 千星奇遇（1000 池）直接排除（見上方註解）；1000 以外沒有 slug 的紀錄直接報錯，
+ * 不無聲丟資料。回傳值頂層鍵順序同範例檔（字母順序）。
+ */
+export function exportPaimonMoe(records, uid, items, banners) {
+  const numUid = Number(uid);
+  if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  if (!items || typeof items !== 'object') throw new Error('缺少 paimon-moe 物品對照表（paimon-items.json）');
+  const hk4e = Array.isArray(banners) ? banners : banners?.hk4e;
+  if (!Array.isArray(hk4e)) throw new Error('缺少卡池表（banners.json 的 hk4e）');
+  const byPool = { 301: [], 400: [], 200: [], 302: [] };
+  const listRows = [];
+  const charWish = new Map();
+  const weapWish = new Map();
+  for (const r of records || []) {
+    const gt = String(r.gacha_type);
+    if (gt === '1000') continue; // 千星奇遇：paimon.moe 沒有此池，直接排除
+    if (!Object.hasOwn(byPool, gt)) throw new Error(`不支援匯出 Paimon.moe 格式的池型：${gt}`);
+    const it = items[String(r.item_id)];
+    if (!it?.slug || !it?.name) throw new Error(`Paimon.moe 沒有 ${r.item_id}（${r.name || '未知物品'}）的資料，無法匯出；請先更新 paimon-items.json`);
+    const isWeapon = r.item_type === 'weapon' || r.item_type === '武器';
+    byPool[gt].push({
+      time: String(r.time),
+      type: isWeapon ? 'weapon' : 'character',
+      code: gt,
+      id: it.slug,
+      rank: Number(r.rank_type) || 0,
+    });
+    const wish = isWeapon ? weapWish : charWish;
+    wish.set(it.slug, (wish.get(it.slug) || 0) + 1);
+    listRows.push({
+      uid: String(numUid),
+      gacha_type: gt,
+      item_id: '',
+      count: '1',
+      time: String(r.time),
+      name: it.name,
+      lang: 'zh-cn',
+      item_type: isWeapon ? '武器' : '角色',
+      rank_type: String(r.rank_type),
+      id: String(r.id),
+      _isoTime: String(r.time).replace(' ', 'T'),
+      uigf_gacha_type: gt === '400' ? '301' : gt,
+    });
+  }
+  // 時間升序；同一秒的抽按站內倒序反轉回時間順序（站內是時間倒序存檔，
+  // paimon.moe 的 combined 是時間升序；同一秒內順序反了會算錯 4 星墊）。
+  const chrono = (arr) => arr
+    .map((p, i) => ({ ...p, _i: i }))
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : b._i - a._i))
+    .map(({ _i, ...p }) => p);
+  const charPeriods = paimonBannerPeriods(hk4e.filter((e) => e.type === 301 || e.type === 400), items);
+  const weapPeriods = paimonBannerPeriods(hk4e.filter((e) => e.type === 302), items);
+  const ce = paimonComputeCounter(chrono([...byPool[301], ...byPool[400]]), charPeriods, true);
+  const std = paimonComputeCounter(chrono(byPool[200]), charPeriods, false);
+  const wePulls = chrono(byPool[302]);
+  const we = wePulls.length ? paimonComputeCounter(wePulls, weapPeriods, true) : null;
+  const characters = {};
+  for (const slug of PAIMON_FREE_CHARACTERS) {
+    characters[slug] = { default: 1, wish: charWish.get(slug) || 0, manual: 0 };
+  }
+  for (const slug of [...charWish.keys()].sort()) {
+    if (characters[slug]) continue;
+    characters[slug] = { default: 0, wish: charWish.get(slug), manual: 0 };
+  }
+  const weapons = {};
+  for (const slug of [...weapWish.keys()].sort()) {
+    weapons[slug] = { default: 0, manual: 0, wish: weapWish.get(slug) };
+  }
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const out = {
+    ar: PAIMON_AR,
+    characters,
+    'collectables-updated': true,
+    converted: now.toISOString(),
+    info: {
+      uid: String(numUid),
+      lang: 'zh-cn',
+      export_time: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+      export_timestamp: now.getTime(),
+      export_app: 'ChiGacha',
+      export_app_version: '0.1.0',
+      uigf_version: 'v4.0',
+    },
+    list: sortRecordsDesc(listRows),
+    locale: 'zh',
+    'update-time': now.toISOString(),
+    weapons,
+    'wish-counter-character-event': ce,
+    'wish-counter-setting': { firstTime: false, manualInput: false },
+    'wish-counter-standard': std,
+  };
+  if (we) out['wish-counter-weapon-event'] = we;
+  out['wish-uid'] = numUid;
+  out.wl = PAIMON_WL;
+  return out;
+}
+
+/** Paimon.moe 匯出檔文字（緊湊 JSON、無結尾換行，與範例備份檔位元組格式一致）。 */
+export function exportPaimonMoeText(records, uid, items, banners) {
+  return JSON.stringify(exportPaimonMoe(records, uid, items, banners));
+}
+
+/** Paimon.moe 匯出檔名（與 paimon.moe 的「Download Data」備份檔同名）。 */
+export function paimonMoeFilename() {
+  return 'paimon-moe-local-data.json';
+}
+
 // ---- WuWaTracker 格式匯出（鳴潮）----
 //
 // 照 WuWaTracker 匯出檔（wuwatracker-pulls_{uid}.json）的結構一模一樣
@@ -1021,6 +1322,235 @@ export function exportWuWaTrackerText(records, uid) {
 /** WuWaTracker 匯出檔名（與原檔同格式）。 */
 export function wuwaTrackerFilename(uid) {
   return `wuwatracker-pulls_${uid}.json`;
+}
+
+// ── zzz.rng.moe 匯出（絕區零專用） ──
+// 格式對照齊的 rng.moe 備份檔 zzz-rngmoe-backup_2026-12-7_20_0kzi.json（version 1、game 'zzz'）：
+// 頂層 {version: 1, game: 'zzz', data: {actionIdx, profileIdx: 2, profiles: {'1': {...}}, curProfileId: 1}}；
+// profile 內 stores：0 是抽卡本體（identityHash／gachaBanners／gachaTypes／items／lastManualImportUid／
+// share／itemAppend／flags／ambiguousPullCount／scheduleFingerprint），1 是 itemList（空陣列）、
+// 2 是版本開關（全空）、3 是設定（player_gender 'm'、inventory_limit false）。
+// 池型別：官方 1→1001 常駐、2→2001 獨家、3→3001 音擎、5→5001 邦布；
+// UIGF 2003→1001、2001→2001、2002→3001、3001→5001；不歪池 102→12001、103→13001。
+// 卡池 id：常駐 1001001、邦布 5001001（單一桶）；獨家／音擎是 2001000／3001000＋序號，
+// 序號按卡池開始時間順序對照站上 JS 的 banner 圖檔 key（2001001_mellow_waveride.webp …
+// 2001072_burning_night_into_day.webp），以備份檔 1592 筆全數驗算、0 誤差；
+// 不歪池復刻桶：第 1 次 2002001／3002001、第 2 次 2002004／3002004。
+// result：B 與常駐／邦布／不歪池一律 0；獨家／音擎 S：1＝贏 50/50、2＝歪、3＝大保底必 UP
+// （classifyLimitedPull＋大保底狀態機，與 limitedStats 同邏輯，備份檔 S 全數吻合）；
+// 獨家／音擎 A：站內沒有各池 A UP 名單、無法判定，寫 0（不影響任何統計，見 README；
+// 4 星對錯齊說沒那麼重要）。pity：B＝0、A＝距上次 A／S 的抽數、S＝距上次 S 的抽數；
+// no＝池內時間升序編號。統計公式（與備份檔存值逐項驗算一致）：winRate＝S 結果 1 數／
+// （1＋2 數），非限定池 0；avgPityS／avgPityA＝S／A pity 平均（無則 0）；
+// 現墊＝距上次 S／A 或 S 的抽數；s_challenge_win_streak／lose_streak＝S 挑戰最長連勝／
+// 連敗（結果 3 大保底不打斷連勝敗）。時間：站內 UTC-8 存檔加 8 小時回真 UTC 毫秒
+// （與 WuWaTracker 匯出同規則）；卡池檔期比對用台北時間（toTaipeiTime，站內存檔加 16 小時）。
+// identityHash／scheduleFingerprint：推導方式未公開（不是 UID 的 crc32／md5／sha1），
+// 沿用齊備份檔的值（同一帳號、同一卡池表版本）；rng.moe 匯入時若不認，站上再改。
+const RNG_MOE_POOLS = [1001, 2001, 3001, 5001, 12001, 13001];
+const NAP_TO_RNGMOE_TYPE = {
+  1: 1001, 2003: 1001,
+  2: 2001, 2001: 2001,
+  3: 3001, 2002: 3001,
+  5: 5001, 3001: 5001,
+  102: 12001, 103: 13001,
+};
+// 獨家／音擎卡池序號表（rng.moe 站上 JS 的 banner 圖檔 key 順序）：第 N 個獨家檔期（開始時間順）取第 N 個。
+const RNG_MOE_SERIALS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 64, 66, 68, 70, 72];
+// 齊的 rng.moe 備份檔（同一 UID、同一卡池表版本）的 profile 固定值。
+const RNG_MOE_IDENTITY_HASH = '286c3cf6';
+const RNG_MOE_SCHEDULE_FINGERPRINT = '9c34607f';
+
+/** rng.moe 卡池 id：池型別＋抽卡時間（台北）→ banner id；需要 buildBannerIndex 產生的索引。 */
+export function rngMoeBannerId(bannerIndex, rngType, timeStr) {
+  if (rngType === 1001) return 1001001;
+  if (rngType === 5001) return 5001001;
+  const nap = bannerIndex?.nap || [];
+  const t = toTaipeiTime(timeStr);
+  if (rngType === 12001 || rngType === 13001) {
+    // 不歪池復刻桶：102 檔期按開始時間順序，第 1 次 2002001／3002001、第 2 次 2002004／3002004
+    const reruns = nap.filter((b) => b.type === 102).map((b) => b.start).sort();
+    let idx = 0;
+    for (let i = 0; i < reruns.length; i++) if (reruns[i] <= t) idx = i;
+    return (rngType === 12001 ? 2002001 : 3002001) + 3 * idx;
+  }
+  // 獨家／音擎：2001 檔期開始時間順序 → 序號表（音擎與同檔期獨家共用序號）
+  const slots = nap.filter((b) => b.type === 2001).map((b) => b.start).sort();
+  let idx = 0;
+  for (let i = 0; i < slots.length; i++) if (slots[i] <= t) idx = i;
+  const serial = idx < RNG_MOE_SERIALS.length
+    ? RNG_MOE_SERIALS[idx]
+    : RNG_MOE_SERIALS[RNG_MOE_SERIALS.length - 1] + 2 * (idx - RNG_MOE_SERIALS.length + 1);
+  return (rngType === 2001 ? 2001000 : 3001000) + serial;
+}
+
+/** 一池／一卡池的 rng.moe 統計（與備份檔存值公式一致）。 */
+function rngMoeStats(rows, limited, pityS, pityA, lastItemId) {
+  let count2 = 0;
+  let count3 = 0;
+  let count4 = 0;
+  let sumS = 0;
+  let sumA = 0;
+  let nS = 0;
+  let nA = 0;
+  let sWin = 0;
+  let sChal = 0;
+  let maxWin = 0;
+  let maxLose = 0;
+  let curWin = 0;
+  let curLose = 0;
+  for (const x of rows) {
+    if (x.rarity === 2) count2++;
+    else if (x.rarity === 3) { count3++; sumA += x.pity; nA++; }
+    else if (x.rarity === 4) {
+      count4++; sumS += x.pity; nS++;
+      if (!limited) continue;
+      if (x.result === 1) { sWin++; sChal++; curWin++; curLose = 0; maxWin = Math.max(maxWin, curWin); }
+      else if (x.result === 2) { sChal++; curLose++; curWin = 0; maxLose = Math.max(maxLose, curLose); }
+      // result 3（大保底）：不打斷連勝／連敗
+    }
+  }
+  return {
+    count2, count3, count4,
+    avgPityS: nS ? sumS / nS : 0,
+    avgPityA: nA ? sumA / nA : 0,
+    sWinCount: sWin,
+    sChallengeCount: sChal,
+    winRate: limited && sChal ? sWin / sChal : 0,
+    pityS, pityA, lastItemId,
+    s_challenge_win_streak: maxWin,
+    s_challenge_lose_streak: maxLose,
+  };
+}
+
+/** 站內絕區零紀錄 → zzz.rng.moe 備份檔物件（version 1）。records 用站內格式（rank_type 2/3/4、gacha_type 官方或 UIGF）。 */
+export function exportRngMoe(records, uid, bannerIndex) {
+  const numUid = Number(uid);
+  if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  // 池內時間升序（同秒按 id）；站內是時間倒序，先重排
+  const sorted = (records || []).slice().sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+  // 全池 UP S 名單（classifyLimitedPull 回 unknown 時的退路：出現在任一卡池 UP 名單算 UP）
+  const upSets = new Map();
+  for (const p of [2001, 2002]) {
+    const s = new Set();
+    for (const b of bannerIndex?.nap || []) if (b.type === p) for (const id of b.up) s.add(String(id));
+    upSets.set(p, s);
+  }
+  const items = {};
+  const lastS = {};
+  const lastA = {};
+  const guaranteed = { 2001: false, 3001: false };
+  const bannerRows = new Map();
+  for (const t of RNG_MOE_POOLS) { items[t] = []; lastS[t] = 0; lastA[t] = 0; }
+  for (const r of sorted) {
+    const rngType = NAP_TO_RNGMOE_TYPE[Number(r.gacha_type)];
+    if (!rngType) continue; // 不認得的池型別不匯出
+    const rank = Number(r.rank_type) || 0; // 站內絕區零 rank 是官方 2/3/4＝rng.moe rarity
+    const poolRows = items[rngType];
+    const no = poolRows.length + 1;
+    const pity = rank === 4 ? no - lastS[rngType] : rank === 3 ? no - lastA[rngType] : 0;
+    let result = 0;
+    if (rank === 4 && (rngType === 2001 || rngType === 3001)) {
+      const apiType = rngType === 2001 ? 2001 : 2002;
+      let cls = classifyLimitedPull(bannerIndex, 'nap', apiType, r.item_id, r.time);
+      if (cls === 'unknown') cls = upSets.get(apiType)?.has(String(r.item_id)) ? 'up' : 'off';
+      if (cls === 'up') { result = guaranteed[rngType] ? 3 : 1; guaranteed[rngType] = false; }
+      else { result = 2; guaranteed[rngType] = true; }
+    }
+    const bannerId = rngMoeBannerId(bannerIndex, rngType, r.time);
+    const row = {
+      uid: String(r.id),
+      id: Number(r.item_id),
+      timestamp: Date.parse(String(r.time).replace(' ', 'T') + 'Z') + 8 * 3600 * 1000,
+      rarity: rank,
+      gacha: bannerId,
+      gachaType: rngType,
+      pity,
+      manual: false,
+      no,
+      result,
+    };
+    poolRows.push(row);
+    if (!bannerRows.has(bannerId)) bannerRows.set(bannerId, []);
+    bannerRows.get(bannerId).push(row);
+    if (rank >= 3) lastA[rngType] = no;
+    if (rank === 4) lastS[rngType] = no;
+  }
+  const gachaTypes = {};
+  for (const t of RNG_MOE_POOLS) {
+    const rows = items[t];
+    const st = rngMoeStats(rows, t === 2001 || t === 3001, rows.length - lastS[t], rows.length - lastA[t], rows.length ? rows[rows.length - 1].uid : '');
+    gachaTypes[t] = {
+      id: t,
+      lastItemId: st.lastItemId,
+      count2: st.count2, count3: st.count3, count4: st.count4,
+      avgPityS: st.avgPityS, avgPityA: st.avgPityA,
+      winRate: st.winRate, sWinCount: st.sWinCount, sChallengeCount: st.sChallengeCount,
+      pity: { pityS: st.pityS, pityA: st.pityA },
+      s_challenge_win_streak: st.s_challenge_win_streak,
+      s_challenge_lose_streak: st.s_challenge_lose_streak,
+    };
+  }
+  const gachaBanners = {};
+  for (const id of [...bannerRows.keys()].sort((a, b) => a - b)) {
+    const rows = bannerRows.get(id);
+    const st = rngMoeStats(rows, rows[0].gachaType === 2001 || rows[0].gachaType === 3001, 0, 0, '');
+    gachaBanners[id] = {
+      id, gachaType: rows[0].gachaType,
+      count2: st.count2, count3: st.count3, count4: st.count4,
+      avgPityS: st.avgPityS, avgPityA: st.avgPityA,
+      sWinCount: st.sWinCount, sChallengeCount: st.sChallengeCount,
+      winRate: st.winRate,
+      s_challenge_win_streak: st.s_challenge_win_streak,
+      s_challenge_lose_streak: st.s_challenge_lose_streak,
+    };
+  }
+  return {
+    version: 1,
+    game: 'zzz',
+    data: {
+      actionIdx: Date.now(),
+      profileIdx: 2,
+      profiles: {
+        1: {
+          name: 'Default',
+          id: 1,
+          bindUid: numUid,
+          stores: {
+            0: {
+              identityHash: RNG_MOE_IDENTITY_HASH,
+              gachaBanners,
+              gachaTypes,
+              items,
+              lastManualImportUid: 0,
+              share: { name: 'Proxy', profile: 3200000 },
+              itemAppend: { 1011: 1, 1031: 1, 1081: 1 },
+              flags: { full: true },
+              ambiguousPullCount: 0,
+              scheduleFingerprint: RNG_MOE_SCHEDULE_FINGERPRINT,
+            },
+            1: { itemList: [] },
+            2: { version: 2, enabled: {}, arcadeEnabled: {}, poEnabled: {} },
+            3: { version: 1, settings: { player_gender: 'm', inventory_limit: false } },
+          },
+          version: 12,
+        },
+      },
+      curProfileId: 1,
+    },
+  };
+}
+
+/** zzz.rng.moe 匯出檔文字（緊湊 JSON、無結尾換行，與原檔位元組格式一致）。 */
+export function exportRngMoeText(records, uid, bannerIndex) {
+  return JSON.stringify(exportRngMoe(records, uid, bannerIndex));
+}
+
+/** zzz.rng.moe 匯出檔名（與原檔同格式：zzz-rngmoe-backup_YYYY-M-D_H_隨機4碼.json）。 */
+export function rngMoeFilename(uid) {
+  const now = new Date();
+  const rand = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+  return `zzz-rngmoe-backup_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}_${now.getHours()}_${rand}.json`;
 }
 
 /** 匯出 CSV（欄位與 HoYo.Gacha 匯出一致，可再匯回）。 */
