@@ -1352,54 +1352,50 @@ export function wuwaTrackerFilename(uid) {
   return `wuwatracker-pulls_${uid}.json`;
 }
 
-// ── WuWaTracker Profile 匯出（v4 profiles 檔，鳴潮專用） ──
-// 格式對照齊的 wuwatracker-profiles 匯出檔（version '0.0.2'）：
-// 頂層 {data: [{playerId, achievements: [], items: [], todos: [],
-// queryArgs: {playerId, recordId, serverId, languageCode: 'en', serverArea: 'global'}}],
-// version: '0.0.2', lastUpdated, syncVersion: 0}；檔名 wuwatracker-profiles.json。
-// v4 的 pulls（wuwatracker-pulls_{uid}.json，0.0.1-beta，見上）與 profiles 是兩個檔，
-// 要用 Data Settings 的 Import Profile／Import Pull History 各匯一次。
-// 只匯 pulls 時，若站上沒有該 playerId 的有效 profile，就報
-// "Your active profile ID is invalid. We're changing it to Guest."，
-// 所以要先匯這個 profile 檔註冊 profile，再匯 pulls 檔。
-// recordId／serverId 是 Convene 連結帶的當次值（約 10–20 分鐘過期），
-// 站內不存（record_id 只留記憶體），這裡寫空字串；下次在 WuWaTracker
-// 貼新的 Convene 連結匯入時它會自己更新，profile 本人只認 playerId。
-const WUWA_TRACKER_PROFILE_VERSION = '0.0.2';
+// ── WuWaTracker 設定檔匯出（鳴潮專用） ──
+// 格式對照齊 2026-12-07 從現行站（v4.8.34）匯出的設定檔
+// （檔名 {uid}_{YYYY-M-D}_wuwatracker-profile_{H}_{隨機4碼}.json）：
+// 單一 profile 物件 {id, siteVersion: 'v4.8.34', version: 2,
+// achievements: [], items: [], todos: [], createdAt}，沒有 queryArgs——
+// 設定檔只認 id（playerId），queryArgs（recordId／serverId）是 Convene 連結的
+// 當次值，下次在 WuWaTracker 貼新連結匯喚取紀錄時它會自己更新。
+// WuWaTracker 設定頁只有兩個匯入入口：匯入設定檔（對應這個檔）、
+// 匯入喚取紀錄（對應 wuwatracker-pulls_{uid}.json，見上）；喚取紀錄檔裡
+// 沒有 playerId，匯入時是掛在目前啟用的設定檔上，所以沒有有效的設定檔
+// 就會報 "Your active profile ID is invalid. We're changing it to Guest."，
+// 要先匯設定檔再匯喚取紀錄。
+// 先前 0.0.2 data 陣列格式（{data: [{playerId, ..., queryArgs}], version: '0.0.2',
+// lastUpdated, syncVersion: 0}）是 v4.0 時代（2025-04）的 profiles 備份，
+// 現行站的匯出設定檔已改成這個單一物件格式，舊格式不再出。
+const WUWA_TRACKER_SITE_VERSION = 'v4.8.34';
+const WUWA_TRACKER_PROFILE_VERSION = 2;
 
-/** 站內鳴潮 UID → WuWaTracker v4 profiles 檔物件（0.0.2，與齊的匯出檔同結構）。 */
+/** 站內鳴潮 UID → WuWaTracker 設定檔物件（v4.8.34 單一 profile 格式）。 */
 export function exportWuWaTrackerProfile(uid) {
   const strUid = String(uid ?? '').trim();
   const numUid = Number(strUid);
   if (!strUid || !Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
   return {
-    data: [{
-      playerId: strUid,
-      achievements: [],
-      items: [],
-      todos: [],
-      queryArgs: {
-        playerId: strUid,
-        recordId: '',
-        serverId: '',
-        languageCode: 'en',
-        serverArea: 'global',
-      },
-    }],
+    id: strUid,
+    siteVersion: WUWA_TRACKER_SITE_VERSION,
     version: WUWA_TRACKER_PROFILE_VERSION,
-    lastUpdated: new Date().toISOString(),
-    syncVersion: 0,
+    achievements: [],
+    items: [],
+    todos: [],
+    createdAt: new Date().toISOString(),
   };
 }
 
-/** WuWaTracker Profile 匯出檔文字（緊湊 JSON、無結尾換行）。 */
+/** WuWaTracker 設定檔匯出檔文字（緊湊 JSON、無結尾換行）。 */
 export function exportWuWaTrackerProfileText(uid) {
   return JSON.stringify(exportWuWaTrackerProfile(uid));
 }
 
-/** WuWaTracker Profile 匯出檔名（與 v4 profiles 匯出檔同名）。 */
-export function wuwaTrackerProfileFilename() {
-  return 'wuwatracker-profiles.json';
+/** WuWaTracker 設定檔匯出檔名（與現行站匯出檔同格式：{uid}_{YYYY-M-D}_wuwatracker-profile_{H}_{隨機4碼}.json）。 */
+export function wuwaTrackerProfileFilename(uid) {
+  const now = new Date();
+  const rand = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+  return `${uid}_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}_wuwatracker-profile_${now.getHours()}_${rand}.json`;
 }
 
 // ── zzz.rng.moe 匯出（絕區零專用） ──
@@ -1666,7 +1662,7 @@ export function rngMoeFilename(uid) {
 // 卡池 id：原檔已知的沿用（見 SRS_BANNER_MAP）；原檔沒有的（2026-05-15 之後的新
 //   卡池、以及原檔沒抽到的舊卡池）按卡池開始時間順編（11 號池 2121 起、12 號池
 //   3068 起、21 號池 5002）——僅匯出用、未經官方證實；以後站內卡池表新增條目時，
-//   匯出自動按同規則續編（以已編最大號＋1）。
+//   匯出只對「實際有抽卡的條目」按同規則續編（以已編最大號＋1），空條目不佔號。
 // 卡池比對：站內卡池時間是 UTC+8 寫法、站內抽卡時間是 UTC，開始時間減 8 小時後
 //   再比（與 toTaipeiTime 的＋16 小時不同：站內崩鐵時間就是 UTC，＋16 小時會把
 //   卡池開始前 8 小時內的抽誤判到新卡池，實測 27 筆 3／4 星受影響、0 筆 5 星；
@@ -1827,7 +1823,9 @@ export function exportStarRailStation(records, uid, bannerIndex) {
     const p = Number(r.gacha_type);
     if (Number.isInteger(p) && !knownPools.has(p)) throw new Error(`不支援的池型別：${r.gacha_type}`);
   }
-  // 卡池條目 → SRS id：表裡有的用表裡的；表裡沒有的（以後新增的卡池）按開始時間順編。
+  // 卡池條目 → SRS id：表裡有的用表裡的；表裡沒有的（以後新增的卡池）只對「實際有
+  // 抽卡的條目」按開始時間順編（空條目不佔號，避免未來新卡池編號跳號、也避免
+  // fallback 號與官方真實編號衝突）。
   const entryIds = new Map();
   const maxIdByType = new Map();
   for (const [k, ids] of Object.entries(SRS_BANNER_MAP)) {
@@ -1838,12 +1836,7 @@ export function exportStarRailStation(records, uid, bannerIndex) {
   const slots = [];
   for (const e of (bannerIndex.hkrpg || []).slice().sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))) {
     const k = `${e.type}:${e.start}`;
-    if (!entryIds.has(k)) {
-      const next = (maxIdByType.get(e.type) || 0) + 1;
-      entryIds.set(k, [next]);
-      maxIdByType.set(e.type, next);
-    }
-    slots.push({ pool: e.type, startMs: srsTimeToMs(e.start) - 8 * 3600 * 1000, ids: entryIds.get(k), up: e.up || new Set(), key: k });
+    slots.push({ pool: e.type, startMs: srsTimeToMs(e.start) - 8 * 3600 * 1000, ids: entryIds.get(k) || null, up: e.up || new Set(), key: k, hasPulls: false });
   }
   const slotFor = (pool, t) => {
     let best = null;
@@ -1857,6 +1850,22 @@ export function exportStarRailStation(records, uid, bannerIndex) {
     }
     return best;
   };
+  // 預掃：標記哪些卡池條目實際有抽卡，再只對這些未映射條目按開始時間順編新號
+  //（slots 已按開始時間排序，依序編號即為順編）。
+  for (const r of rows) {
+    const slot = slotFor(Number(r.gacha_type), srsTimeToMs(r.time));
+    if (slot) slot.hasPulls = true;
+  }
+  for (const type of [1, 2, 11, 12, 21, 22]) {
+    let next = (maxIdByType.get(type) || 0) + 1;
+    for (const s of slots) {
+      if (s.pool !== type || s.ids || !s.hasPulls) continue;
+      s.ids = [next];
+      entryIds.set(s.key, [next]);
+      maxIdByType.set(type, next);
+      next += 1;
+    }
+  }
   // 某卡池的 5 星 UP 表（並行卡池用 SRS_MERGED_UP5 的分配，否則用條目的 up）。
   const up5For = (slot, gid) => {
     if (!slot) return new Set();

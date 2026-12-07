@@ -210,24 +210,24 @@ $('#exportPaimonMoeBtn')?.addEventListener('click', async () => {
     say(`匯出失敗：${e.message}`, false);
   }
 });
-// WuWaTracker 格式：只有鳴潮頁有這個按鈕（原／鐵／絕沒有，用 ?. 守著）
+// WuWaTracker 喚取紀錄：只有鳴潮頁有這個按鈕（原／鐵／絕沒有，用 ?. 守著）
 $('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   try {
     const name = wuwaTrackerFilename(d.uid);
     download(name, exportWuWaTrackerText(d.records, d.uid), 'application/json');
-    say(`已匯出 WuWaTracker 格式：${d.records.length} 抽（${name}）`);
+    say(`已匯出 WuWaTracker 喚取紀錄：${d.records.length} 抽（${name}）`);
   } catch (e) {
     say(`匯出失敗：${e.message}`, false);
   }
 });
-// WuWaTracker Profile 格式：只有鳴潮頁有這個按鈕（v4 要先有 profile 才能匯 pulls，見 core.mjs 註解）
+// WuWaTracker 設定檔：只有鳴潮頁有這個按鈕（要先匯設定檔再匯喚取紀錄，見 core.mjs 註解）
 $('#exportWuWaTrackerProfileBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   try {
-    const name = wuwaTrackerProfileFilename();
+    const name = wuwaTrackerProfileFilename(d.uid);
     download(name, exportWuWaTrackerProfileText(d.uid), 'application/json');
-    say(`已匯出 WuWaTracker Profile 格式（${name}）`);
+    say(`已匯出 WuWaTracker 設定檔（${name}）`);
   } catch (e) {
     say(`匯出失敗：${e.message}`, false);
   }

@@ -11,10 +11,12 @@ import {
   exportPaimonMoe, exportPaimonMoeText, paimonMoeFilename, paimonComputeCounter, paimonBannerPeriods, paimonSiteTimeToServerTime,
   exportWuWaTrackerProfile, exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId, triggerDownload,
+  exportStarRailStation, exportStarRailStationText, starRailStationFilename,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
 } from './core.mjs';
+import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
 
 const readWeb = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 
@@ -617,34 +619,23 @@ test('exportWuWaTracker：站內 data-ww.json 匯出後池數／關鍵墊數與�
   assert.ok(byPool[3].filter((r) => r.qualityLevel === 3).every((r) => r.resourceType === 'Item'));
 });
 
-test('exportWuWaTrackerProfile：與齊的 wuwatracker-profiles 匯出檔（0.0.2）結構一致', () => {
+test('exportWuWaTrackerProfile：與齊 2026-12-07 從現行站匯出的設定檔（v4.8.34）結構一致', () => {
   const out = exportWuWaTrackerProfile('700040763');
-  // 頂層只有 data／version／lastUpdated／syncVersion（順序同齊貼的檔案）
-  assert.deepEqual(Object.keys(out), ['data', 'version', 'lastUpdated', 'syncVersion']);
-  assert.equal(out.version, '0.0.2');
-  assert.equal(out.syncVersion, 0);
-  assert.match(out.lastUpdated, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  // data 只有一筆 profile，欄位順序同齊貼的檔案
-  assert.equal(out.data.length, 1);
-  const p = out.data[0];
-  assert.deepEqual(Object.keys(p), ['playerId', 'achievements', 'items', 'todos', 'queryArgs']);
-  assert.equal(p.playerId, '700040763');
-  assert.deepEqual(p.achievements, []);
-  assert.deepEqual(p.items, []);
-  assert.deepEqual(p.todos, []);
-  assert.deepEqual(Object.keys(p.queryArgs), ['playerId', 'recordId', 'serverId', 'languageCode', 'serverArea']);
-  assert.equal(p.queryArgs.playerId, '700040763');
-  // recordId／serverId 是 Convene 連結的當次值、站內不存，這裡寫空字串（見 core.mjs 註解）
-  assert.equal(p.queryArgs.recordId, '');
-  assert.equal(p.queryArgs.serverId, '');
-  assert.equal(p.queryArgs.languageCode, 'en');
-  assert.equal(p.queryArgs.serverArea, 'global');
-  // 文字格式：緊湊 JSON、無結尾換行；檔名同 v4 profiles 匯出檔；UID 數字也接受
+  // 頂層只有 id／siteVersion／version／achievements／items／todos／createdAt（順序同齊上傳的檔案）
+  assert.deepEqual(Object.keys(out), ['id', 'siteVersion', 'version', 'achievements', 'items', 'todos', 'createdAt']);
+  assert.equal(out.id, '700040763');
+  assert.equal(out.siteVersion, 'v4.8.34');
+  assert.equal(out.version, 2);
+  assert.deepEqual(out.achievements, []);
+  assert.deepEqual(out.items, []);
+  assert.deepEqual(out.todos, []);
+  assert.match(out.createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  // 文字格式：緊湊 JSON、無結尾換行；檔名同現行站設定檔匯出檔；UID 數字也接受
   const text = exportWuWaTrackerProfileText(700040763);
   assert.ok(!text.includes('\n'));
   assert.ok(!text.endsWith('\n'));
-  assert.equal(JSON.parse(text).data[0].playerId, '700040763');
-  assert.equal(wuwaTrackerProfileFilename(), 'wuwatracker-profiles.json');
+  assert.equal(JSON.parse(text).id, '700040763');
+  assert.match(wuwaTrackerProfileFilename('700040763'), /^700040763_\d{4}-\d{1,2}-\d{1,2}_wuwatracker-profile_\d{1,2}_[a-z0-9]{4}\.json$/);
   assert.throws(() => exportWuWaTrackerProfile('abc'), /UID 格式不正確/);
   assert.throws(() => exportWuWaTrackerProfile(''), /UID 格式不正確/);
 });
@@ -1538,4 +1529,161 @@ test('triggerDownload：click 拋錯時 a 仍要從 DOM 移除、錯誤往上拋
   };
   assert.throws(() => triggerDownload(doc, 't.json', 'x', 'application/json', { revokeDelayMs: 60000 }), /click 被瀏覽器擋下/);
   assert.deepEqual(events, ['append', 'click', 'remove']);
+});
+
+test('exportStarRailStation：小型合成案例，result／pity 狀態機正確', () => {
+  const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  // 2026-05-13 卡池條目（SRS 2120）：up 1505、up4 1110／1206／1210
+  const rows = [
+    { gacha_type: '11', item_id: '20001', time: '2026-05-13 04:00:00', rank_type: '3', id: '1' },
+    { gacha_type: '11', item_id: '1110', time: '2026-05-13 04:01:00', rank_type: '4', id: '2' },
+    { gacha_type: '11', item_id: '1505', time: '2026-05-13 04:02:00', rank_type: '5', id: '3' },
+    { gacha_type: '11', item_id: '1101', time: '2026-05-13 04:03:00', rank_type: '5', id: '4' },
+    { gacha_type: '11', item_id: '1505', time: '2026-05-13 04:04:00', rank_type: '5', id: '5' },
+    { gacha_type: '11', item_id: '1206', time: '2026-05-13 04:05:00', rank_type: '4', id: '6' },
+    { gacha_type: '11', item_id: '1001', time: '2026-05-13 04:06:00', rank_type: '4', id: '7' },
+  ];
+  const out = exportStarRailStation(rows, '1000000001', bi);
+  const w2 = out.data.stores['1_warp-v2'];
+  // 頂層結構：版本 2、profile id 固定 d25d5845、storageActionIdx 為毫秒時間戳
+  assert.equal(out.version, 2);
+  assert.equal(out.profiles['1'].id, 'd25d5845');
+  assert.equal(out.data.stores['1_warp-social'].name, '1000000001');
+  assert.ok(typeof out.storageActionIdx === 'number' && out.storageActionIdx > 1700000000000);
+  // items 倒序（pullNo 降序）
+  const items = w2.items_11;
+  assert.equal(items.length, 7);
+  assert.equal(items[0].pullNo, 7);
+  assert.equal(items[6].pullNo, 1);
+  assert.deepEqual(items.map((x) => x.gachaId), [2120, 2120, 2120, 2120, 2120, 2120, 2120]);
+  // 逐筆（照 pullNo 升序對）：[pity4, pity5, result, sort]
+  const asc = items.slice().reverse();
+  assert.deepEqual(asc.map((x) => [x.pity4, x.pity5, x.result, x.sort]), [
+    [1, 1, 0, 999999999], // 3 星：無 50/50
+    [2, 2, 2, 999999998], // 4 星 UP 1110：贏
+    [1, 3, 2, 999999997], // 5 星 UP 1505：贏（pity4 不重算，只記距上次 4 星 1 抽）
+    [2, 1, 4, 999999996], // 5 星歪 1101：輸，大保底
+    [3, 1, 3, 999999995], // 5 星 UP 1505：大保底必 UP
+    [4, 1, 2, 999999994], // 4 星 UP 1206：贏
+    [1, 2, 4, 999999993], // 4 星非 UP 1001：輸
+  ]);
+  // 池級聚合
+  const t11 = w2.types['11'];
+  assert.equal(t11.pullCount3, 1);
+  assert.equal(t11.pullCount4, 3);
+  assert.equal(t11.pullCount5, 3);
+  assert.equal(t11.avgPity5, 5 / 3);
+  assert.equal(t11.avgPity4, 7 / 3);
+  assert.equal(t11.avgPity4Char, 7 / 3);
+  assert.equal(t11.avgPity4LC, 0);
+  assert.equal(t11.pity4, 0); // 最後一抽就是 4 星
+  assert.equal(t11.pity5, 2); // 最後一金後 2 抽
+  assert.equal(t11.guarantee5, false);
+  assert.equal(t11.guarantee4, true); // 最後一隻 4 星歪了
+  assert.equal(t11.rateupChallenges, 2);
+  assert.equal(t11.rateupWins, 1);
+  assert.equal(t11.lastItemId, '7');
+  // types 欄位順序與原檔一致
+  assert.deepEqual(Object.keys(t11), ['type', 'lastItemId', 'pullCount3', 'pullCount4', 'pullCount5', 'avgPity4Char', 'avgPity4LC', 'avgPity4', 'avgPity5', 'pity4', 'pity5', 'guarantee5', 'guarantee4', 'rateupChallenges', 'rateupWins', 'advanceInfo']);
+  // 單筆欄位順序與原檔一致
+  assert.deepEqual(Object.keys(items[0]), ['uid', 'itemId', 'timestamp', 'gachaType', 'gachaId', 'rarity', 'manual', 'pity4', 'pity5', 'pullNo', 'result', 'anchorItemId', 'sort']);
+  assert.equal(items[0].manual, false);
+  assert.equal(items[0].anchorItemId, '0');
+});
+
+test('exportStarRailStation：聯動池 4 星一律 result 2、常駐／新手池 5 星 result 0', () => {
+  const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const rows = [
+    { gacha_type: '21', item_id: '1106', time: '2026-07-11 12:00:00', rank_type: '4', id: '1' }, // 聯動角色池 4 星
+    { gacha_type: '21', item_id: '1001', time: '2026-07-11 12:01:00', rank_type: '4', id: '2' }, // 聯動角色池 4 星（非 UP 亦無 50/50）
+    { gacha_type: '1', item_id: '1204', time: '2026-07-11 12:02:00', rank_type: '5', id: '3' }, // 常駐池 5 星
+    { gacha_type: '2', item_id: '1204', time: '2026-07-11 12:03:00', rank_type: '5', id: '4' }, // 新手池 5 星
+  ];
+  const out = exportStarRailStation(rows, '1000000001', bi);
+  const w2 = out.data.stores['1_warp-v2'];
+  assert.equal(w2.items_21[0].result, 2);
+  assert.equal(w2.items_21[1].result, 2);
+  assert.equal(w2.items_1[0].result, 0);
+  assert.equal(w2.items_2[0].result, 0);
+  assert.equal(w2.types['21'].guarantee4, false);
+  assert.equal(w2.types['1'].guarantee5, false);
+});
+
+test('exportStarRailStation：真實檔案 3476 抽，分池與聚合與站上一致', () => {
+  const parsed = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
+  assert.equal(parsed.records.length, 3476);
+  const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const out = exportStarRailStation(parsed.records, parsed.uid, bi);
+  const w2 = out.data.stores['1_warp-v2'];
+  const total = Object.keys(w2).filter((k) => k.startsWith('items_')).reduce((a, k) => a + w2[k].length, 0);
+  assert.equal(total, 3476);
+  // 分池：常駐 741、新手 50、角色池 2168、光錐池 290、聯動角色 159、聯動光錐 68
+  assert.equal(w2.items_1.length, 741);
+  assert.equal(w2.items_2.length, 50);
+  assert.equal(w2.items_11.length, 2168);
+  assert.equal(w2.items_12.length, 290);
+  assert.equal(w2.items_21.length, 159);
+  assert.equal(w2.items_22.length, 68);
+  // 5 星數與站上一致（原 11、鐵 55 中的 35＋4＋3＋1）
+  assert.equal(w2.types['1'].pullCount5, 11);
+  assert.equal(w2.types['2'].pullCount5, 1);
+  assert.equal(w2.types['11'].pullCount5, 35);
+  assert.equal(w2.types['12'].pullCount5, 4);
+  assert.equal(w2.types['21'].pullCount5, 3);
+  assert.equal(w2.types['22'].pullCount5, 1);
+  // 池 11 不歪率 9/22＝40.9%，與站上顯示一致
+  assert.equal(w2.types['11'].rateupChallenges, 22);
+  assert.equal(w2.types['11'].rateupWins, 9);
+  assert.equal(w2.types['12'].rateupChallenges, 3);
+  assert.equal(w2.types['12'].rateupWins, 1);
+  assert.equal(w2.types['21'].rateupChallenges, 2);
+  assert.equal(w2.types['21'].rateupWins, 1);
+  assert.equal(w2.types['22'].rateupChallenges, 1);
+  assert.equal(w2.types['22'].rateupWins, 1);
+  // 池 11 末態：最後一抽是 5 星（pity5 0）、上一隻 4 星歪了（guarantee4 true）
+  assert.equal(w2.types['11'].pity5, 0);
+  assert.equal(w2.types['11'].guarantee4, true);
+  assert.equal(w2.types['11'].guarantee5, false);
+  // 卡池數 48；並行卡池 2015／2016 數量與原 .dat 完全一致
+  assert.equal(Object.keys(w2.banners).length, 48);
+  const count = (g) => (w2.banners[g]?.pullCount3 || 0) + (w2.banners[g]?.pullCount4 || 0) + (w2.banners[g]?.pullCount5 || 0);
+  assert.equal(count(2015), 23);
+  assert.equal(count(2016), 40);
+  // 已知大保底 5 星：昔漣 1502、1310、1303 皆為 result 3（與原 .dat 逐筆比對 42/42 全對）
+  const find5 = (itemId) => Object.keys(w2).filter((k) => k.startsWith('items_')).flatMap((k) => w2[k]).find((x) => x.rarity === 5 && x.itemId === itemId);
+  assert.equal(find5(1502).result, 3);
+  assert.equal(find5(1303).result, 3);
+  assert.equal(find5(1310).result, 3);
+  // items 倒序：pullNo 由池總數遞減到 1
+  assert.equal(w2.items_11[0].pullNo, 2168);
+  assert.equal(w2.items_11[2167].pullNo, 1);
+  assert.equal(w2.items_1[0].pullNo, 741);
+});
+
+test('exportStarRailStationText：檔頭 srs＋可解回，與物件一致；檔名格式同原檔', () => {
+  const parsed = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
+  const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const obj = exportStarRailStation(parsed.records, parsed.uid, bi);
+  const text = 'srs' + compressToUTF16(JSON.stringify(obj));
+  assert.ok(text.startsWith('srs'));
+  assert.deepEqual(JSON.parse(decompressFromUTF16(text.slice(3))), obj);
+  // exportStarRailStationText 走同一條路（storageActionIdx 可能差 1ms，只比結構與總數）
+  const text2 = exportStarRailStationText(parsed.records, parsed.uid, bi);
+  assert.ok(text2.startsWith('srs'));
+  const back = JSON.parse(decompressFromUTF16(text2.slice(3)));
+  assert.equal(back.version, 2);
+  assert.equal(back.data.stores['1_warp-v2'].types['11'].pullCount5, 35);
+  const total = Object.keys(back.data.stores['1_warp-v2']).filter((k) => k.startsWith('items_')).reduce((a, k) => a + back.data.stores['1_warp-v2'][k].length, 0);
+  assert.equal(total, 3476);
+  // 檔名：starrailstation-backup_{年}-{月}-{日}_{時}_{4 碼}.dat（月日不補零）
+  const name = starRailStationFilename('828342901');
+  assert.match(name, /^starrailstation-backup_\d{4}-\d{1,2}-\d{1,2}_\d{1,2}_[a-z0-9]{4}\.dat$/);
+});
+
+test('exportStarRailStation：UID／卡池表／池型別錯誤要報錯', () => {
+  const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const rows = [{ gacha_type: '11', item_id: '1001', time: '2026-05-13 04:00:00', rank_type: '5', id: '1' }];
+  assert.throws(() => exportStarRailStation(rows, 'abc', bi), /UID 格式不正確/);
+  assert.throws(() => exportStarRailStation(rows, '828342901', null), /需要卡池表/);
+  assert.throws(() => exportStarRailStation([{ ...rows[0], gacha_type: '99' }], '828342901', bi), /不支援的池型別/);
 });
