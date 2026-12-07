@@ -1354,7 +1354,7 @@ export function wuwaTrackerFilename(uid) {
 
 // ── WuWaTracker 設定檔匯出（鳴潮專用） ──
 // 格式對照齊 2026-12-07 從現行站（v4.8.34）匯出的設定檔
-// （檔名 {uid}_{YYYY-M-D}_wuwatracker-profile_{H}_{隨機4碼}.json）：
+// （檔名 {uid}_{YYYY-MM-DD}_wuwatracker-profile_{HH}_{隨機4碼}.json）：
 // 單一 profile 物件 {id, siteVersion: 'v4.8.34', version: 2,
 // achievements: [], items: [], todos: [], createdAt}，沒有 queryArgs——
 // 設定檔只認 id（playerId），queryArgs（recordId／serverId）是 Convene 連結的
@@ -1391,11 +1391,12 @@ export function exportWuWaTrackerProfileText(uid) {
   return JSON.stringify(exportWuWaTrackerProfile(uid));
 }
 
-/** WuWaTracker 設定檔匯出檔名（與現行站匯出檔同格式：{uid}_{YYYY-M-D}_wuwatracker-profile_{H}_{隨機4碼}.json）。 */
+/** WuWaTracker 設定檔匯出檔名（與現行站匯出檔同格式：{uid}_{YYYY-MM-DD}_wuwatracker-profile_{HH}_{隨機4碼}.json，月／日／時補 0）。 */
 export function wuwaTrackerProfileFilename(uid) {
   const now = new Date();
   const rand = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
-  return `${uid}_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}_wuwatracker-profile_${now.getHours()}_${rand}.json`;
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${uid}_${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}_wuwatracker-profile_${p2(now.getHours())}_${rand}.json`;
 }
 
 // ── zzz.rng.moe 匯出（絕區零專用） ──

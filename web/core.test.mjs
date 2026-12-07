@@ -635,7 +635,7 @@ test('exportWuWaTrackerProfile：與齊 2026-12-07 從現行站匯出的設定�
   assert.ok(!text.includes('\n'));
   assert.ok(!text.endsWith('\n'));
   assert.equal(JSON.parse(text).id, '700040763');
-  assert.match(wuwaTrackerProfileFilename('700040763'), /^700040763_\d{4}-\d{1,2}-\d{1,2}_wuwatracker-profile_\d{1,2}_[a-z0-9]{4}\.json$/);
+  assert.match(wuwaTrackerProfileFilename('700040763'), /^700040763_\d{4}-\d{2}-\d{2}_wuwatracker-profile_\d{2}_[a-z0-9]{4}\.json$/);
   assert.throws(() => exportWuWaTrackerProfile('abc'), /UID 格式不正確/);
   assert.throws(() => exportWuWaTrackerProfile(''), /UID 格式不正確/);
 });
