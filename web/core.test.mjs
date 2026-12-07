@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
-  exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso,
+  exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso, wwExportResourceId, wwExportName,
   exportPaimonMoe, exportPaimonMoeText, paimonMoeFilename, paimonComputeCounter, paimonBannerPeriods, paimonSiteTimeToServerTime,
   exportWuWaTrackerProfile, exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId, triggerDownload,
@@ -205,13 +205,19 @@ test('parseImportFile：UIGF v4 單一帳號物件版 {hk4e: {uid, list}}、多�
 });
 
 test('parseImportFile：WuWaTracker 原生格式目前不支援（需先轉 UIGF／CSV 再匯入）', () => {
-  // WuWaTracker 匯出是 {data: [[cardPoolType, [records...]], ...]}，不是 UIGF；
-  // 匯入頁只收 UIGF／CSV，轉檔由維護者事先做好（見 data-ww.json）。
+  // WuWaTracker 匯出（舊 0.0.1-beta 的 {data: [[cardPoolType, [records...]], ...]}
+  // 與現行 0.0.2 的 {pulls: [...]}）都不是 UIGF；匯入頁只收 UIGF／CSV，
+  // 轉檔由維護者事先做好（見 data-ww.json）。
   const wuwa = JSON.stringify({
     data: [[1, [{ num: 1, cardPoolType: 1, resourceId: 1203, qualityLevel: 5, name: 'Encore', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:16:26+00:00' }]]],
     version: '0.0.1-beta', lastUpdated: '2025-04-12T09:55:16.958Z',
   });
   assert.throws(() => parseImportFile(wuwa, 'wuwatracker-pulls_700040763.json', 'ww'), /無法識別檔案格式/);
+  const wuwaNew = JSON.stringify({
+    siteVersion: 'v4.8.34', version: '0.0.2', date: '2026-12-07T03:43:59.557Z', playerId: '700040763',
+    pulls: [{ cardPoolType: 1, resourceId: null, qualityLevel: 5, name: 'Encore', time: '2024-07-22T13:16:26+00:00', isSorted: true, group: 4 }],
+  });
+  assert.throws(() => parseImportFile(wuwaNew, 'wuwatracker-pulls_700040763.json', 'ww'), /無法識別檔案格式/);
 });
 
 test('parseImportFile：同一檔案多個不同 UID 帳號要拒絕', () => {
@@ -530,8 +536,8 @@ test('wwArchiveTimeToUtcIso：站內 UTC-8 存檔時間加 8 小時回 UTC ISO',
   assert.throws(() => wwArchiveTimeToUtcIso('not-a-time'), /時間格式不正確/);
 });
 
-test('exportWuWaTracker：欄位／順序／墊數與原檔規則一致（合成資料）', () => {
-  // 故意倒序傳入（站內是時間倒序），驗證匯出會按池內時間升序重排
+test('exportWuWaTracker：現行站 0.0.2 形狀／7 鍵／英文名／null resourceId（合成資料）', () => {
+  // 故意倒序傳入（站內是時間倒序），驗證匯出會重排；同秒兩抽驗 group
   const rows = [
     { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21020013', count: '1', time: '2024-07-22 20:00:00', name: '暗夜長劍．暝光', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721683200000100006' },
     { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '1203', count: '1', time: '2024-07-22 05:16:26', name: '安可', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '1721654186000100005' },
@@ -539,84 +545,101 @@ test('exportWuWaTracker：欄位／順序／墊數與原檔規則一致（合成
     { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '1102', count: '1', time: '2024-07-22 05:11:58', name: '散華', lang: 'zh-tw', item_type: '共鳴者', rank_type: '4', id: '1721653918000100007' },
     { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21030043', count: '1', time: '2024-07-22 04:54:03', name: '遠行者配槍．洞察', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721652843000100002' },
     { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21050013', count: '1', time: '2024-07-22 04:53:57', name: '暗夜矩陣．暝光', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721652837000100001' },
-    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030084', count: '1', time: '2024-12-03 03:29:32', name: '相對論噴流', lang: 'zh-tw', item_type: '武器', rank_type: '4', id: '1733203972000200001' },
-    // 原檔池 2 num 25：2024-12-09 切換日之後的 3 星武器，resourceType 是 'Weapon'（名字取原檔英文）
-    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030023', count: '1', time: '2025-01-01 22:35:58', name: 'Originite: Type III', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '17357781580000200025' },
-    { uid: '700040763', gacha_id: '0', gacha_type: '10', item_id: '1508', count: '1', time: '2026-02-05 12:00:00', name: '露西', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '1770000000001000001' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030084', count: '1', time: '2024-12-03 03:29:32', name: '悖論噴流', lang: 'zh-tw', item_type: '武器', rank_type: '4', id: '1733203972000200001' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030023', count: '1', time: '2025-01-01 22:35:58', name: '源能配槍．測參', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '17357781580000200025' },
+    // 對照表沒有的 item_id：沿用站內名字、resourceId 照寫數字
+    { uid: '700040763', gacha_id: '0', gacha_type: '3', item_id: '99999999', count: '1', time: '2025-06-01 00:00:00', name: '測試物品', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1748736000000300001' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '10', item_id: '1508', count: '1', time: '2026-02-05 12:00:00', name: '千咲', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '1770000000001000001' },
   ];
   const out = exportWuWaTracker(rows, '700040763');
-  // 頂層只有 data／version／lastUpdated／syncVersion（順序同原檔）
-  assert.deepEqual(Object.keys(out), ['data', 'version', 'lastUpdated', 'syncVersion']);
-  assert.equal(out.version, '0.0.1-beta');
-  assert.equal(out.syncVersion, -1);
-  assert.match(out.lastUpdated, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  // 池順序 1,2,3,4,5,6,7,10；沒抽的池是空陣列
-  assert.deepEqual(out.data.map(([p]) => p), [1, 2, 3, 4, 5, 6, 7, 10]);
-  assert.deepEqual(out.data[2][1], []);
-  assert.deepEqual(out.data[6][1], []);
-  const p1 = out.data[0][1];
-  assert.equal(p1.length, 6);
-  // 每筆只有原檔的 12 個欄位（順序同原檔）
-  assert.deepEqual(Object.keys(p1[0]), ['num', 'p4', 'p5', 'cardPoolType', 'resourceId', 'qualityLevel', 'name', 'resourceType', 'count', 'time', 'isSorted', 'group']);
-  // num 連號、時間升序；3 星武器 resourceType 'Item'、時間加 8 小時回 UTC
-  assert.deepEqual(p1[0], { num: 1, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21050013, qualityLevel: 3, name: '暗夜矩陣．暝光', resourceType: 'Item', count: 1, time: '2024-07-22T12:53:57+00:00', isSorted: true, group: 1 });
-  assert.deepEqual(p1[1], { num: 2, p4: 2, p5: 2, cardPoolType: 1, resourceId: 21030043, qualityLevel: 3, name: '遠行者配槍．洞察', resourceType: 'Item', count: 1, time: '2024-07-22T12:54:03+00:00', isSorted: true, group: 1 });
-  // 同一秒的兩抽：4 星先（id 小）、group 1→2；p4 在 4 星後重算
-  assert.deepEqual(p1[2], { num: 3, p4: 3, p5: 3, cardPoolType: 1, resourceId: 1102, qualityLevel: 4, name: '散華', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 1 });
-  assert.deepEqual(p1[3], { num: 4, p4: 1, p5: 4, cardPoolType: 1, resourceId: 21010043, qualityLevel: 3, name: '遠行者長刃．洞察', resourceType: 'Item', count: 1, time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 2 });
-  // 5 星：p4 也重算（距上次 4 星以上 2 抽）、p5 含本抽 5 抽
-  assert.deepEqual(p1[4], { num: 5, p4: 2, p5: 5, cardPoolType: 1, resourceId: 1203, qualityLevel: 5, name: '安可', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:16:26+00:00', isSorted: true, group: 1 });
-  // 5 星後 p4／p5 都從 1 起算；時間跨日
-  assert.deepEqual(p1[5], { num: 6, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21020013, qualityLevel: 3, name: '暗夜長劍．暝光', resourceType: 'Item', count: 1, time: '2024-07-23T04:00:00+00:00', isSorted: true, group: 1 });
-  // 4 星武器 resourceType 'Weapon'；切換日之後的 3 星武器也是 'Weapon'；聯動池 10 照站內池號出
-  assert.equal(out.data[1][1][0].resourceType, 'Weapon');
-  assert.equal(out.data[1][1][0].cardPoolType, 2);
-  assert.equal(out.data[1][1].length, 2);
-  assert.deepEqual(out.data[1][1][1], { num: 2, p4: 1, p5: 2, cardPoolType: 2, resourceId: 21030023, qualityLevel: 3, name: 'Originite: Type III', resourceType: 'Weapon', count: 1, time: '2025-01-02T06:35:58+00:00', isSorted: true, group: 1 });
-  assert.equal(out.data[7][1][0].cardPoolType, 10);
-  assert.equal(out.data[7][1][0].qualityLevel, 5);
-  // 文字格式：緊湊 JSON、無結尾換行；檔名同原檔
+  // 頂層只有 siteVersion／version／date／playerId／pulls（順序同站方檔）
+  assert.deepEqual(Object.keys(out), ['siteVersion', 'version', 'date', 'playerId', 'pulls']);
+  assert.equal(out.siteVersion, 'v4.8.34');
+  assert.equal(out.version, '0.0.2');
+  assert.equal(out.playerId, '700040763');
+  assert.match(out.date, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(out.pulls.length, 10);
+  // 每筆只有站方檔的 7 個欄位（順序同站方檔）
+  for (const p of out.pulls) {
+    assert.deepEqual(Object.keys(p), ['cardPoolType', 'resourceId', 'qualityLevel', 'name', 'time', 'isSorted', 'group']);
+  }
+  // 全域 time 降序；名字是英文、時間加 8 小時回 UTC
+  assert.deepEqual(out.pulls[0], { cardPoolType: 10, resourceId: 1508, qualityLevel: 5, name: 'Chisa', time: '2026-02-05T20:00:00+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[1], { cardPoolType: 3, resourceId: 99999999, qualityLevel: 3, name: '測試物品', time: '2025-06-01T08:00:00+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[2], { cardPoolType: 2, resourceId: 21030023, qualityLevel: 3, name: 'Originite: Type III', time: '2025-01-02T06:35:58+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[3], { cardPoolType: 2, resourceId: 21030084, qualityLevel: 4, name: 'Relativistic Jet', time: '2024-12-03T11:29:32+00:00', isSorted: true, group: 1 });
+  // 時間跨日；安可 resourceId 是 null（站方寫法）
+  assert.deepEqual(out.pulls[4], { cardPoolType: 1, resourceId: 21020013, qualityLevel: 3, name: 'Sword of Night', time: '2024-07-23T04:00:00+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[5], { cardPoolType: 1, resourceId: null, qualityLevel: 5, name: 'Encore', time: '2024-07-22T13:16:26+00:00', isSorted: true, group: 1 });
+  // 同一秒的兩抽：4 星先（id 小）、group 1→2；降序輸出時 group 2 在前
+  assert.deepEqual(out.pulls[6], { cardPoolType: 1, resourceId: 21010043, qualityLevel: 3, name: 'Broadblade of Voyager', time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 2 });
+  assert.deepEqual(out.pulls[7], { cardPoolType: 1, resourceId: 1102, qualityLevel: 4, name: 'Sanhua', time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[8], { cardPoolType: 1, resourceId: 21030043, qualityLevel: 3, name: 'Pistols of Voyager', time: '2024-07-22T12:54:03+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(out.pulls[9], { cardPoolType: 1, resourceId: 21050013, qualityLevel: 3, name: 'Rectifier of Night', time: '2024-07-22T12:53:57+00:00', isSorted: true, group: 1 });
+  // 對照表／null 規則單元檢查
+  assert.equal(wwExportResourceId('1203'), null);
+  assert.equal(wwExportResourceId('1603'), null);
+  assert.equal(wwExportResourceId('21020015'), null);
+  assert.equal(wwExportResourceId('1508'), 1508);
+  assert.equal(wwExportName('1508', '千咲'), 'Chisa');
+  assert.equal(wwExportName('21020056', '不屈命定之冠'), "Defier's Thorn");
+  assert.equal(wwExportName('99999999', '測試物品'), '測試物品');
+  // 文字格式：2 空格縮排、無結尾換行；檔名同站方匯出檔
   const text = exportWuWaTrackerText(rows, '700040763');
-  assert.ok(!text.includes('\n'));
+  assert.ok(text.startsWith('{\n  "siteVersion"'));
   assert.ok(!text.endsWith('\n'));
-  assert.equal(JSON.parse(text).data.length, 8);
+  assert.equal(JSON.parse(text).pulls.length, 10);
   assert.equal(wuwaTrackerFilename('700040763'), 'wuwatracker-pulls_700040763.json');
   assert.throws(() => exportWuWaTracker(rows, 'abc'), /UID 格式不正確/);
 });
 
-test('exportWuWaTracker：站內 data-ww.json 匯出後池數／關鍵墊數與原檔一致', () => {
+test('exportWuWaTracker：站內 data-ww.json 匯出後為現行站 0.0.2 形狀（1442 抽／23 金）', () => {
   const raw = JSON.parse(readWeb('data-ww.json'));
   const parsed = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   assert.equal(parsed.records.length, 1442);
   assert.equal(raw.ww[0].list.length, 1442);
   const out = exportWuWaTracker(parsed.records, parsed.uid);
-  const byPool = Object.fromEntries(out.data.map(([p, list]) => [p, list]));
-  assert.deepEqual(Object.keys(byPool).map(Number), [1, 2, 3, 4, 5, 6, 7, 10]);
-  assert.equal(byPool[1].length, 1040);
-  assert.equal(byPool[2].length, 160);
-  assert.equal(byPool[3].length, 60);
-  assert.equal(byPool[4].length, 94);
-  assert.equal(byPool[5].length, 0);
-  assert.equal(byPool[10].length, 88);
-  // 池 1 前 3 筆與原檔一致（名字除外：站內是繁中、原檔是英文）
-  assert.deepEqual(byPool[1][0], { num: 1, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21050013, qualityLevel: 3, name: '暗夜矩陣．暝光', resourceType: 'Item', count: 1, time: '2024-07-22T12:53:57+00:00', isSorted: true, group: 1 });
-  // 安可 num 29（p5 29、p4 4、group 4）、千古洑流（池 4 num 18、p5 18）與原檔一致
-  const encore = byPool[1][28];
-  assert.equal(encore.resourceId, 1203);
-  assert.equal(encore.p5, 29);
-  assert.equal(encore.p4, 4);
-  assert.equal(encore.group, 4);
+  // 頂層只有 siteVersion／version／date／playerId／pulls（順序同站方檔）
+  assert.deepEqual(Object.keys(out), ['siteVersion', 'version', 'date', 'playerId', 'pulls']);
+  assert.equal(out.siteVersion, 'v4.8.34');
+  assert.equal(out.version, '0.0.2');
+  assert.equal(out.playerId, '700040763');
+  assert.match(out.date, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(out.pulls.length, 1442);
+  // 池數（平坦 pulls、不分池；無紀錄的池不出現）
+  const countByPool = {};
+  for (const p of out.pulls) countByPool[p.cardPoolType] = (countByPool[p.cardPoolType] || 0) + 1;
+  assert.deepEqual(countByPool, { 1: 1040, 2: 160, 3: 60, 4: 94, 10: 88 });
+  // 每筆只有 7 鍵；名字全英文（58 個物品對照表全覆蓋）；resourceId 只有 3 個 null
+  for (const p of out.pulls) {
+    assert.deepEqual(Object.keys(p), ['cardPoolType', 'resourceId', 'qualityLevel', 'name', 'time', 'isSorted', 'group']);
+    assert.ok(!/[\u4e00-\u9fff]/.test(p.name), `名字應為英文：${p.name}`);
+  }
+  const nulls = out.pulls.filter((p) => p.resourceId === null);
+  assert.deepEqual(nulls.map((p) => p.name).sort(), ['Camellya', 'Emerald of Genesis', 'Encore']);
+  assert.equal(out.pulls.filter((p) => p.qualityLevel === 5).length, 23);
+  // 全域 time 降序，同時間 pool 升序、group 降序
+  for (let i = 0; i + 1 < out.pulls.length; i++) {
+    const a = out.pulls[i];
+    const b = out.pulls[i + 1];
+    assert.ok(a.time > b.time || (a.time === b.time && (a.cardPoolType < b.cardPoolType || (a.cardPoolType === b.cardPoolType && a.group > b.group))), `pulls 順序錯：第 ${i} 筆`);
+  }
+  // 關鍵金：安可（resourceId null、group 4）、千古洑流（null）、千咲（英文名、微信時間）
+  const encore = out.pulls.find((p) => p.name === 'Encore');
+  assert.equal(encore.resourceId, null);
   assert.equal(encore.time, '2024-07-22T13:16:26+00:00');
-  const emerald = byPool[4][17];
-  assert.equal(emerald.resourceId, 21020015);
-  assert.equal(emerald.p5, 18);
+  assert.equal(encore.group, 4);
+  const emerald = out.pulls.find((p) => p.name === 'Emerald of Genesis');
+  assert.equal(emerald.resourceId, null);
   assert.equal(emerald.time, '2024-12-05T15:02:52+00:00');
-  assert.equal(emerald.resourceType, 'Weapon');
-  // 3 星武器 resourceType 按 2024-12-09 切換：新增紀錄（2025 年以後）是 'Weapon'，早期是 'Item'
-  const p1Tail3 = byPool[1].slice(270).filter((r) => r.qualityLevel === 3);
-  assert.ok(p1Tail3.length > 0);
-  assert.ok(p1Tail3.every((r) => r.resourceType === 'Weapon'));
-  assert.ok(byPool[3].filter((r) => r.qualityLevel === 3).every((r) => r.resourceType === 'Item'));
+  const chisa = out.pulls.find((p) => p.name === 'Chisa');
+  assert.equal(chisa.resourceId, 1508);
+  assert.equal(chisa.time, '2025-11-20T04:00:00+00:00');
+  // 文字格式：2 空格縮排、無結尾換行；檔名同站方匯出檔
+  const text = exportWuWaTrackerText(parsed.records, parsed.uid);
+  assert.ok(text.startsWith('{\n  "siteVersion"'));
+  assert.ok(!text.endsWith('\n'));
+  assert.equal(JSON.parse(text).pulls.length, 1442);
 });
 
 test('exportWuWaTrackerProfile：與齊 2026-12-07 從現行站匯出的設定檔（v4.8.34）結構一致', () => {

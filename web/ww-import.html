@@ -47,7 +47,7 @@
             <button class="primary" id="fetchBtn">用連結讀取</button>
           </div>
           <div class="msg" id="ioMsg"></div>
-          <p class="note">連結約 10–20 分鐘過期，過期請重新抓；官方只留 6 個月紀錄，更早的只能靠檔案匯入。直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./ww-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。record_id 只留記憶體。WuWaTracker 原生匯出格式（{data:[…]}）目前不支援，請先轉成 UIGF v2–v4 JSON 或 CSV 再匯入。</p>
+          <p class="note">連結約 10–20 分鐘過期，過期請重新抓；官方只留 6 個月紀錄，更早的只能靠檔案匯入。直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./ww-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。record_id 只留記憶體。WuWaTracker 原生匯出格式（舊 0.0.1-beta 的 {data:[…]}、現行 0.0.2 的 {pulls:[…]}）目前不支援，請先轉成 UIGF v2–v4 JSON 或 CSV 再匯入。</p>
         </div>
 
         <div class="card io">
@@ -59,7 +59,7 @@
             <button id="exportCsvBtn">匯出 CSV</button>
             <button id="resetBtn">恢復預設資料</button>
           </div>
-          <p class="note">WuWaTracker 設定頁有兩個匯入入口，要先匯設定檔再匯喚取紀錄：先用「匯出 WuWaTracker 設定檔」到 Data Settings 按「匯入設定檔」，再用「匯出 WuWaTracker 喚取紀錄」按「匯入喚取紀錄」；喚取紀錄檔裡沒有 playerId，是掛在目前啟用的設定檔上，只匯喚取紀錄會報 active profile ID 無效、跳去 Guest。</p>
+          <p class="note">WuWaTracker 設定頁有兩個匯入入口：先用「匯出 WuWaTracker 設定檔」到 Data Settings 按「匯入設定檔」，再用「匯出 WuWaTracker 喚取紀錄」按「匯入喚取紀錄」；現行喚取紀錄檔自帶 playerId，清空後直接匯入也不會跳 Guest（舊格式沒有 playerId，才需要先匯設定檔）。</p>
         </div>
       </div>
     </div>

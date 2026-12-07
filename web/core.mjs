@@ -1242,35 +1242,103 @@ export function paimonMoeFilename() {
 
 // ---- WuWaTracker 格式匯出（鳴潮）----
 //
-// 照 WuWaTracker 匯出檔（wuwatracker-pulls_{uid}.json）的結構一模一樣
-// （對照齊上傳的原檔 wuwatracker-pulls_700040763_21_lmrc.json，415 筆）：
-//   {data: [[cardPoolType, [records...]], ...],
-//    version: '0.0.1-beta', lastUpdated: <ISO>, syncVersion: -1}
-// 每池一組，池內時間升序、num 連號；每筆欄位順序同原檔：
-//   num, p4, p5, cardPoolType, resourceId, qualityLevel, name, resourceType,
-//   count, time, isSorted, group
-// 墊數語義（對照原檔 415 筆全數驗算，0 誤差）：
-//   num：池內時間升序第幾抽（1 起）；p5：距上次 5 星的抽數（含本抽）；
-//   p4：距上次 4 星「以上」的抽數（含本抽——5 星也會重算，遊戲 10 抽保底是 4 星以上）；
-//   group：同一秒內連續抽的第幾抽（1 起；同一秒的 10 連共用時間戳，group 1–10）。
-// 時間：站內是 UTC-8 存檔時間（原檔 UTC 減 8 小時），匯出加 8 小時回 UTC，
-//   寫 ISO 'YYYY-MM-DDTHH:MM:SS+00:00'。
-// resourceType：共鳴者 'Resonator'、4／5 星武器 'Weapon'；3 星武器在
-//   2024-12-09（UTC）前寫 'Item'、之後寫 'Weapon'——原檔四池的 3 星
-//   Item／Weapon 切換都落在同一個時間窗（最後 Item 2024-12-07、最早 Weapon
-//   2024-12-10），應是 WuWaTracker／Kuro API 在 12 月初改了寫法；新紀錄
-//   （2025 年以後）一律是現行的 'Weapon'。4 星武器原檔有一筆例外寫 'Item'
-//   （塵雲旋臂 2025-01-02，單一筆噪音），匯出仍照規則寫 'Weapon'。
-//   （WuWaTracker 以 resourceId 認物品，resourceType 只影響顯示。）
-const WW_WEAPON_ITEM_CUTOFF_UTC = '2024-12-09T00:00:00+00:00';
-// name：站內存的繁中名（原檔是英文；WuWaTracker 以 resourceId 認物品，名字只顯示用）。
-// 池：站內有的池全出，再加原檔有的基本池 1–7（沒抽的是空陣列），順序 1,2,3,4,5,6,7,10；
-//   聯動池 10 的 cardPoolType 未經 WuWaTracker 實測確認，先照站內池號寫 10。
-// 文字格式同原檔：緊湊 JSON（無縮排）、無結尾換行。
-// 檔名：wuwatracker-pulls_{uid}.json（與原檔同格式）。
-const WUWA_TRACKER_VERSION = '0.0.1-beta';
-// 原檔的 7 個基本池（1–7）永遠都在，沒抽的是空陣列；站內其他池（聯動 10）再往後加
-const WUWA_TRACKER_BASE_POOLS = [1, 2, 3, 4, 5, 6, 7];
+// 照 WuWaTracker 現行站匯出檔（wuwatracker-pulls_{uid}.json，0.0.2）的結構
+// （對照齊 2026-12-07 從現行站下載的檔案
+// 700040763_2026-12-07_wuwatracker-pulls_23_4t5q.json，575 筆）：
+//   {siteVersion: 'v4.8.34', version: '0.0.2', date: <匯出當下 ISO>,
+//    playerId: '<uid>', pulls: [{cardPoolType, resourceId, qualityLevel,
+//    name, time, isSorted, group}, ...]}
+// pulls 平坦、不分池、無紀錄的池不出現；每筆只有 7 鍵（順序同站方檔）。
+// 全域按 time 降序，同時間 pool 升序、group 降序。
+// group：同一 (pool, time) 內按 (time, id) 升序的第幾抽（1 起；同一秒的
+//   10 連共用時間戳，group 1–10），是站方去重的 key 之一
+//   （uniqueKey = ISO 時間 + '-' + group）。
+// 時間：站內是 UTC-8 存檔時間，匯出加 8 小時回 UTC，寫 ISO
+//   'YYYY-MM-DDTHH:MM:SS+00:00'（站方檔混用 +00:00 與 Z，皆接受）。
+// name：英文名（站方按英文名找圖與顯示；繁中名會顯示
+//   domain.name.items.<繁中名>、圖變「*」）。對照表 WW_EN_NAME
+//   （item_id → 站方英文寫法）：46 個取自舊站方檔（38 個按 resourceId
+//   對照，8 個取自該檔 resourceId 為 null 的紀錄：白芷／異響空靈／無眠
+//   烈火／悖論噴流／呼嘯重音／安可／椿／千古洑流）；12 個取自巴哈 3.8 版
+//   官方中英對照表（緋雪／莫寧／愛彌斯／卡卡羅／麗貝卡／鑒心／卡提西婭／
+//   守岸人／琳奈／露西／不屈命定之冠／永遠的啟明星；卡卡羅／鑒心站方全球
+//   統計頁亦有）。對照表沒有的未來新物品沿用站內名字。
+// resourceId：站方寫法——有數字的寫數字；Camellya（1603）、Encore
+//   （1203）、千古洑流（21020015）在站方檔是 null，照寫 null。
+//   （舊站方檔另有零星 3／4 星 null，那是舊資料缺漏、不是規則，不跟。）
+const WUWA_TRACKER_VERSION = '0.0.2';
+// 站方現行版號（設定檔匯出共用，見下）。
+const WUWA_TRACKER_SITE_VERSION = 'v4.8.34';
+
+// item_id → 站方英文名（見上；站方按英文名找圖與顯示）。
+const WW_EN_NAME = {
+  // 3 星武器（舊站方檔）
+  '21010013': 'Broadblade of Night',
+  '21010023': 'Originite: Type I',
+  '21010043': 'Broadblade of Voyager',
+  '21020013': 'Sword of Night',
+  '21020023': 'Originite: Type II',
+  '21020043': 'Sword of Voyager',
+  '21030013': 'Pistols of Night',
+  '21030023': 'Originite: Type III',
+  '21030043': 'Pistols of Voyager',
+  '21040013': 'Gauntlets of Night',
+  '21040023': 'Originite: Type IV',
+  '21040043': 'Gauntlets of Voyager',
+  '21050013': 'Rectifier of Night',
+  '21050023': 'Originite: Type V',
+  '21050043': 'Rectifier of Voyager',
+  // 4 星共鳴者（舊站方檔；白芷見上）
+  '1102': 'Sanhua',
+  '1103': 'Baizhi',
+  '1106': 'Youhu',
+  '1202': 'Chixia',
+  '1204': 'Mortefi',
+  '1303': 'Yuanwu',
+  '1402': 'Yangyang',
+  '1403': 'Aalto',
+  '1504': 'Lumi',
+  '1601': 'Taoqi',
+  '1602': 'Danjin',
+  // 4 星武器（舊站方檔；異響空靈／無眠烈火／悖論噴流／呼嘯重音見上）
+  '21010024': 'Discord',
+  '21010044': 'Dauntless Evernight',
+  '21020064': 'Lunar Cutter',
+  '21020084': 'Endless Collapse',
+  '21030024': 'Cadenza',
+  '21030044': 'Undying Flame',
+  '21030064': 'Novaburst',
+  '21030084': 'Relativistic Jet',
+  '21040024': 'Marcato',
+  '21040084': 'Celestial Spiral',
+  '21050024': 'Variation',
+  '21050084': 'Fusion Accretion',
+  // 5 星共鳴者（舊站方檔；安可／椿見上；其餘巴哈 3.8 版官方對照表）
+  '1104': 'Lingyang',
+  '1107': 'Carlotta',
+  '1108': 'Hiyuki',
+  '1203': 'Encore',
+  '1209': 'Mornye',
+  '1210': 'Aemeath',
+  '1301': 'Calcharo',
+  '1308': 'Rebecca',
+  '1405': 'Jianxin',
+  '1409': 'Cartethyia',
+  '1503': 'Verina',
+  '1505': 'Shorekeeper',
+  '1508': 'Chisa',
+  '1509': 'Lynae',
+  '1511': 'Lucy',
+  '1603': 'Camellya',
+  // 5 星武器（舊站方檔；千古洑流見上；其餘巴哈 3.8 版官方對照表）
+  '21010015': 'Lustrous Razor',
+  '21020015': 'Emerald of Genesis',
+  '21020056': "Defier's Thorn",
+  '21020076': 'Everbright Polestar',
+};
+
+// 站方寫 null resourceId 的物品（見上；其餘一律寫數字）。
+const WW_NULL_RESOURCE_ID = new Set(['1203', '1603', '21020015']);
 
 /** 站內 UTC-8 存檔時間 'YYYY-MM-DD HH:MM:SS' → UTC ISO 'YYYY-MM-DDTHH:MM:SS+00:00'。 */
 export function wwArchiveTimeToUtcIso(siteTime) {
@@ -1280,17 +1348,20 @@ export function wwArchiveTimeToUtcIso(siteTime) {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, '+00:00');
 }
 
-/** WuWaTracker 的 resourceType（見上：3 星武器按 2024-12-09 切換寫法）。utcIso 是匯出用的 UTC 時間。 */
-export function wwExportResourceType(r, utcIso = '') {
-  const rank = Number(r.rank_type);
-  if (r.item_type === '共鳴者' || /共鳴|resonator/i.test(String(r.item_type || ''))) return 'Resonator';
-  if (rank >= 4) return 'Weapon';
-  return String(utcIso || '') >= WW_WEAPON_ITEM_CUTOFF_UTC ? 'Weapon' : 'Item';
+/** item_id → 站方 resourceId（見上）。 */
+export function wwExportResourceId(itemId) {
+  return WW_NULL_RESOURCE_ID.has(String(itemId)) ? null : Number(itemId);
+}
+
+/** item_id → 站方英文名；對照表沒有的沿用站內名字。 */
+export function wwExportName(itemId, fallbackName) {
+  return WW_EN_NAME[String(itemId)] || String(fallbackName || '');
 }
 
 export function exportWuWaTracker(records, uid) {
   const numUid = Number(uid);
   if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  // 池內按 (time, id) 升序算 group；全域按 time 降序（同值 pool 升序、group 降序）
   const byPool = new Map();
   for (const r of records || []) {
     const p = Number(r.gacha_type);
@@ -1298,56 +1369,42 @@ export function exportWuWaTracker(records, uid) {
     if (!byPool.has(p)) byPool.set(p, []);
     byPool.get(p).push(r);
   }
-  // 站內有的池全出（不漏任何一筆），再加原檔有的基本池 1–7，數字升序
-  const poolNums = [...new Set([...byPool.keys(), ...WUWA_TRACKER_BASE_POOLS])].sort((a, b) => a - b);
-  const data = poolNums.map((pool) => {
-    const rows = (byPool.get(pool) || [])
-      .slice()
-      .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
-    let lastHit = 0; // 最近一次 4 星以上的 num（1 起，0 表示還沒出過）
-    let last5 = 0; // 最近一次 5 星的 num
-    let run = 0; // 同一秒內連續抽的第幾抽
+  const pulls = [];
+  for (const [pool, rows] of byPool) {
+    const sorted = rows.slice().sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+    let run = 0;
     let prevTime = null;
-    const list = rows.map((r, idx) => {
-      const num = idx + 1;
+    for (const r of sorted) {
       run = r.time === prevTime ? run + 1 : 1;
       prevTime = r.time;
-      const rank = Number(r.rank_type) || 0;
-      const utcTime = wwArchiveTimeToUtcIso(r.time);
-      const row = {
-        num,
-        p4: num - lastHit,
-        p5: num - last5,
+      pulls.push({
         cardPoolType: pool,
-        resourceId: Number(r.item_id),
-        qualityLevel: rank,
-        name: String(r.name || ''),
-        resourceType: wwExportResourceType(r, utcTime),
-        count: Number(r.count ?? 1) || 1,
-        time: utcTime,
+        resourceId: wwExportResourceId(r.item_id),
+        qualityLevel: Number(r.rank_type) || 0,
+        name: wwExportName(r.item_id, r.name),
+        time: wwArchiveTimeToUtcIso(r.time),
         isSorted: true,
         group: run,
-      };
-      if (rank >= 4) lastHit = num;
-      if (rank === 5) last5 = num;
-      return row;
-    });
-    return [pool, list];
-  });
+      });
+    }
+  }
+  pulls.sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : (a.cardPoolType - b.cardPoolType || b.group - a.group)));
   return {
-    data,
+    siteVersion: WUWA_TRACKER_SITE_VERSION,
     version: WUWA_TRACKER_VERSION,
-    lastUpdated: new Date().toISOString(),
-    syncVersion: -1,
+    date: new Date().toISOString(),
+    playerId: String(numUid),
+    pulls,
   };
 }
 
-/** WuWaTracker 匯出檔文字（緊湊 JSON、無結尾換行，與原檔位元組格式一致）。 */
+/** WuWaTracker 匯出檔文字（2 空格縮排、無結尾換行，與站方匯出檔位元組格式一致）。 */
 export function exportWuWaTrackerText(records, uid) {
-  return JSON.stringify(exportWuWaTracker(records, uid));
+  return JSON.stringify(exportWuWaTracker(records, uid), null, 2);
 }
 
-/** WuWaTracker 匯出檔名（與原檔同格式）。 */
+/** WuWaTracker 匯出檔名（wuwatracker-pulls_{uid}.json；站方只認這個開頭，
+    {uid}_{YYYY-MM-DD}_wuwatracker-pulls.json 會被匯入擋下，見 2026-12-07 實測）。 */
 export function wuwaTrackerFilename(uid) {
   return `wuwatracker-pulls_${uid}.json`;
 }
@@ -1360,14 +1417,15 @@ export function wuwaTrackerFilename(uid) {
 // 設定檔只認 id（playerId），queryArgs（recordId／serverId）是 Convene 連結的
 // 當次值，下次在 WuWaTracker 貼新連結匯喚取紀錄時它會自己更新。
 // WuWaTracker 設定頁只有兩個匯入入口：匯入設定檔（對應這個檔）、
-// 匯入喚取紀錄（對應 wuwatracker-pulls_{uid}.json，見上）；喚取紀錄檔裡
-// 沒有 playerId，匯入時是掛在目前啟用的設定檔上，所以沒有有效的設定檔
-// 就會報 "Your active profile ID is invalid. We're changing it to Guest."，
-// 要先匯設定檔再匯喚取紀錄。
+// 匯入喚取紀錄（對應 wuwatracker-pulls_{uid}.json，見上）。舊格式
+// （0.0.1-beta）喚取紀錄檔裡沒有 playerId，匯入時是掛在目前啟用的設定檔
+// 上，所以沒有有效的設定檔就會報 "Your active profile ID is invalid.
+// We're changing it to Guest."；現行 0.0.2 喚取紀錄檔自帶頂層 playerId，
+// 2026-12-07 實測清空後直接匯入也沒跳 Guest。先匯設定檔再匯喚取紀錄
+// 仍是最保險的順序。
 // 先前 0.0.2 data 陣列格式（{data: [{playerId, ..., queryArgs}], version: '0.0.2',
 // lastUpdated, syncVersion: 0}）是 v4.0 時代（2025-04）的 profiles 備份，
 // 現行站的匯出設定檔已改成這個單一物件格式，舊格式不再出。
-const WUWA_TRACKER_SITE_VERSION = 'v4.8.34';
 const WUWA_TRACKER_PROFILE_VERSION = 2;
 
 /** 站內鳴潮 UID → WuWaTracker 設定檔物件（v4.8.34 單一 profile 格式）。 */
