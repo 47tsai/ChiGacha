@@ -911,6 +911,118 @@ export function hoyoBuddyFilename(uid) {
   return `${uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_${suffix}.json`;
 }
 
+// ---- WuWaTracker 格式匯出（鳴潮）----
+//
+// 照 WuWaTracker 匯出檔（wuwatracker-pulls_{uid}.json）的結構一模一樣
+// （對照齊上傳的原檔 wuwatracker-pulls_700040763_21_lmrc.json，415 筆）：
+//   {data: [[cardPoolType, [records...]], ...],
+//    version: '0.0.1-beta', lastUpdated: <ISO>, syncVersion: -1}
+// 每池一組，池內時間升序、num 連號；每筆欄位順序同原檔：
+//   num, p4, p5, cardPoolType, resourceId, qualityLevel, name, resourceType,
+//   count, time, isSorted, group
+// 墊數語義（對照原檔 415 筆全數驗算，0 誤差）：
+//   num：池內時間升序第幾抽（1 起）；p5：距上次 5 星的抽數（含本抽）；
+//   p4：距上次 4 星「以上」的抽數（含本抽——5 星也會重算，遊戲 10 抽保底是 4 星以上）；
+//   group：同一秒內連續抽的第幾抽（1 起；同一秒的 10 連共用時間戳，group 1–10）。
+// 時間：站內是 UTC-8 存檔時間（原檔 UTC 減 8 小時），匯出加 8 小時回 UTC，
+//   寫 ISO 'YYYY-MM-DDTHH:MM:SS+00:00'。
+// resourceType：共鳴者 'Resonator'、4／5 星武器 'Weapon'；3 星武器在
+//   2024-12-09（UTC）前寫 'Item'、之後寫 'Weapon'——原檔四池的 3 星
+//   Item／Weapon 切換都落在同一個時間窗（最後 Item 2024-12-07、最早 Weapon
+//   2024-12-10），應是 WuWaTracker／Kuro API 在 12 月初改了寫法；新紀錄
+//   （2025 年以後）一律是現行的 'Weapon'。4 星武器原檔有一筆例外寫 'Item'
+//   （塵雲旋臂 2025-01-02，單一筆噪音），匯出仍照規則寫 'Weapon'。
+//   （WuWaTracker 以 resourceId 認物品，resourceType 只影響顯示。）
+const WW_WEAPON_ITEM_CUTOFF_UTC = '2024-12-09T00:00:00+00:00';
+// name：站內存的繁中名（原檔是英文；WuWaTracker 以 resourceId 認物品，名字只顯示用）。
+// 池：站內有的池全出，再加原檔有的基本池 1–7（沒抽的是空陣列），順序 1,2,3,4,5,6,7,10；
+//   聯動池 10 的 cardPoolType 未經 WuWaTracker 實測確認，先照站內池號寫 10。
+// 文字格式同原檔：緊湊 JSON（無縮排）、無結尾換行。
+// 檔名：wuwatracker-pulls_{uid}.json（與原檔同格式）。
+const WUWA_TRACKER_VERSION = '0.0.1-beta';
+// 原檔的 7 個基本池（1–7）永遠都在，沒抽的是空陣列；站內其他池（聯動 10）再往後加
+const WUWA_TRACKER_BASE_POOLS = [1, 2, 3, 4, 5, 6, 7];
+
+/** 站內 UTC-8 存檔時間 'YYYY-MM-DD HH:MM:SS' → UTC ISO 'YYYY-MM-DDTHH:MM:SS+00:00'。 */
+export function wwArchiveTimeToUtcIso(siteTime) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(String(siteTime || '').trim());
+  if (!m) throw new Error(`時間格式不正確：${siteTime}`);
+  const ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) + 8 * 3600 * 1000;
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, '+00:00');
+}
+
+/** WuWaTracker 的 resourceType（見上：3 星武器按 2024-12-09 切換寫法）。utcIso 是匯出用的 UTC 時間。 */
+export function wwExportResourceType(r, utcIso = '') {
+  const rank = Number(r.rank_type);
+  if (r.item_type === '共鳴者' || /共鳴|resonator/i.test(String(r.item_type || ''))) return 'Resonator';
+  if (rank >= 4) return 'Weapon';
+  return String(utcIso || '') >= WW_WEAPON_ITEM_CUTOFF_UTC ? 'Weapon' : 'Item';
+}
+
+export function exportWuWaTracker(records, uid) {
+  const numUid = Number(uid);
+  if (!Number.isInteger(numUid) || numUid <= 0) throw new Error(`UID 格式不正確：${uid}`);
+  const byPool = new Map();
+  for (const r of records || []) {
+    const p = Number(r.gacha_type);
+    if (!Number.isInteger(p)) continue;
+    if (!byPool.has(p)) byPool.set(p, []);
+    byPool.get(p).push(r);
+  }
+  // 站內有的池全出（不漏任何一筆），再加原檔有的基本池 1–7，數字升序
+  const poolNums = [...new Set([...byPool.keys(), ...WUWA_TRACKER_BASE_POOLS])].sort((a, b) => a - b);
+  const data = poolNums.map((pool) => {
+    const rows = (byPool.get(pool) || [])
+      .slice()
+      .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+    let lastHit = 0; // 最近一次 4 星以上的 num（1 起，0 表示還沒出過）
+    let last5 = 0; // 最近一次 5 星的 num
+    let run = 0; // 同一秒內連續抽的第幾抽
+    let prevTime = null;
+    const list = rows.map((r, idx) => {
+      const num = idx + 1;
+      run = r.time === prevTime ? run + 1 : 1;
+      prevTime = r.time;
+      const rank = Number(r.rank_type) || 0;
+      const utcTime = wwArchiveTimeToUtcIso(r.time);
+      const row = {
+        num,
+        p4: num - lastHit,
+        p5: num - last5,
+        cardPoolType: pool,
+        resourceId: Number(r.item_id),
+        qualityLevel: rank,
+        name: String(r.name || ''),
+        resourceType: wwExportResourceType(r, utcTime),
+        count: Number(r.count ?? 1) || 1,
+        time: utcTime,
+        isSorted: true,
+        group: run,
+      };
+      if (rank >= 4) lastHit = num;
+      if (rank === 5) last5 = num;
+      return row;
+    });
+    return [pool, list];
+  });
+  return {
+    data,
+    version: WUWA_TRACKER_VERSION,
+    lastUpdated: new Date().toISOString(),
+    syncVersion: -1,
+  };
+}
+
+/** WuWaTracker 匯出檔文字（緊湊 JSON、無結尾換行，與原檔位元組格式一致）。 */
+export function exportWuWaTrackerText(records, uid) {
+  return JSON.stringify(exportWuWaTracker(records, uid));
+}
+
+/** WuWaTracker 匯出檔名（與原檔同格式）。 */
+export function wuwaTrackerFilename(uid) {
+  return `wuwatracker-pulls_${uid}.json`;
+}
+
 /** 匯出 CSV（欄位與 HoYo.Gacha 匯出一致，可再匯回）。 */
 export function exportCsv(records) {
   const cols = ['uid', 'gacha_id', 'gacha_type', 'item_id', 'count', 'time', 'name', 'lang', 'item_type', 'rank_type', 'id'];

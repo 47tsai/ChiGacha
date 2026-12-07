@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
+  exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
@@ -340,6 +341,101 @@ test('exportHoyoBuddyText／hoyoBuddyFilename：文字格式與檔名同原檔',
   const name = hoyoBuddyFilename('888918815');
   assert.match(name, /^888918815_hoyo_buddy_gacha_log_export_uigf_v4_0_0_[a-z0-9]{4}\.json$/);
   assert.notEqual(name, hoyoBuddyFilename('888918815')); // 隨機 4 碼每次不同
+});
+
+test('wwArchiveTimeToUtcIso：站內 UTC-8 存檔時間加 8 小時回 UTC ISO', () => {
+  assert.equal(wwArchiveTimeToUtcIso('2024-07-22 04:53:57'), '2024-07-22T12:53:57+00:00');
+  assert.equal(wwArchiveTimeToUtcIso('2024-07-22 20:00:00'), '2024-07-23T04:00:00+00:00'); // 跨日
+  assert.throws(() => wwArchiveTimeToUtcIso('not-a-time'), /時間格式不正確/);
+});
+
+test('exportWuWaTracker：欄位／順序／墊數與原檔規則一致（合成資料）', () => {
+  // 故意倒序傳入（站內是時間倒序），驗證匯出會按池內時間升序重排
+  const rows = [
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21020013', count: '1', time: '2024-07-22 20:00:00', name: '暗夜長劍．暝光', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721683200000100006' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '1203', count: '1', time: '2024-07-22 05:16:26', name: '安可', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '1721654186000100005' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21010043', count: '1', time: '2024-07-22 05:11:58', name: '遠行者長刃．洞察', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721653918000100008' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '1102', count: '1', time: '2024-07-22 05:11:58', name: '散華', lang: 'zh-tw', item_type: '共鳴者', rank_type: '4', id: '1721653918000100007' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21030043', count: '1', time: '2024-07-22 04:54:03', name: '遠行者配槍．洞察', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721652843000100002' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '1', item_id: '21050013', count: '1', time: '2024-07-22 04:53:57', name: '暗夜矩陣．暝光', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '1721652837000100001' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030084', count: '1', time: '2024-12-03 03:29:32', name: '相對論噴流', lang: 'zh-tw', item_type: '武器', rank_type: '4', id: '1733203972000200001' },
+    // 原檔池 2 num 25：2024-12-09 切換日之後的 3 星武器，resourceType 是 'Weapon'（名字取原檔英文）
+    { uid: '700040763', gacha_id: '0', gacha_type: '2', item_id: '21030023', count: '1', time: '2025-01-01 22:35:58', name: 'Originite: Type III', lang: 'zh-tw', item_type: '武器', rank_type: '3', id: '17357781580000200025' },
+    { uid: '700040763', gacha_id: '0', gacha_type: '10', item_id: '1508', count: '1', time: '2026-02-05 12:00:00', name: '露西', lang: 'zh-tw', item_type: '共鳴者', rank_type: '5', id: '1770000000001000001' },
+  ];
+  const out = exportWuWaTracker(rows, '700040763');
+  // 頂層只有 data／version／lastUpdated／syncVersion（順序同原檔）
+  assert.deepEqual(Object.keys(out), ['data', 'version', 'lastUpdated', 'syncVersion']);
+  assert.equal(out.version, '0.0.1-beta');
+  assert.equal(out.syncVersion, -1);
+  assert.match(out.lastUpdated, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  // 池順序 1,2,3,4,5,6,7,10；沒抽的池是空陣列
+  assert.deepEqual(out.data.map(([p]) => p), [1, 2, 3, 4, 5, 6, 7, 10]);
+  assert.deepEqual(out.data[2][1], []);
+  assert.deepEqual(out.data[6][1], []);
+  const p1 = out.data[0][1];
+  assert.equal(p1.length, 6);
+  // 每筆只有原檔的 12 個欄位（順序同原檔）
+  assert.deepEqual(Object.keys(p1[0]), ['num', 'p4', 'p5', 'cardPoolType', 'resourceId', 'qualityLevel', 'name', 'resourceType', 'count', 'time', 'isSorted', 'group']);
+  // num 連號、時間升序；3 星武器 resourceType 'Item'、時間加 8 小時回 UTC
+  assert.deepEqual(p1[0], { num: 1, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21050013, qualityLevel: 3, name: '暗夜矩陣．暝光', resourceType: 'Item', count: 1, time: '2024-07-22T12:53:57+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(p1[1], { num: 2, p4: 2, p5: 2, cardPoolType: 1, resourceId: 21030043, qualityLevel: 3, name: '遠行者配槍．洞察', resourceType: 'Item', count: 1, time: '2024-07-22T12:54:03+00:00', isSorted: true, group: 1 });
+  // 同一秒的兩抽：4 星先（id 小）、group 1→2；p4 在 4 星後重算
+  assert.deepEqual(p1[2], { num: 3, p4: 3, p5: 3, cardPoolType: 1, resourceId: 1102, qualityLevel: 4, name: '散華', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 1 });
+  assert.deepEqual(p1[3], { num: 4, p4: 1, p5: 4, cardPoolType: 1, resourceId: 21010043, qualityLevel: 3, name: '遠行者長刃．洞察', resourceType: 'Item', count: 1, time: '2024-07-22T13:11:58+00:00', isSorted: true, group: 2 });
+  // 5 星：p4 也重算（距上次 4 星以上 2 抽）、p5 含本抽 5 抽
+  assert.deepEqual(p1[4], { num: 5, p4: 2, p5: 5, cardPoolType: 1, resourceId: 1203, qualityLevel: 5, name: '安可', resourceType: 'Resonator', count: 1, time: '2024-07-22T13:16:26+00:00', isSorted: true, group: 1 });
+  // 5 星後 p4／p5 都從 1 起算；時間跨日
+  assert.deepEqual(p1[5], { num: 6, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21020013, qualityLevel: 3, name: '暗夜長劍．暝光', resourceType: 'Item', count: 1, time: '2024-07-23T04:00:00+00:00', isSorted: true, group: 1 });
+  // 4 星武器 resourceType 'Weapon'；切換日之後的 3 星武器也是 'Weapon'；聯動池 10 照站內池號出
+  assert.equal(out.data[1][1][0].resourceType, 'Weapon');
+  assert.equal(out.data[1][1][0].cardPoolType, 2);
+  assert.equal(out.data[1][1].length, 2);
+  assert.deepEqual(out.data[1][1][1], { num: 2, p4: 1, p5: 2, cardPoolType: 2, resourceId: 21030023, qualityLevel: 3, name: 'Originite: Type III', resourceType: 'Weapon', count: 1, time: '2025-01-02T06:35:58+00:00', isSorted: true, group: 1 });
+  assert.equal(out.data[7][1][0].cardPoolType, 10);
+  assert.equal(out.data[7][1][0].qualityLevel, 5);
+  // 文字格式：緊湊 JSON、無結尾換行；檔名同原檔
+  const text = exportWuWaTrackerText(rows, '700040763');
+  assert.ok(!text.includes('\n'));
+  assert.ok(!text.endsWith('\n'));
+  assert.equal(JSON.parse(text).data.length, 8);
+  assert.equal(wuwaTrackerFilename('700040763'), 'wuwatracker-pulls_700040763.json');
+  assert.throws(() => exportWuWaTracker(rows, 'abc'), /UID 格式不正確/);
+});
+
+test('exportWuWaTracker：站內 data-ww.json 匯出後池數／關鍵墊數與原檔一致', () => {
+  const raw = JSON.parse(readWeb('data-ww.json'));
+  const parsed = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  assert.equal(parsed.records.length, 1442);
+  assert.equal(raw.ww[0].list.length, 1442);
+  const out = exportWuWaTracker(parsed.records, parsed.uid);
+  const byPool = Object.fromEntries(out.data.map(([p, list]) => [p, list]));
+  assert.deepEqual(Object.keys(byPool).map(Number), [1, 2, 3, 4, 5, 6, 7, 10]);
+  assert.equal(byPool[1].length, 1040);
+  assert.equal(byPool[2].length, 160);
+  assert.equal(byPool[3].length, 60);
+  assert.equal(byPool[4].length, 94);
+  assert.equal(byPool[5].length, 0);
+  assert.equal(byPool[10].length, 88);
+  // 池 1 前 3 筆與原檔一致（名字除外：站內是繁中、原檔是英文）
+  assert.deepEqual(byPool[1][0], { num: 1, p4: 1, p5: 1, cardPoolType: 1, resourceId: 21050013, qualityLevel: 3, name: '暗夜矩陣．暝光', resourceType: 'Item', count: 1, time: '2024-07-22T12:53:57+00:00', isSorted: true, group: 1 });
+  // 安可 num 29（p5 29、p4 4、group 4）、千古洑流（池 4 num 18、p5 18）與原檔一致
+  const encore = byPool[1][28];
+  assert.equal(encore.resourceId, 1203);
+  assert.equal(encore.p5, 29);
+  assert.equal(encore.p4, 4);
+  assert.equal(encore.group, 4);
+  assert.equal(encore.time, '2024-07-22T13:16:26+00:00');
+  const emerald = byPool[4][17];
+  assert.equal(emerald.resourceId, 21020015);
+  assert.equal(emerald.p5, 18);
+  assert.equal(emerald.time, '2024-12-05T15:02:52+00:00');
+  assert.equal(emerald.resourceType, 'Weapon');
+  // 3 星武器 resourceType 按 2024-12-09 切換：新增紀錄（2025 年以後）是 'Weapon'，早期是 'Item'
+  const p1Tail3 = byPool[1].slice(270).filter((r) => r.qualityLevel === 3);
+  assert.ok(p1Tail3.length > 0);
+  assert.ok(p1Tail3.every((r) => r.resourceType === 'Weapon'));
+  assert.ok(byPool[3].filter((r) => r.qualityLevel === 3).every((r) => r.resourceType === 'Item'));
 });
 
 test('exportCsv 欄位與 HoYo.Gacha 一致', () => {

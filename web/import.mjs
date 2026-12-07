@@ -3,6 +3,7 @@
 import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename, summarize, poolLabel,
+  exportWuWaTrackerText, wuwaTrackerFilename,
   orderedPools, poolStats,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
@@ -181,6 +182,11 @@ $('#exportJsonBtn').addEventListener('click', () => {
 $('#exportHoyoBuddyBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   download(hoyoBuddyFilename(d.uid), exportHoyoBuddyText(d.records, d.uid, GAME), 'application/json');
+});
+// WuWaTracker 格式：只有鳴潮頁有這個按鈕（原／鐵／絕沒有，用 ?. 守著）
+$('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
+  const d = state.bundle;
+  download(wuwaTrackerFilename(d.uid), exportWuWaTrackerText(d.records, d.uid), 'application/json');
 });
 $('#exportCsvBtn').addEventListener('click', () => {
   const d = state.bundle;
