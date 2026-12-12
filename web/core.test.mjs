@@ -981,12 +981,20 @@ test('barPct：條長＝墊數／90（滿條＝90 抽），與池保底無關；
   assert.equal(barPct(120), 100); // 超過滿條不超出 100%
 });
 
-test('luckTitle：平均出金對應的歐氣稱號', () => {
-  assert.equal(luckTitle(59), '小歐皇');
-  assert.equal(luckTitle(63.9), '歐氣平平');
-  assert.equal(luckTitle(75), '小非酋');
-  assert.equal(luckTitle(85), '大非酋');
-  assert.equal(luckTitle(null), '—');
+test('luckTitle：每 UP 平均對應的歐氣稱號（期望絕對偏移、浮動分段）', () => {
+  // 原鐵絕期望 93.4：≤83.4 小歐皇、≤103.4 平平、≤118.4 小非酋、>118.4 大非酋
+  assert.equal(luckTitle(80, 'hk4e'), '小歐皇');
+  assert.equal(luckTitle(88.9, 'hk4e'), '歐氣平平');
+  assert.equal(luckTitle(103, 'hkrpg'), '歐氣平平');
+  assert.equal(luckTitle(104, 'nap'), '小非酋');
+  assert.equal(luckTitle(118, 'nap'), '小非酋');
+  assert.equal(luckTitle(119, 'nap'), '大非酋');
+  // 鳴潮期望 81.2：≤71.2 小歐皇、≤91.2 平平、≤106.2 小非酋、>106.2 大非酋
+  assert.equal(luckTitle(71, 'ww'), '小歐皇');
+  assert.equal(luckTitle(85, 'ww'), '歐氣平平');
+  assert.equal(luckTitle(100, 'ww'), '小非酋');
+  assert.equal(luckTitle(115.6, 'ww'), '大非酋');
+  assert.equal(luckTitle(null, 'hk4e'), '—');
 });
 
 test('toTaipeiTime：檔案時間是 UTC-8，台北時間 = 檔案時間 +16h', () => {
@@ -1106,7 +1114,7 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   assert.deepEqual(poolStats(wwSum.byPool, '7'), { count: 0, s: 0, pity: 0 });
 });
 
-test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／菲歐妮、鳴潮安可／椿／凌陽／珂萊塔／守岸人／卡提西婭／維里奈／千咲／鑒心／愛彌斯／琳奈／緋雪／卡卡羅／莫寧／不屈命定之冠／永遠的啟明星／浩境粼光／麗貝卡／露西／千古洑流）', () => {
+test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭、絕區雅／嘉音／薇薇安／菲歐妮、鳴潮安可／椿／凌陽／珂萊塔／守岸人／卡提西婭／維里奈／千咲／鑒心／愛彌斯／琳奈／緋雪／卡卡羅／莫寧／不屈命定之冠／永遠的啟明星／浩境粼光／聯動凌陽／露西／千古洑流）', () => {
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giS = sPulls(gi.records, 'hk4e');
   const pityOn = (list, itemId, date) => list.find((r) => r.item_id === itemId && r.time.startsWith(date))?.pity;
@@ -1165,7 +1173,7 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(wwS, '21020056', '2025-06-11'), 70); // 不屈命定之冠（卡提西婭專武）
   assert.equal(pityOn(wwS, '21020076', '2026-02-04'), 71); // 永遠的啟明星（愛彌斯專武）
   assert.equal(pityOn(wwS, '21010015', '2026-06-02'), 70); // 浩境粼光（常駐武器；截圖頭像比對）
-  assert.equal(pityOn(wwS, '1308', '2026-06-08'), 4); // 麗貝卡（聯動角色）
+  assert.equal(pityOn(wwS, '1104', '2026-06-08'), 4); // 凌陽（聯動角色；齊 12/7 更正，原誤記麗貝卡）
   assert.equal(pityOn(wwS, '1511', '2026-06-20'), 72); // 露西（聯動角色）
   assert.equal(pityOn(wwS, '21020015', '2024-12-05'), 18); // 千古洑流（常駐武器）
 });

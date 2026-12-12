@@ -176,7 +176,7 @@ function renderAll() {
   <div class="viewer-cols">
     <div class="viewer-side">
       <div class="card">
-        <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(sum.avgPity))}</span></div>
+        <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span></div>
         <div class="big3">
           <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
           <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>

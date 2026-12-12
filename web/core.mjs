@@ -2421,11 +2421,19 @@ export function limitedStats(records, gameId, bannerIndex) {
   };
 }
 
-/** 平均出金（總抽／S 數）對應的歐氣稱號。規則見 README，純顯示用。 */
-export function luckTitle(avgPity) {
-  if (avgPity == null) return '—';
-  if (avgPity <= 60) return '小歐皇';
-  if (avgPity <= 70) return '歐氣平平';
-  if (avgPity <= 80) return '小非酋';
+/** 每角色 UP 平均的理論期望（抽）：90 保底三款 93.4、鳴潮 80 保底 81.2。 */
+export const UP_AVG_EXPECTATION = { hk4e: 93.4, hkrpg: 93.4, nap: 93.4, ww: 81.2 };
+
+/**
+ * 歐氣稱號：看角色池每 UP 平均（含現墊，與頁面顯示的每 UP 平均同一數字），
+ * 分段是期望值的絕對偏移、浮動計算不寫死：≤期望−10 小歐皇、≤期望+10 歐氣平平、
+ * ≤期望+25 小非酋、>期望+25 大非酋。規則見 README，純顯示用。
+ */
+export function luckTitle(upAvg, gameId) {
+  const exp = UP_AVG_EXPECTATION[gameId];
+  if (upAvg == null || exp == null) return '—';
+  if (upAvg <= exp - 10) return '小歐皇';
+  if (upAvg <= exp + 10) return '歐氣平平';
+  if (upAvg <= exp + 25) return '小非酋';
   return '大非酋';
 }
