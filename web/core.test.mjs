@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
   parseGachaUrl, buildApiUrl, fetchAllPools, fetchPool, mergeRecords, parseImportFile,
-  exportUigfV4, exportCsv, exportHoyoBuddy, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
+  exportUigfV4, exportCsv, exportHoyoBuddy, exportSyncData, pushSync, exportHoyoBuddyText, hoyoBuddyFilename, summarize, apiRecordToUigf, applyImportMetadata, findIncomplete, GAMES,
   exportWuWaTracker, exportWuWaTrackerText, wuwaTrackerFilename, wwArchiveTimeToUtcIso, wwExportResourceId, wwExportName,
   exportPaimonMoe, exportPaimonMoeText, paimonMoeFilename, paimonComputeCounter, paimonBannerPeriods, paimonSiteTimeToServerTime,
   exportWuWaTrackerProfile, exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
@@ -1717,4 +1717,36 @@ test('exportStarRailStation：UID／卡池表／池型別錯誤要報錯', () =>
   assert.throws(() => exportStarRailStation(rows, 'abc', bi), /UID 格式不正確/);
   assert.throws(() => exportStarRailStation(rows, '828342901', null), /需要卡池表/);
   assert.throws(() => exportStarRailStation([{ ...rows[0], gacha_type: '99' }], '828342901', bi), /不支援的池型別/);
+});
+
+test('exportSyncData：原／鐵／絕同 HoyoBuddy wrapper，鳴潮同 data-ww wrapper', () => {
+  const rows = [{ uid: '1302202179', gacha_type: '2001', item_id: '12013', time: '2026-12-02 05:41:09', rank_type: '2', id: '42' }];
+  const nap = exportSyncData(rows, '1302202179', 'nap');
+  assert.equal(nap.nap[0].list[0].gacha_type, '2'); // 絕區寫官方型別
+  const ww = exportSyncData(
+    [{ uid: '700040763', gacha_type: '1', item_id: '21030043', time: '2026-11-28 01:08:34', name: '遠行者配槍．洞察', item_type: '武器', rank_type: '3', id: '7' }],
+    '700040763', 'ww');
+  assert.equal(ww.ww[0].list[0].name, '遠行者配槍．洞察');
+  assert.equal(ww.info.export_app, 'ChiGacha');
+});
+
+test('pushSync：帶金鑰 POST 到 /sync/<game>，失敗拋 Worker 訊息', async () => {
+  let seen = null;
+  const okFetch = async (url, opts) => {
+    seen = { url, opts };
+    return { ok: true, status: 200, json: async () => ({ ok: true, added: 8, total: 3490, committed: true }) };
+  };
+  const rows = [{ uid: '1302202179', gacha_type: '2001', item_id: '1', time: '2026-12-02 05:41:09', rank_type: '2', id: '42' }];
+  const r = await pushSync(okFetch, { syncUrl: 'https://sync.example/', key: 'k', gameId: 'nap', uid: '1302202179', records: rows });
+  assert.equal(r.total, 3490);
+  assert.equal(seen.url, 'https://sync.example/sync/nap');
+  assert.equal(seen.opts.headers.Authorization, 'Bearer k');
+  assert.equal(JSON.parse(seen.opts.body).data.nap[0].list.length, 1);
+  const badFetch = async () => ({ ok: false, status: 401, json: async () => ({ ok: false, error: '同步金鑰不正確' }) });
+  await assert.rejects(
+    pushSync(badFetch, { syncUrl: 'https://sync.example', key: 'x', gameId: 'nap', uid: '1', records: rows }),
+    /同步金鑰不正確/);
+  await assert.rejects(
+    pushSync(okFetch, { syncUrl: 'https://sync.example', key: '', gameId: 'nap', uid: '1', records: rows }),
+    /還沒填同步金鑰/);
 });

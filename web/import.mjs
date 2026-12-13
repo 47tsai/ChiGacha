@@ -7,10 +7,10 @@ import {
   exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoeText, rngMoeFilename, buildBannerIndex,
   exportStarRailStationText, starRailStationFilename, triggerDownload,
-  orderedPools, poolStats,
+  orderedPools, poolStats, pushSync,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
-import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid } from './common.mjs';
+import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid, proxyUrl, syncKey, syncUrl } from './common.mjs';
 import { renderSidebar } from './sidebar.mjs';
 
 const GAME = window.CHIGACHA_GAME;
@@ -42,6 +42,22 @@ function renderSummary() {
     }).join('')}</div>`;
 }
 
+/** 有填同步金鑰就把目前紀錄推上 GitHub（merge 只增不刪）；回傳給使用者看的一句話。 */
+async function autoSync(mode = 'merge') {
+  if (!syncKey()) return '';
+  try {
+    const r = await pushSync((u, o) => fetch(u, o), {
+      syncUrl: syncUrl(), key: syncKey(), gameId: GAME,
+      uid: state.bundle.uid, records: state.bundle.records, mode,
+    });
+    return r.committed
+      ? `；已同步到 GitHub（雲端共 ${r.total} 抽）`
+      : `；GitHub 已是最新（共 ${r.total} 抽）`;
+  } catch (e) {
+    return `；同步失敗：${e.message}（本地紀錄還在，之後可再按同步）`;
+  }
+}
+
 async function importText(text, filename) {
   try {
     const parsed = parseImportFile(text, filename, GAME, { metadata: state.bundle.meta });
@@ -50,15 +66,11 @@ async function importText(text, filename) {
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
     const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
-    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}`);
     renderSummary();
+    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}${await autoSync()}`);
   } catch (e) {
     say(`匯入失敗：${e.message}`, false);
   }
-}
-
-function proxyUrl() {
-  try { return localStorage.getItem('chigacha-proxy') || ''; } catch { return ''; }
 }
 
 function renderProxyState() {
@@ -67,8 +79,8 @@ function renderProxyState() {
   const proxy = proxyUrl();
   const pages = state.bundle.entry?.pages || {};
   el.innerHTML = proxy
-    ? `已設定轉發 Proxy：${esc(proxy)}（<a href="${esc(pages.settings || './settings.html')}">去設定改</a>）`
-    : `還沒設定轉發 Proxy：瀏覽器直連官方 API 會被 CORS 擋下，請先到<a href="${esc(pages.settings || './settings.html')}">設定</a>填 Worker 網址，或改用 JSON 檔案匯入。`;
+    ? `轉發 Proxy：${esc(proxy)}（<a href="${esc(pages.settings || './settings.html')}">去設定改</a>）`
+    : `轉發 Proxy：${esc(proxy)}（預設值，可到<a href="${esc(pages.settings || './settings.html')}">設定</a>改）`;
 }
 
 $('#fileInput').addEventListener('change', async (e) => {
@@ -120,8 +132,8 @@ $('#fetchBtn')?.addEventListener('click', async () => {
     const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
     renderSummary();
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${await autoSync()}`);
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }
@@ -163,8 +175,8 @@ async function fetchWwLink(rawUrl, proxy) {
     const { merged, added, skipped, uid } = mergeRecords(cur.records, withIds, cur.uid);
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽`);
     renderSummary();
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${await autoSync()}`);
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }
@@ -263,6 +275,19 @@ $('#exportCsvBtn').addEventListener('click', () => {
   } catch (e) {
     say(`匯出失敗：${e.message}`, false);
   }
+});
+$('#syncBtn')?.addEventListener('click', async () => {
+  if (!syncKey()) { say('還沒填同步金鑰：請先到設定頁填，填完讀取／匯入會自動同步。', false); return; }
+  say('同步中…');
+  const msg = await autoSync();
+  say(msg.replace(/^；/, ''), !msg.includes('同步失敗'));
+});
+$('#syncOverwriteBtn')?.addEventListener('click', async () => {
+  if (!syncKey()) { say('還沒填同步金鑰：請先到設定頁填。', false); return; }
+  if (!window.confirm('以這台裝置的紀錄覆蓋 GitHub 上的資料？手動修正／刪除紀錄時才用，平常同步請按「同步到 GitHub」。')) return;
+  say('覆蓋同步中…');
+  const msg = await autoSync('overwrite');
+  say(msg.replace(/^；/, ''), !msg.includes('同步失敗'));
 });
 $('#resetBtn').addEventListener('click', async () => {
   clearLocal(GAME);

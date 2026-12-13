@@ -1,7 +1,7 @@
 // ChiGacha 設定頁（各遊戲獨立頁共用）：主題、轉發 Proxy、資料管理。
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
 import { GAMES, summarize } from './core.mjs';
-import { loadGameBundle, clearLocal, esc, fmt, maskUid } from './common.mjs';
+import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs';
 import { renderSidebar } from './sidebar.mjs';
 import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs';
 
@@ -17,6 +17,12 @@ const $ = (s) => document.querySelector(s);
 
 function proxyUrl() {
   try { return localStorage.getItem('chigacha-proxy') || ''; } catch { return ''; }
+}
+function setSyncKey(v) {
+  try {
+    if (v) localStorage.setItem('chigacha-sync-key', v);
+    else localStorage.removeItem('chigacha-sync-key');
+  } catch {}
 }
 function setProxy(v) {
   try { localStorage.setItem('chigacha-proxy', v); } catch {}
@@ -39,8 +45,19 @@ function initThemeRadios() {
 
 // ---- 連結讀取：轉發 Proxy ----
 function initProxy() {
+  if ($('#syncKeyInput')) {
+    $('#syncKeyInput').value = syncKey();
+    $('#syncKeySaveBtn').addEventListener('click', () => {
+      setSyncKey($('#syncKeyInput').value.trim());
+      $('#syncKeyMsg').textContent = $('#syncKeyInput').value.trim()
+        ? '已儲存。之後讀取／匯入完會自動同步到 GitHub。'
+        : '已清除同步金鑰，不再自動同步。';
+      $('#syncKeyMsg').className = 'msg ok';
+    });
+  }
   if (!$('#proxyInput')) return;
   $('#proxyInput').value = proxyUrl();
+  $('#proxyInput').placeholder = storedProxyUrl();
   $('#proxySaveBtn').addEventListener('click', () => {
     setProxy($('#proxyInput').value.trim());
     $('#proxyMsg').textContent = '已儲存。';

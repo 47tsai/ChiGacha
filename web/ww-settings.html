@@ -50,7 +50,12 @@
           <input type="url" id="proxyInput" placeholder="https://你的worker.你的子網域.workers.dev">
           <div class="btn-row"><button class="primary" id="proxySaveBtn">儲存</button></div>
           <div class="msg" id="proxyMsg"></div>
-          <p class="note">直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker 再填網址。record_id 只留記憶體。</p>
+          <label for="syncKeyInput">同步金鑰（同步到 GitHub 用）</label>
+          <input type="password" id="syncKeyInput" placeholder="填了之後讀取／匯入完自動同步" autocomplete="off">
+          <div class="btn-row"><button class="primary" id="syncKeySaveBtn">儲存同步金鑰</button></div>
+          <div class="msg" id="syncKeyMsg"></div>
+          <p class="note">同步走自己的 Cloudflare Worker（<a href="./worker-sync.js">worker-sync.js</a>），GitHub token 只存在 Worker 裡；金鑰只存這台裝置的瀏覽器。</p>
+          <p class="note">直連官方 API 會被 CORS 擋下，轉發 Proxy 已有預設值；要換自己的 Worker 再填上面欄位（照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署）。record_id 只留記憶體。</p>
         </div>
 
         <div class="card io">

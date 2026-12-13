@@ -23,6 +23,10 @@
 
 import { compressToUTF16 } from './lz-string.mjs';
 
+// 齊自己的 Cloudflare Worker（預設值，設定頁可覆寫 Proxy；同步金鑰只存本地）
+export const DEFAULT_PROXY_URL = 'https://chigacha-proxy.tsai97216.workers.dev';
+export const DEFAULT_SYNC_URL = 'https://chigacha-sync.tsai97216.workers.dev';
+
 export const GAMES = {
   hk4e: {
     id: 'hk4e',
@@ -913,6 +917,62 @@ export function hoyoBuddyFilename(uid) {
   let suffix = '';
   for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
   return `${uid}_hoyo_buddy_gacha_log_export_uigf_v4_0_0_${suffix}.json`;
+}
+
+// ---- GitHub 同步（Worker 保管 token，見 worker-sync.js）----
+
+/**
+ * 同步用的資料檔格式：與站上預設 data-*.json 一模一樣的 wrapper，
+ * Worker 收到後跟 repo 現有檔案按 id 合併再 commit 回去。
+ * 原／鐵／絕即 HoyoBuddy 格式；鳴潮照 data-ww.json 的 ChiGacha wrapper。
+ */
+export function exportSyncData(records, uid, gameId) {
+  if (gameId !== 'ww') return exportHoyoBuddy(records, uid, gameId);
+  return {
+    info: {
+      uid: String(uid),
+      lang: 'zh-tw',
+      uigf_version: 'v4.0',
+      export_timestamp: Math.floor(Date.now() / 1000),
+      export_app: 'ChiGacha',
+      export_app_version: '0.1.0',
+    },
+    ww: [{
+      uid: String(uid),
+      timezone: 0,
+      list: sortRecordsDesc(records).map((r) => ({
+        uid: String(r.uid || uid),
+        gacha_id: String(r.gacha_id || '0'),
+        gacha_type: String(r.gacha_type),
+        item_id: String(r.item_id),
+        count: String(r.count || '1'),
+        time: String(r.time),
+        name: String(r.name || ''),
+        lang: String(r.lang || 'zh-tw'),
+        item_type: String(r.item_type || ''),
+        rank_type: String(r.rank_type),
+        id: String(r.id),
+      })),
+    }],
+  };
+}
+
+/**
+ * 把紀錄推給同步 Worker。fetchFn(url, options) 回傳 Response-like（json()）。
+ * mode 'merge' 只增不刪；'overwrite' 以這台為準覆蓋（手動修正用）。
+ * 回傳 Worker 的 { ok, added, total, committed }；失敗拋出帶訊息的 Error。
+ */
+export async function pushSync(fetchFn, { syncUrl, key, gameId, uid, records, mode = 'merge' }) {
+  if (!key) throw new Error('還沒填同步金鑰（到設定頁填）');
+  const res = await fetchFn(`${String(syncUrl).replace(/\/$/, '')}/sync/${gameId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ uid: String(uid), mode, data: exportSyncData(records, uid, gameId) }),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* 非 JSON */ }
+  if (!res.ok || !data?.ok) throw new Error(data?.error || `同步失敗（HTTP ${res.status}）`);
+  return data;
 }
 
 // ---- Paimon.moe 格式匯出（原神）----
