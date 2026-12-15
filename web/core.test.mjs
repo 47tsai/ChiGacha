@@ -82,10 +82,12 @@ test('fetchAllPools：mock fetch 分頁翻完、end_id 接力、六池都抓', a
   const p = parseGachaUrl(GS_LINK);
   const rows = await fetchAllPools(mockFetch, p);
   assert.equal(rows.length, 45 * 6); // 絕區六池：1／2／3／5／102／103
-  // 獨家池應為 UIGF 2001，且最後一筆為 S（rank 5）
+  // 獨家池應為 UIGF 2001，且最後一筆為 S（站內 rank 存官方 API rank，S=4，不 +1）
   const exclusive = rows.filter((r) => r.gacha_type === '2001');
   assert.equal(exclusive.length, 45);
-  assert.equal(exclusive.filter((r) => r.rank_type === '5').length, 1);
+  assert.equal(exclusive.filter((r) => r.rank_type === '4').length, 1);
+  // 官方回傳伺服器牆上時間（亞服 UTC+8），站內存 UTC：10:00 → 02:00
+  assert.ok(rows.every((r) => r.time.endsWith(' 02:00:00')));
   // end_id 有被帶上（不是每次都 0）
   assert.ok(calls.some((u) => new URL(u).searchParams.get('end_id') !== '0'));
 });
@@ -254,12 +256,34 @@ test('parseImportFile：匯入時用 metadata 補 name / item_type，補不到�
   assert.equal(kept.item_type, '武器');
 });
 
-test('apiRecordToUigf：星級轉換依遊戲而異（原／鐵不加，絕區零才 +1）', () => {
-  const hkRec = { uid: '888888881', gacha_id: '0', item_id: '10000003', count: '1', time: '2026-09-23 15:37:11', name: '測試角', lang: 'zh-tw', item_type: '角色', rank_type: '5', id: '71' };
-  assert.equal(apiRecordToUigf(hkRec, GAMES.hk4e.pools[2], null, 'hk4e').rank_type, '5');
+test('apiRecordToUigf：rank 原樣存站內慣例、時間轉 UTC（貼連結同步不寫錯）', () => {
+  // 原神：官方牆上時間 2026-09-23 23:37:11（亞服 UTC+8）→ 站內 UTC 15:37:11，星級不變
+  const hkRec = { uid: '888888881', gacha_id: '0', item_id: '10000003', count: '1', time: '2026-09-23 23:37:11', name: '測試角', lang: 'zh-tw', item_type: '角色', rank_type: '5', id: '71' };
+  const hk = apiRecordToUigf(hkRec, GAMES.hk4e.pools[2], null, 'hk4e');
+  assert.equal(hk.rank_type, '5');
+  assert.equal(hk.time, '2026-09-23 15:37:11');
   assert.equal(apiRecordToUigf({ ...hkRec, rank_type: '4' }, GAMES.hk4e.pools[2], null, 'hk4e').rank_type, '4');
-  const napRec = { uid: '1000000001', gacha_id: '0', item_id: '1601', count: '1', time: '2026-12-02 10:00:00', name: '挽晝', lang: 'zh-tw', item_type: '代理人', rank_type: '4', id: '72' };
-  assert.equal(apiRecordToUigf(napRec, GAMES.nap.pools[1], null, 'nap').rank_type, '5');
+  // 絕區零：官方 rank 4（S）原樣存 4，不 +1；時間同樣轉 UTC
+  const napRec = { uid: '1000000001', gacha_id: '0', item_id: '1601', count: '1', time: '2026-12-02 10:33:56', name: '安比', lang: 'zh-tw', item_type: '代理人', rank_type: '3', id: '72' };
+  const nap = apiRecordToUigf(napRec, GAMES.nap.pools[1], null, 'nap');
+  assert.equal(nap.rank_type, '3');
+  assert.equal(nap.time, '2026-12-02 02:33:56');
+  // 崩鐵：同原神，星級不變、時間轉 UTC（Ascent 貼連結走這條）
+  const hsrRec = { uid: '800000001', gacha_id: '0', item_id: '20007', count: '1', time: '2026-12-13 15:41:30', name: '離弦', lang: 'zh-tw', item_type: '光錐', rank_type: '3', id: '73' };
+  const hsr = apiRecordToUigf(hsrRec, GAMES.hkrpg.pools[0], null, 'hkrpg');
+  assert.equal(hsr.rank_type, '3');
+  assert.equal(hsr.time, '2026-12-13 07:41:30');
+  // 同步寫入格式（exportHoyoBuddy）須與站上資料檔慣例一致：UTC 時間、絕區零 API rank
+  const out = exportHoyoBuddy([nap], '1000000001', 'nap');
+  assert.equal(out.nap[0].list[0].time, '2026-12-02 02:33:56');
+  assert.equal(out.nap[0].list[0].rank_type, '3');
+  // metadata 補 rank：絕區零種子表 rank 是 UIGF 星級（A=4），補進站內須 -1 成 3
+  const meta = { 1031: { name: '妮可', rank: 4, type: 'agent' } };
+  const filled = apiRecordToUigf(
+    { ...napRec, item_id: '1031', name: '', item_type: '', rank_type: '' },
+    GAMES.nap.pools[0], meta, 'nap');
+  assert.equal(filled.rank_type, '3');
+  assert.equal(filled.name, '妮可');
 });
 
 test('exportUigfV4 匯出後可再匯入，總數不變', () => {
@@ -319,8 +343,8 @@ test('exportHoyoBuddy：結構與 HoyoBuddy v1.19.0 原檔一模一樣（原／�
 test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一致，可再匯入', () => {
   const cases = [
     ['data-genshin.json', 'hk4e', 'hk4e', 1814],
-    ['data-hsr.json', 'hkrpg', 'hkrpg', 3476],
-    ['data-zzz.json', 'nap', 'nap', 3482],
+    ['data-hsr.json', 'hkrpg', 'hkrpg', 3477],
+    ['data-zzz.json', 'nap', 'nap', 3491],
   ];
   for (const [file, gameId, key, total] of cases) {
     const raw = JSON.parse(readWeb(file));
@@ -737,13 +761,13 @@ test('exportRngMoe：池型別／卡池 id／墊數／S result／統計與原檔
 
 test('exportRngMoe：站內 data-zzz.json 匯出後池數／總數／關鍵值與站內一致', () => {
   const parsed = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.equal(parsed.records.length, 3482);
+  assert.equal(parsed.records.length, 3491);
   const banners = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const s0 = exportRngMoe(parsed.records, parsed.uid, banners).data.profiles['1'].stores['0'];
   const total = Object.values(s0.items).reduce((a, l) => a + l.length, 0);
-  assert.equal(total, 3482);
+  assert.equal(total, 3491);
   assert.deepEqual(Object.keys(s0.items), ['1001', '2001', '3001', '5001', '12001', '13001']);
-  assert.equal(s0.items['1001'].length, 616);
+  assert.equal(s0.items['1001'].length, 625);
   assert.equal(s0.items['2001'].length, 1655);
   assert.equal(s0.items['3001'].length, 283);
   assert.equal(s0.items['5001'].length, 888);
@@ -759,8 +783,8 @@ test('exportRngMoe：站內 data-zzz.json 匯出後池數／總數／關鍵值�
   // 關鍵筆：第一隻獨家 S（1261，2001004，墊 76，贏 50/50）；霰落星殿（音擎 3001009，墊 4）
   assert.deepEqual(s0.items['2001'].find((x) => x.rarity === 4), { uid: '1726628400000103179', id: 1261, timestamp: 1726631288000, rarity: 4, gacha: 2001004, gachaType: 2001, pity: 76, manual: false, no: 76, result: 1 });
   assert.deepEqual(s0.items['3001'].find((x) => x.id === 14109), { uid: '1726628400000119479', id: 14109, timestamp: 1734581550000, rarity: 4, gacha: 3001009, gachaType: 3001, pity: 4, manual: false, no: 4, result: 1 });
-  // 不歪池兩次復刻分屬兩個桶；獨家／音擎 S 都有 result（無 0）
-  assert.equal(s0.items['12001'][0].gacha, 2002001);
+  // 不歪池 20 抽全在第二次復刻（2026-08-19 12:20 台北，官方時間修正後）；獨家／音擎 S 都有 result（無 0）
+  assert.equal(s0.items['12001'][0].gacha, 2002004);
   assert.equal(s0.items['12001'][19].gacha, 2002004);
   assert.equal(s0.items['13001'][19].gacha, 3002004);
   assert.ok(s0.items['2001'].filter((x) => x.rarity === 4).every((x) => x.result !== 0));
@@ -811,11 +835,12 @@ test('exportCsv 欄位與 HoYo.Gacha 一致', () => {
   assert.ok(csv.startsWith('uid,gacha_id,gacha_type,item_id,count,time,name,lang,item_type,rank_type,id'));
 });
 
-test('apiRecordToUigf：rank +1、池對照', () => {
+test('apiRecordToUigf：rank 原樣（絕區零 S=4 不 +1）、池對照、時間轉 UTC', () => {
   const rec = { uid: '1000000001', gacha_id: '0', item_id: '1601', count: '1', time: '2026-12-02 10:00:00', name: 'S', lang: 'zh-tw', item_type: '代理人', rank_type: '4', id: '99' };
   const out = apiRecordToUigf(rec, GAMES.nap.pools[1]);
   assert.equal(out.gacha_type, '2001');
-  assert.equal(out.rank_type, '5');
+  assert.equal(out.rank_type, '4');
+  assert.equal(out.time, '2026-12-02 02:00:00');
 });
 
 test('requestWithRetry：-110 可重試（兩次忙碌後成功），-101 只打一次就報錯', async () => {
@@ -870,19 +895,19 @@ test('fetchPool：睡眠時機與上游一致（第 6 頁前睡，不是第 5 �
 
 test('metadata 補值：API 空欄位用 item_id 查表補回；補不到的進 findIncomplete', () => {
   const pool = GAMES.nap.pools[1];
-  const meta = { 1601: { name: '挽晝', rank: 4, type: '代理人' } };
+  const meta = { 1601: { name: '挽晝', rank: 5, type: '代理人' } }; // 種子表 rank 是 UIGF 星級（S=5）
   const empty = {
     uid: '1000000001', gacha_id: '0', item_id: '1601', count: '1',
     time: '2026-12-02 10:00:00', name: '', lang: 'zh-tw', item_type: '', rank_type: '', id: '50',
   };
   const filled = apiRecordToUigf(empty, pool, meta);
   assert.equal(filled.name, '挽晝');
-  assert.equal(filled.rank_type, '5'); // API rank 4 → UIGF 5
+  assert.equal(filled.rank_type, '4'); // 種子表 UIGF 5 → 站內 API rank 4
   assert.equal(filled.item_type, '代理人');
   // 有值的欄位不被 metadata 蓋掉
   const full = apiRecordToUigf({ ...empty, name: '原本', rank_type: '3', item_type: '音擎', item_id: '1601' }, pool, meta);
   assert.equal(full.name, '原本');
-  assert.equal(full.rank_type, '4');
+  assert.equal(full.rank_type, '3'); // 官方 rank 原樣，不 +1
   // 補不到的留在缺欄位清單
   const unknown = apiRecordToUigf({ ...empty, item_id: '999999' }, pool, meta);
   assert.deepEqual(findIncomplete([filled, unknown]).map((r) => r.id), ['50']);
@@ -1077,10 +1102,10 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   assert.equal(hsr.uid, '828342901');
   const hsrSum = summarize(hsr.records, 'hkrpg');
-  assert.equal(hsrSum.total, 3476);
+  assert.equal(hsrSum.total, 3477);
   assert.equal(hsrSum.s, 55);
   assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2168, 35, 0]);
-  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [741, 11, 35]); // 2024-11-21 的 1 筆占位 4 星已刪（微信常駐白露 75 抽、非 76）
+  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [742, 11, 36]); // 2024-11-21 的 1 筆占位 4 星已刪（微信常駐白露 75 抽、非 76）
   assert.deepEqual([hsrSum.byPool['12'].count, hsrSum.byPool['12'].s, hsrSum.byPool['12'].pity], [290, 4, 60]);
   assert.deepEqual([hsrSum.byPool['2'].count, hsrSum.byPool['2'].s, hsrSum.byPool['2'].pity], [50, 1, 0]);
   assert.deepEqual([hsrSum.byPool['21'].count, hsrSum.byPool['21'].s, hsrSum.byPool['21'].pity], [159, 3, 9]);
@@ -1089,11 +1114,11 @@ test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致�
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   assert.equal(zzz.uid, '1302202179');
   const zzzSum = summarize(zzz.records, 'nap');
-  assert.equal(zzzSum.total, 3482);
+  assert.equal(zzzSum.total, 3491);
   assert.equal(zzzSum.s, 59);
   assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1655, 27, 6]); // 時間照新匯出檔（2026-12-06）還原後重算
   assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [283, 8, 7]); // 時間照新匯出檔還原後重算
-  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [616, 9, 53]); // 時間照新匯出檔還原後重算
+  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [625, 9, 62]); // 時間照新匯出檔還原後重算
   assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 5]); // 時間照新匯出檔還原後重算
   assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]);
   assert.deepEqual([zzzSum.byPool['103'].count, zzzSum.byPool['103'].s], [20, 0]);
@@ -1260,7 +1285,7 @@ test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metada
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const again = mergeRecords(zzz.records, zzz.records, zzz.uid);
   assert.equal(again.added, 0);
-  assert.equal(again.merged.length, 3482);
+  assert.equal(again.merged.length, 3491);
 
   const meta = JSON.parse(readWeb('metadata-nap.json'));
   const withMeta = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap', { metadata: meta });
@@ -1343,11 +1368,11 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1814／28（千星奇域 3 金不算 S）、絕區 3482／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
+  // 真實檔案：原神 1814／28（千星奇域 3 金不算 S）、絕區 3491／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
   const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   assert.deepEqual([gi.total, gi.s], [1814, 28]);
   const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.deepEqual([zzz.total, zzz.s], [3482, 59]);
+  assert.deepEqual([zzz.total, zzz.s], [3491, 59]);
   const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   assert.deepEqual([ww.total, ww.s], [1442, 23]);
   assert.equal(ww.uid, '700040763');
@@ -1640,16 +1665,16 @@ test('exportStarRailStation：聯動池 4 星一律 result 2、常駐／新手�
   assert.equal(w2.types['1'].guarantee5, false);
 });
 
-test('exportStarRailStation：真實檔案 3476 抽，分池與聚合與站上一致', () => {
+test('exportStarRailStation：真實檔案 3477 抽，分池與聚合與站上一致', () => {
   const parsed = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
-  assert.equal(parsed.records.length, 3476);
+  assert.equal(parsed.records.length, 3477);
   const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const out = exportStarRailStation(parsed.records, parsed.uid, bi);
   const w2 = out.data.stores['1_warp-v2'];
   const total = Object.keys(w2).filter((k) => k.startsWith('items_')).reduce((a, k) => a + w2[k].length, 0);
-  assert.equal(total, 3476);
-  // 分池：常駐 741、新手 50、角色池 2168、光錐池 290、聯動角色 159、聯動光錐 68
-  assert.equal(w2.items_1.length, 741);
+  assert.equal(total, 3477);
+  // 分池：常駐 742、新手 50、角色池 2168、光錐池 290、聯動角色 159、聯動光錐 68
+  assert.equal(w2.items_1.length, 742);
   assert.equal(w2.items_2.length, 50);
   assert.equal(w2.items_11.length, 2168);
   assert.equal(w2.items_12.length, 290);
@@ -1688,7 +1713,7 @@ test('exportStarRailStation：真實檔案 3476 抽，分池與聚合與站上�
   // items 倒序：pullNo 由池總數遞減到 1
   assert.equal(w2.items_11[0].pullNo, 2168);
   assert.equal(w2.items_11[2167].pullNo, 1);
-  assert.equal(w2.items_1[0].pullNo, 741);
+  assert.equal(w2.items_1[0].pullNo, 742);
 });
 
 test('exportStarRailStationText：檔頭 srs＋可解回，與物件一致；檔名格式同原檔', () => {
@@ -1705,7 +1730,7 @@ test('exportStarRailStationText：檔頭 srs＋可解回，與物件一致；檔
   assert.equal(back.version, 2);
   assert.equal(back.data.stores['1_warp-v2'].types['11'].pullCount5, 35);
   const total = Object.keys(back.data.stores['1_warp-v2']).filter((k) => k.startsWith('items_')).reduce((a, k) => a + back.data.stores['1_warp-v2'][k].length, 0);
-  assert.equal(total, 3476);
+  assert.equal(total, 3477);
   // 檔名：starrailstation-backup_{年}-{月}-{日}_{時}_{4 碼}.dat（月日不補零）
   const name = starRailStationFilename('828342901');
   assert.match(name, /^starrailstation-backup_\d{4}-\d{1,2}-\d{1,2}_\d{1,2}_[a-z0-9]{4}\.dat$/);

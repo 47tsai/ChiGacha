@@ -110,10 +110,12 @@ export const GAMES = {
   },
 };
 
-// 官方 API rank_type → UIGF rank_type。
-// 絕區零：API 2/3/4（B/A/S）→ UIGF 3/4/5，須 +1；
-// 原神／崩鐵：官方 API 回傳即為星級（3/4/5），與 UIGF 相同，不加。
-// （舊版無條件 +1 只對絕區零正確，原神／崩鐵抓取會把 5 星寫成 6 星，2026-12-05 修正。）
+// 站內 rank_type 慣例＝站上資料檔（HoyoBuddy 匯出）慣例：
+// 絕區零存官方 API rank 2/3/4（B/A/S），原神／崩鐵存星級 3/4/5。
+// 連結抓取的官方 rank 原樣就是站內值，不可 +1——舊版 +1 讓貼連結同步
+// 寫進 repo 的絕區零紀錄星級多 1（2026-12-13 那 8 筆，2026-12-15 已修正資料）。
+// metadata 種子表 rank 基準不同：絕區零表存 UIGF 星級 3/4/5（比站內多 1），
+// 原神／崩鐵表與站內相同；補 rank 時絕區零須 -1（見 applyMetadata）。
 export function apiRankToUigf(rank, gameId = 'nap') {
   const n = Number(rank);
   return String(gameId === 'nap' ? n + 1 : n);
@@ -121,6 +123,26 @@ export function apiRankToUigf(rank, gameId = 'nap') {
 export function uigfRankToApi(rank, gameId = 'nap') {
   const n = Number(rank);
   return String(gameId === 'nap' ? n - 1 : n);
+}
+
+// 官方 API 回傳的抽卡時間是伺服器時區的牆上時間；站內／資料檔存 UTC。
+// 連結 region → 伺服器 UTC offset（小時）：亞服／國服 +8、歐服 +1、美服 -5。
+const REGION_TZ_OFFSET = {
+  prod_gf_cn: 8, prod_gf_jp: 8, prod_gf_sg: 8, prod_gf_kr: 8,
+  prod_official_asia: 8,
+  prod_gf_eu: 1, prod_official_eur: 1,
+  prod_gf_us: -5, prod_official_usa: -5,
+};
+export function regionTzOffset(region) {
+  return REGION_TZ_OFFSET[region] ?? 8;
+}
+
+/** 伺服器牆上時間字串（YYYY-MM-DD HH:mm:ss）→ UTC 字串。解析失敗原樣回傳。 */
+export function serverTimeToUtc(timeStr, tzOffsetHours = 8) {
+  const d = new Date(String(timeStr).replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return String(timeStr);
+  d.setUTCHours(d.getUTCHours() - tzOffsetHours);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
 }
 
 const URL_REGEX = /^https:\/\/.*(mihoyo\.com|hoyoverse\.com).*\?.*(authkey=.+).*$/i;
@@ -278,9 +300,9 @@ function isTimeoutError(e) {
  * 絕區零／崩鐵 API 有時回空的 name / rank_type / item_type，須以 item_id 查表補回。
  * metadata 格式：{ [item_id]: { name, rank, type } }，
  * 可由 Map 或一般物件傳入；不傳則不補值（缺欄位會留在 findIncomplete 的回報裡）。
- * 注意：entry.rank 的基準依遊戲而異——絕區零種子表存的是 API rank（2/3/4），
- * 原神／崩鐵種子表存的是 UIGF 星級（3/4/5，因官方 API 回傳即為星級）；
- * gameId 決定補 rank 時要不要 +1，傳錯遊戲會補錯星級。
+ * 注意：entry.rank 的基準依遊戲而異——絕區零種子表存的是 UIGF 星級（3/4/5，
+ * 比站內 API rank 多 1，補值時須 -1），原神／崩鐵種子表與站內同為星級；
+ * gameId 決定補 rank 時要不要 -1，傳錯遊戲會補錯星級。
  */
 export function applyMetadata(rec, metadata, gameId = 'nap') {
   if (!metadata) return rec;
@@ -292,26 +314,32 @@ export function applyMetadata(rec, metadata, gameId = 'nap') {
   return {
     ...rec,
     name: rec.name || entry.name || '',
-    // 絕區零 entry.rank 是 API rank，補進 UIGF 欄位前須 +1；原／鐵 entry.rank 已是 UIGF 星級，直接用
-    rank_type: rec.rank_type || (entry.rank != null ? apiRankToUigf(entry.rank, gameId) : ''),
+    // 絕區零 entry.rank 是 UIGF 星級，補進站內欄位前須 -1 轉回 API rank；原／鐵直接用
+    rank_type: rec.rank_type || (entry.rank != null ? uigfRankToApi(entry.rank, gameId) : ''),
     item_type: rec.item_type || entry.type || '',
   };
 }
 
-/** 官方一筆 log → UIGF v4 形狀的內部紀錄（id 保留字串，避免大整數精度遺失）。 */
-export function apiRecordToUigf(rec, pool, metadata = null, gameId = 'nap') {
+/**
+ * 官方一筆 log → 站內內部紀錄（id 保留字串，避免大整數精度遺失）。
+ * 時間：官方回伺服器牆上時間，轉 UTC 存（與站上資料檔一致；舊版原樣存，
+ * 貼連結同步寫進 repo 的紀錄時間晚 8 小時，2026-12-15 已修正資料）。
+ * rank：官方值原樣即站內值（絕區零 API rank 2/3/4），不可 +1。
+ * tzOffsetHours：伺服器 UTC offset，亞服預設 +8（fetchPool 依連結 region 傳入）。
+ */
+export function apiRecordToUigf(rec, pool, metadata = null, gameId = 'nap', tzOffsetHours = 8) {
   const base = {
     uid: String(rec.uid),
     gacha_id: String(rec.gacha_id ?? '0'),
     gacha_type: String(pool.uigf),
     item_id: String(rec.item_id ?? ''),
     count: String(rec.count ?? '1'),
-    time: String(rec.time),
+    time: serverTimeToUtc(rec.time, tzOffsetHours),
     // 上游 GachaLog：name 欄位又名 item_name，空字串視為缺失
     name: String(rec.name ?? rec.item_name ?? ''),
     lang: String(rec.lang ?? ''),
     item_type: String(rec.item_type ?? ''),
-    rank_type: rec.rank_type === '' || rec.rank_type == null ? '' : apiRankToUigf(rec.rank_type, gameId),
+    rank_type: rec.rank_type === '' || rec.rank_type == null ? '' : String(rec.rank_type),
     id: String(rec.id),
   };
   return applyMetadata(base, metadata, gameId);
@@ -353,7 +381,7 @@ export async function fetchPool(fetchFn, parsed, pool, opts = {}) {
         hitStop = true;
         break;
       }
-      const row = apiRecordToUigf(rec, pool, metadata, parsed.game);
+      const row = apiRecordToUigf(rec, pool, metadata, parsed.game, regionTzOffset(parsed.region));
       if ((!row.name || !row.rank_type || !row.item_type) && onIncomplete) onIncomplete(row);
       results.push(row);
     }
@@ -780,8 +808,8 @@ function parseCsv(text, gameId) {
 
 /**
  * 匯入補值：用 item_id 查 metadata 種子表補 name / item_type。
- * 只補這兩欄，不動 rank_type（各遊戲種子表的 rank 基準不同——絕區零表是 API rank，
- * 原神／崩鐵表是 UIGF 星級；rank 在匯入檔裡本來就有，缺了就交給 findIncomplete 提醒）。
+ * 只補這兩欄，不動 rank_type（各遊戲種子表的 rank 基準不同——絕區零表是 UIGF 星級、
+ * 比站內多 1，原神／崩鐵表與站內相同；rank 在匯入檔裡本來就有，缺了就交給 findIncomplete 提醒）。
  * metadata 可為 Map、一般物件 {item_id: {name, type}}，或 {items: {...}} 包裝。
  * 補不到的紀錄原樣保留，不整批失敗。
  */
