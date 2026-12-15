@@ -3,7 +3,9 @@
 //       的 web/data-*.json，讓站上預設資料更新、所有裝置看到同一份。
 // 安全：
 //   - GitHub token 只存在 Worker secret（GITHUB_TOKEN），瀏覽器永遠看不到。
-//   - 寫入須帶同步金鑰（SYNC_KEY secret，Authorization: Bearer <金鑰>）。
+//   - 寫入須帶同步金鑰（SYNC_KEY secret，Authorization: Bearer <金鑰>）；
+//     VPS 自動同步另用一組 VPS_SYNC_KEY secret，兩組任一正確即可寫入，
+//     網站那組金鑰不用跟著換。
 //   - 只寫死四個資料檔路徑，其他路徑一律不碰；不記錄、不儲存紀錄內容到別處。
 //   - CORS 只放行 ChiGacha 站與本機開發。
 // 部署：Cloudflare Dashboard → Workers & Pages → Create → 貼上此檔 → Deploy，
@@ -179,7 +181,9 @@ export default {
     }
     const auth = request.headers.get('Authorization') || '';
     const key = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-    if (!key || !timingSafeEqual(key, env.SYNC_KEY)) {
+    const keyOk = key && (timingSafeEqual(key, env.SYNC_KEY)
+      || (env.VPS_SYNC_KEY && timingSafeEqual(key, env.VPS_SYNC_KEY)));
+    if (!keyOk) {
       return json(request, 401, { ok: false, error: '同步金鑰不正確' });
     }
     let payload;
