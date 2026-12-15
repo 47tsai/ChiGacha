@@ -17,7 +17,7 @@
   - `core.test.mjs`：`node --test`，45 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
   - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1814 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 1442 抽）。
   - `metadata-hk4e.json`／`metadata-hkrpg.json`／`metadata-nap.json`／`metadata-ww.json`：名稱＋頭像種子表（前三份由上游 HoYo.Gacha `GachaMetadata.json`＋HoYoLAB 官方圖源產生，見 `tools/generate-metadata.mjs`；蜃炎夢火、夢遊布的官方圖檔尚未公布，暫以首字顯示。鳴潮名稱由 WuWaTracker `resonators.ts`／`weapons.ts`／`i18n/messages/zh-TW.json` 產生；共鳴者頭像取自 nanoka（hakush.in 後繼站）`static.nanoka.cc/assets/ww/UIResources/Common/Image/IconRoleHead256/`，依遊戲內資產路徑對照，31 位全有；武器圖亦取自 nanoka `static.nanoka.cc/assets/ww/UIResources/Common/Image/IconWeapon/`，依武器 item_id 對照 `T_IconWeapon{itemId}_UI.webp`，28 件全有）。
-  - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。
+  - `banners.json`：限定卡池表（上游 metadata＋手動補充，`manual: true`）。2026-12-15 起由 VPS 每日 07:00 台北自動更新：原神卡池取 paimon.moe、崩鐵／絕區零取官方 calendar、物品名稱圖示取公開繁中資料源，merge-only 只新增不覆寫手補，有變更或衝突發 Discord 通知；寫入經同步 Worker 的 `/data/*` 端點（只認 VPS 金鑰）。`tools/generate-metadata.mjs` 已退役，重跑會洗掉手補，不要再跑。
   - `worker-proxy.js`：Cloudflare Worker 轉發範本（官方 API allowlist，不記 log、不存資料），瀏覽器直打被 CORS 擋時用。
   - `worker-sync.js`：Cloudflare Worker 同步範本。網站讀取／匯入後把紀錄交給它，由它跟 repo 現有 `data-*.json` 按 id 合併再 commit 回 GitHub（GitHub token 只存 Worker secret，寫入須帶同步金鑰）。已部署為 `chigacha-sync` Worker，轉發 Proxy 已部署為 `chigacha-proxy` 並寫成站上預設值；同步金鑰在設定頁填、只存本地，填了才自動同步。開站時本地紀錄與預設資料一律合併，別台同步的新紀錄不會被舊本地擋住。
 - `ARCHITECTURE.md`：架構評估與實作計畫（部分檔案清單已舊，以本 README 為準）。

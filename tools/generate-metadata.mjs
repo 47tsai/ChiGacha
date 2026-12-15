@@ -1,3 +1,6 @@
+// ⚠️ 已退役（2026-12-15）：banners.json 與 metadata-*.json 改由 VPS 每日
+// merge-only 自動更新（只新增、不覆寫手補）。重跑本產生器會洗掉 up4、
+// 鳴潮卡池與歷來手補條目，不要再跑；要補資料改手動編輯 JSON 或等自動更新。
 // 產生 web/metadata-*.json 與 web/banners.json（名稱取自上游 HoYo.Gacha 的
 // GachaMetadata.json，圖檔 URL 取自 HoyoBuddy 原始碼指出的官方來源）。
 //

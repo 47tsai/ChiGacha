@@ -165,6 +165,76 @@ async function syncGame(request, env, gameId, payload) {
   return json(request, 502, { ok: false, error: '同步衝突，重試後仍失敗' });
 }
 
+// 卡池表／metadata 自動更新（VPS 每日排程）：只允許這四個檔案，
+// 且筆數不得比現有少（merge-only 的伺服器端保險），只接受 VPS 金鑰。
+const DATA_FILES = {
+  banners: 'banners.json',
+  'metadata-hk4e': 'metadata-hk4e.json',
+  'metadata-hkrpg': 'metadata-hkrpg.json',
+  'metadata-nap': 'metadata-nap.json',
+};
+
+function dataCounts(name, data) {
+  if (name === 'banners') {
+    if (!data || typeof data !== 'object') return null;
+    const counts = {};
+    for (const game of ['hk4e', 'hkrpg', 'nap', 'ww']) {
+      if (!Array.isArray(data[game])) return null;
+      for (const e of data[game]) {
+        if (!e || typeof e.type !== 'number' || !e.start || !e.end
+          || !Array.isArray(e.up)) return null;
+      }
+      counts[game] = data[game].length;
+    }
+    return counts;
+  }
+  if (!data || typeof data !== 'object' || !data.items
+    || typeof data.items !== 'object' || Array.isArray(data.items)) return null;
+  for (const entry of Object.values(data.items)) {
+    if (!entry || typeof entry !== 'object') return null;
+  }
+  return { items: Object.keys(data.items).length };
+}
+
+async function updateDataFile(request, env, name, payload) {
+  const file = DATA_FILES[name];
+  const incoming = payload?.data;
+  const counts = dataCounts(name, incoming);
+  if (!counts) return json(request, 400, { ok: false, error: '資料格式不正確' });
+  const got = await github(env, 'GET', `/repos/${REPO}/contents/${file}?ref=${BRANCH}`);
+  if (got.status !== 200 || !got.data?.content || !got.data?.sha) {
+    return json(request, 502, { ok: false, error: `讀取 repo 資料檔失敗（GitHub ${got.status}）` });
+  }
+  let existing;
+  try { existing = JSON.parse(b64DecodeUtf8(got.data.content)); }
+  catch { return json(request, 502, { ok: false, error: 'repo 資料檔不是合法 JSON' }); }
+  const existingCounts = dataCounts(name, existing);
+  if (!existingCounts) return json(request, 502, { ok: false, error: 'repo 資料檔結構不正確' });
+  for (const [k, v] of Object.entries(counts)) {
+    if (v < existingCounts[k]) {
+      return json(request, 400, { ok: false, error: `筆數不得減少（${k} ${existingCounts[k]} → ${v}）` });
+    }
+  }
+  const content = JSON.stringify(incoming, null, 2) + '\n';
+  if (content === b64DecodeUtf8(got.data.content)) {
+    return json(request, 200, { ok: true, file, committed: false, counts });
+  }
+  const summary = String(payload?.summary || 'auto update').slice(0, 120);
+  const put = await github(env, 'PUT', `/repos/${REPO}/contents/${file}`, {
+    message: `data: ${file} ${summary}`,
+    content: b64EncodeUtf8(content),
+    sha: got.data.sha,
+    branch: BRANCH,
+  });
+  if (put.status !== 200 && put.status !== 201) {
+    return json(request, 502, { ok: false, error: `commit 失敗（GitHub ${put.status}）` });
+  }
+  return json(request, 200, {
+    ok: true, file, committed: true, counts,
+    commit: put.data?.commit?.sha || null,
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -175,8 +245,9 @@ export default {
       return json(request, 200, { ok: true, service: 'chigacha-sync', configured: Boolean(env.SYNC_KEY && env.GITHUB_TOKEN) });
     }
     const m = url.pathname.match(/^\/sync\/(hk4e|hkrpg|nap|ww)$/);
+    const dataMatch = url.pathname.match(/^\/data\/(banners|metadata-hk4e|metadata-hkrpg|metadata-nap)$/);
     const isTrigger = url.pathname === '/trigger';
-    if (request.method !== 'POST' || (!m && !isTrigger)) {
+    if (request.method !== 'POST' || (!m && !isTrigger && !dataMatch)) {
       return json(request, 404, { ok: false, error: 'Not found' });
     }
     if (!env.SYNC_KEY || !env.GITHUB_TOKEN) {
@@ -188,6 +259,16 @@ export default {
       || (env.VPS_SYNC_KEY && timingSafeEqual(key, env.VPS_SYNC_KEY)));
     if (!keyOk) {
       return json(request, 401, { ok: false, error: '同步金鑰不正確' });
+    }
+    if (dataMatch) {
+      // 資料檔寫入只接受 VPS 金鑰，網站金鑰不行
+      if (!env.VPS_SYNC_KEY || !timingSafeEqual(key, env.VPS_SYNC_KEY)) {
+        return json(request, 403, { ok: false, error: '資料檔更新只接受 VPS 金鑰' });
+      }
+      let payload;
+      try { payload = await request.json(); }
+      catch { return json(request, 400, { ok: false, error: '請求不是合法 JSON' }); }
+      return updateDataFile(request, env, dataMatch[1], payload);
     }
     if (isTrigger) {
       // 網站「立刻同步」：驗完網站金鑰後，用 VPS 金鑰轉呼叫 VPS 觸發服務，
