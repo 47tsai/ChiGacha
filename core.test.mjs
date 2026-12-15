@@ -14,7 +14,7 @@ import {
   exportStarRailStation, exportStarRailStationText, starRailStationFilename,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
-  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame,
+  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats,
 } from './core.mjs';
 import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
 
@@ -1274,6 +1274,29 @@ test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的�
   assert.deepEqual([lim.char.up, lim.char.off, lim.char.unknown], [4, 2, 0]);
   assert.deepEqual([lim.char.fiftyWin, lim.char.fifty], [2, 4]);
   assert.equal(lim.char.winRate, 2 / 4); // 舊算法會算成 4／6＝66.7%
+});
+
+test('multiGoldStats：限定池間隔<10抽連出，雙金／三金分開計', () => {
+  // 真實檔案：原神雙金 3、崩鐵雙金 3（含聯動池 1）、絕區雙金 1、鳴潮 0
+  const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
+  assert.deepEqual(multiGoldStats(gi.records, 'hk4e'), { 2: 3 });
+  const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
+  assert.deepEqual(multiGoldStats(hsr.records, 'hkrpg'), { 2: 3 });
+  const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
+  assert.deepEqual(multiGoldStats(zzz.records, 'nap'), { 2: 1 });
+  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
+  assert.deepEqual(multiGoldStats(ww.records, 'ww'), {});
+  // 合成：間隔 3、5 連出三金算一次三金；間隔正好 10 不算
+  const mk = (time, id, rank = '5') => ({ gacha_type: '301', item_id: '10000001', time, rank_type: rank, id });
+  const recs = [mk('2024-01-01 00:00:00', '1')];
+  let t = 2;
+  for (let i = 0; i < 2; i++) recs.push(mk(`2024-01-01 00:00:${String(t++).padStart(2, '0')}`, String(t), '3'));
+  recs.push(mk('2024-01-01 00:01:00', '10')); // 間隔 3
+  for (let i = 0; i < 4; i++) recs.push(mk(`2024-01-01 00:02:${String(t++).padStart(2, '0')}`, String(20 + t), '3'));
+  recs.push(mk('2024-01-01 00:03:00', '30')); // 間隔 5 → 三金
+  for (let i = 0; i < 9; i++) recs.push(mk(`2024-01-01 00:04:${String(t++).padStart(2, '0')}`, String(40 + t), '3'));
+  recs.push(mk('2024-01-01 00:05:00', '60')); // 間隔 10，不算
+  assert.deepEqual(multiGoldStats(recs, 'hk4e'), { 3: 1 });
 });
 
 test('limitedStats：連歪＝連續輸掉小保底的次數，大保底 UP 不打斷', () => {

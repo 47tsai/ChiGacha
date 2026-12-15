@@ -3,7 +3,7 @@
 // 版面與邏輯三遊戲共用；遊戲由所在頁面在載入前設定 window.CHIGACHA_GAME。
 import {
   GAMES, summarize, sPulls, poolLabel, pityInfo, barPct,
-  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle,
+  buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
 } from './core.mjs';
@@ -209,6 +209,11 @@ function renderAll() {
   const tags = [];
   if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連不歪</b>`);
   if (lim.char.maxOffStreak >= 2) tags.push(`角色 <b>${lim.char.maxOffStreak} 連歪</b>`);
+  const multiGold = multiGoldStats(d.records, GAME);
+  const goldNames = { 2: '雙金', 3: '三金', 4: '四金', 5: '五金' };
+  for (const n of Object.keys(multiGold).map(Number).sort((a, b) => a - b)) {
+    tags.push(`<b>${goldNames[n] || `${n} 金`}×${multiGold[n]}</b>`);
+  }
   if (lim.weapon.s > 0 && lim.weapon.winRate != null) tags.push(`武器 <b>${fmt(lim.weapon.winRate * 100, 0)}% 不歪</b>`);
   if (d.imported) tags.push(`已匯入 <b>${d.records.length} 抽</b>（本地保存）`);
 

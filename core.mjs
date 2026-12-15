@@ -2535,6 +2535,31 @@ export function limitedStats(records, gameId, bannerIndex) {
   };
 }
 
+/**
+ * 限定池多金統計（2026-12-15 齊定案）：限定池（角色＋武器＋聯動／不歪池）內，
+ * 相鄰兩金間隔小於 10 抽（不含 10）視為連出；連出 2 金算一次雙金、3 金算一次
+ * 三金，依此類推，不重複計。回傳 {2: 次數, 3: 次數, ...}。
+ */
+export function multiGoldStats(records, gameId) {
+  const pools = [...(LIMITED_CHAR_POOLS[gameId] || []),
+                 ...(LIMITED_WEAPON_POOLS[gameId] || [])];
+  const counts = {};
+  for (const pool of pools) {
+    const sList = sPulls((records || []).filter(
+      (r) => String(r.gacha_type) === String(pool)), gameId);
+    let cluster = 1;
+    for (let i = 1; i < sList.length; i++) {
+      if (sList[i].pity < 10) cluster += 1;
+      else {
+        if (cluster >= 2) counts[cluster] = (counts[cluster] || 0) + 1;
+        cluster = 1;
+      }
+    }
+    if (cluster >= 2) counts[cluster] = (counts[cluster] || 0) + 1;
+  }
+  return counts;
+}
+
 /** 每角色 UP 平均的理論期望（抽）：90 保底三款 93.4、鳴潮 80 保底 81.2。 */
 export const UP_AVG_EXPECTATION = { hk4e: 93.4, hkrpg: 93.4, nap: 93.4, ww: 81.2 };
 
