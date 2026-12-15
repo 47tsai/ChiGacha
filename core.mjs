@@ -129,7 +129,7 @@ export function uigfRankToApi(rank, gameId = 'nap') {
 // 連結 region → 伺服器 UTC offset（小時）：亞服／國服 +8、歐服 +1、美服 -5。
 const REGION_TZ_OFFSET = {
   prod_gf_cn: 8, prod_gf_jp: 8, prod_gf_sg: 8, prod_gf_kr: 8,
-  prod_official_asia: 8,
+  prod_official_asia: 8, prod_official_cht: 8,
   prod_gf_eu: 1, prod_official_eur: 1,
   prod_gf_us: -5, prod_official_usa: -5,
 };
@@ -149,6 +149,7 @@ const URL_REGEX = /^https:\/\/.*(mihoyo\.com|hoyoverse\.com).*\?.*(authkey=.+).*
 const KNOWN_REGIONS = new Set([
   'prod_gf_cn', 'prod_gf_jp', 'prod_gf_eu', 'prod_gf_us', 'prod_gf_sg',
   'prod_gf_kr', 'prod_official_usa', 'prod_official_eur', 'prod_official_asia',
+  'prod_official_cht',
 ]);
 
 function gameFromBiz(gameBiz) {
@@ -304,15 +305,40 @@ function isTimeoutError(e) {
  * 比站內 API rank 多 1，補值時須 -1），原神／崩鐵種子表與站內同為星級；
  * gameId 決定補 rank 時要不要 -1，傳錯遊戲會補錯星級。
  */
+const metadataNameIndex = new WeakMap(); // 種子表物件 → Map(名稱 → [item_id...])
+function nameToItemIds(table) {
+  if (!metadataNameIndex.has(table)) {
+    const index = new Map();
+    const entries = table instanceof Map ? table.entries() : Object.entries(table);
+    for (const [itemId, entry] of entries) {
+      if (!entry?.name) continue;
+      if (!index.has(entry.name)) index.set(entry.name, []);
+      index.get(entry.name).push(String(itemId));
+    }
+    metadataNameIndex.set(table, index);
+  }
+  return metadataNameIndex.get(table);
+}
+
 export function applyMetadata(rec, metadata, gameId = 'nap') {
   if (!metadata) return rec;
-  if (rec.name && rec.rank_type && rec.item_type) return rec; // 欄位齊全就不查表
-  const entry = metadata instanceof Map
-    ? metadata.get(String(rec.item_id))
-    : metadata[String(rec.item_id)];
-  if (!entry) return rec;
+  // 種子表檔案是 {game, items:{...}} 包裝（網站傳入的就是整份），先拆到 items 層
+  const table = metadata instanceof Map ? metadata : (metadata.items || metadata);
+  let itemId = String(rec.item_id || '');
+  if (!itemId && rec.name) {
+    // 原神官方 API 不回 item_id（空字串），以名稱反查種子表；同名多筆（如旅行者）
+    // 分不出來就不填，絕不亂猜（與 VPS 同步同一原則）
+    const ids = nameToItemIds(table).get(rec.name) || [];
+    if (ids.length === 1) itemId = ids[0];
+  }
+  if (itemId === String(rec.item_id || '') && rec.name && rec.rank_type && rec.item_type) {
+    return rec; // 欄位齊全就不查表
+  }
+  const entry = table instanceof Map ? table.get(itemId) : table[itemId];
+  if (!entry) return itemId !== String(rec.item_id || '') ? { ...rec, item_id: itemId } : rec;
   return {
     ...rec,
+    item_id: itemId,
     name: rec.name || entry.name || '',
     // 絕區零 entry.rank 是 UIGF 星級，補進站內欄位前須 -1 轉回 API rank；原／鐵直接用
     rank_type: rec.rank_type || (entry.rank != null ? uigfRankToApi(entry.rank, gameId) : ''),

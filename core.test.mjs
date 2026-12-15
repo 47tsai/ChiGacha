@@ -284,6 +284,18 @@ test('apiRecordToUigf：rank 原樣存站內慣例、時間轉 UTC（貼連結�
     GAMES.nap.pools[0], meta, 'nap');
   assert.equal(filled.rank_type, '3');
   assert.equal(filled.name, '妮可');
+  // 原神官方 API 不回 item_id（空字串）：以名稱反查種子表補回（2026-12-15 真連結實測
+  // 436 筆 item_id 全空）；種子表傳入的是 {game, items} 包裝整份，須拆到 items 層
+  const hkMeta = { game: 'hk4e', items: { 11306: { name: '飛天御劍', rank: 3, type: 'weapon' } } };
+  const hkFilled = apiRecordToUigf(
+    { ...hkRec, item_id: '', name: '飛天御劍', item_type: '武器', rank_type: '3' },
+    GAMES.hk4e.pools[2], hkMeta, 'hk4e');
+  assert.equal(hkFilled.item_id, '11306');
+  // 同名多筆分不出來就不填，絕不亂猜
+  const dupMeta = { items: { 10000005: { name: '旅行者', rank: 5, type: 'character' }, 10000007: { name: '旅行者', rank: 5, type: 'character' } } };
+  const dup = apiRecordToUigf(
+    { ...hkRec, item_id: '', name: '旅行者' }, GAMES.hk4e.pools[2], dupMeta, 'hk4e');
+  assert.equal(dup.item_id, '');
 });
 
 test('exportUigfV4 匯出後可再匯入，總數不變', () => {

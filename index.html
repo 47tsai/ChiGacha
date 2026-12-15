@@ -33,18 +33,20 @@
         <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
       </header>
+      <div class="btn-row"><button class="primary" id="syncAllBtn" type="button">立刻同步原神＋絕區零</button></div>
+      <div class="msg" id="syncAllMsg"></div>
       <div class="home-grid" id="home"><div class="loading">載入中…</div></div>
     </div>
   </main>
 </div>
 <script type="module">
 import { GAMES, summarizeGame } from './core.mjs';
-import { loadManifest, esc, fmt, maskUid } from './common.mjs';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl } from './common.mjs?v=20261215';
 import { renderSidebar } from './sidebar.mjs';
 
 renderSidebar(null, 'home');
 
-async function load() {
+async function load(fresh = false) {
   const manifest = await loadManifest();
   const games = manifest.games || [];
   const cards = await Promise.all(games.map(async (g) => {
@@ -57,7 +59,7 @@ async function load() {
     </div>`;
     let sub2 = '尚無資料';
     try {
-      const text = await fetch(g.data).then((r) => r.text());
+      const text = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data).then((r) => r.text());
       const sum = summarizeGame(text, g.data, g.id);
       sub2 = `UID ${esc(maskUid(sum.uid))}`;
       body = `<div class="mini3">
@@ -75,6 +77,41 @@ async function load() {
   document.querySelector('#home').innerHTML = cards.filter(Boolean).join('') ||
     '<div class="card"><div class="empty">games.json 沒有可顯示的遊戲。</div></div>';
 }
+
+document.querySelector('#syncAllBtn').addEventListener('click', async () => {
+  const btn = document.querySelector('#syncAllBtn');
+  const msg = document.querySelector('#syncAllMsg');
+  const key = syncKey();
+  if (!key) {
+    msg.textContent = '還沒填同步金鑰（到任一遊戲設定頁填，填完就能用這顆按鈕）';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '同步中…';
+  msg.textContent = '正在叫 VPS 抓原神＋絕區零最新紀錄，約十幾秒';
+  try {
+    const res = await fetch(`${syncUrl()}/trigger`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game: 'all' }),
+      signal: AbortSignal.timeout(180000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.results?.find((r) => r.error)?.error || data?.error || `同步失敗（${res.status}）`);
+    }
+    msg.textContent = '同步完成：' + data.results.map((r) =>
+      r.added > 0 ? `${r.name}新增 ${r.added} 抽（共 ${r.total}）` : `${r.name}沒有新紀錄`).join('；');
+    await load(true);
+  } catch (e) {
+    msg.textContent = e.name === 'TimeoutError'
+      ? '等太久了，同步可能還在跑，稍後重整看看'
+      : `同步失敗：${e.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '立刻同步原神＋絕區零';
+  }
+});
 
 load().catch((e) => {
   document.querySelector('#home').innerHTML =
