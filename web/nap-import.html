@@ -2,78 +2,10 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>ChiGacha — 絕區零 — 匯入分析</title>
-<script>
-  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
-  (function () {
-    try {
-      var mode = localStorage.getItem('chi-theme-mode') || 'system';
-      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.setAttribute('data-chi-theme', eff);
-      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
-        document.documentElement.classList.add('side-collapsed');
-      }
-    } catch (e) {
-      document.documentElement.setAttribute('data-chi-theme', 'light');
-    }
-  })();
-</script>
-<link rel="stylesheet" href="./viewer.css?v=20261206">
+<meta http-equiv="refresh" content="0; url=../nap-import.html">
+<title>ChiGacha</title>
 </head>
 <body>
-<div class="layout">
-  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
-  <div class="scrim" id="scrim"></div>
-  <main class="main">
-    <div class="wrap">
-      <header class="site-head">
-        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
-        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">絕區零</span></div>
-      </header>
-      <div id="app">
-        <div class="card" id="dataCard"><div class="loading">載入中…</div></div>
-
-        <div class="card io">
-          <h3 style="margin:0;font-size:14px;">匯入檔案</h3>
-          <div class="drop" id="dropZone">把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID、舊紀錄優先保留</span></div>
-          <input type="file" id="fileInput" accept=".json,.csv" hidden>
-          <label for="linkInput">貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）</label>
-          <input type="url" id="linkInput" placeholder="https://gs.hoyoverse.com/…authkey=…">
-          <p class="note" id="proxyState"></p>
-          <div class="btn-row">
-            <button class="primary" id="fetchBtn">用連結讀取</button>
-          </div>
-          <div class="msg" id="ioMsg"></div>
-          <p class="note">直連官方 API 會被 CORS 擋下，先照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署自己的 Cloudflare Worker，再到<a href="./nap-settings.html">設定</a>填網址；不填就改用 JSON 檔案匯入。authkey 只留記憶體。</p>
-        </div>
-
-        <div class="card io">
-          <h3 style="margin:0;font-size:14px;">同步到 GitHub</h3>
-          <p class="note">填了同步金鑰（設定頁）之後，讀取／匯入完會自動同步，站上預設資料跟著更新，其他裝置打開就是最新。也可以手動按：</p>
-          <div class="btn-row">
-            <button class="primary" id="syncBtn">同步到 GitHub</button>
-            <button id="syncOverwriteBtn">以這台為準覆蓋</button>
-          </div>
-        </div>
-
-        <div class="card io">
-          <h3 style="margin:0;font-size:14px;">匯出 / 恢復</h3>
-          <div class="btn-row">
-            <button id="exportJsonBtn">匯出 UIGF JSON</button>
-            <button id="exportHoyoBuddyBtn">匯出 HoyoBuddy 格式</button>
-            <button id="exportRngMoeBtn">匯出 zzz.rng.moe 格式</button>
-            <button id="exportCsvBtn">匯出 CSV</button>
-            <button id="resetBtn">恢復預設資料</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-</div>
-<script>window.CHIGACHA_GAME = 'nap';</script>
-<script type="module" src="./import.mjs"></script>
+<p>ChiGacha 已搬到根目錄，正在前往… <a href="../nap-import.html">點這裡</a></p>
 </body>
 </html>

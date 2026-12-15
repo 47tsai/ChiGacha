@@ -55,7 +55,7 @@
   `init_log_gacha_base_type`，不送 plain `gacha_type`；MVP `buildApiUrl` 雙送
   `gacha_type`＋`real_gacha_type`（2026-12-04 以真實連結實測 retcode 0、
   第一頁 20 筆）。兩種目前皆無反證，待齊提供當天新連結時實測上游單參數版，
-  再決定是否改為單參數（見 `web/core.test.mjs` 備註測試）。
+  再決定是否改為單參數（見 `core.test.mjs` 備註測試）。
 - **端點表**（`crates/game_biz/src/api.rs`）：按遊戲 × 伺服器查表。絕區零國際服：
   `https://public-operation-nap-sg.hoyoverse.com/common/gacha_record/api/getGachaLog`；
   崩鐵聯動池另有 `getLdGachaLog`；原神另有 `getBeyondGachaLog`。
@@ -141,7 +141,7 @@
                  ┌─ 網頁版：React/Vite 前端（HoYo.Gacha app/ 直出）+ IndexedDB
                  │
 shared core ─────┼─ 電腦版：Tauri（保留）+ SQLite + 讀快取 / 手貼連結
-（web/core.mjs） │
+（core.mjs） │
                  └─ 手機版：Flutter 或 Tauri Mobile + Ascent 協作抓連結
 ```
 
@@ -168,7 +168,7 @@ shared core ─────┼─ 電腦版：Tauri（保留）+ SQLite + 讀快
 
 瀏覽器 `fetch` 直打 `public-operation-*-sg.hoyoverse.com` 幾乎一定被 CORS 擋下
 （官方 API 不回 `Access-Control-Allow-Origin: *`）。解法只有兩種：
-1. **自己部署的轉發 Worker**（MVP 已附範本 `web/worker-proxy.js`）：Cloudflare
+1. **自己部署的轉發 Worker**（MVP 已附範本 `worker-proxy.js`）：Cloudflare
    Worker 只轉發到官方 API 主機 allowlist、只允許 `getGachaLog / getLdGachaLog`、
    不記 log、不存資料。齊本來就用 Cloudflare Workers，部署成本最低。
    authkey 只經過「齊自己的 Worker」到官方，不經第三方。
@@ -191,7 +191,7 @@ shared core ─────┼─ 電腦版：Tauri（保留）+ SQLite + 讀快
 - **metadata 補值**：絕區零 API 有時回空的名稱／星級／類型，須備一份
   item_id→名稱／星級／類型的對照表（上游 `crates/metadata`，資料是執行期
   從網路更新後 bake，非 repo 內靜態檔，無法直接抽取）。MVP 第一版改為：
-  種子表 `web/metadata-nap-zh-tw.json`（64 個物品，**由齊自己的 675 抽實檔
+  種子表 `metadata-nap-zh-tw.json`（64 個物品，**由齊自己的 675 抽實檔
   產生，零衝突**，只覆蓋他抽過的物品），`core.mjs` 以 `applyMetadata`
   在轉換時補值，補不到的由 `findIncomplete` 回報提醒。完整表（原神／崩鐵／
   絕區零新物品）列為第二階段，需從上游 metadata 更新器的資料來源補齊。
@@ -254,7 +254,7 @@ cd ~/workspace/zzz-gacha-app/web && python3 -m http.server 8000
 
 1. **Fork 建立**（待齊點網頁 Fork，見 §0）→ 設 upstream `lgou2w/HoYo.Gacha`，
    定期 `git fetch upstream` 追更新。
-2. **分支 `core/shared`**：把 `web/core.mjs` 的邏輯對照上游 Rust 核心抽成共用模組，
+2. **分支 `core/shared`**：把 `core.mjs` 的邏輯對照上游 Rust 核心抽成共用模組，
    先讓網頁版能貼連結抓完 180 天（第一步驗收：與 675 抽實檔總數對上）。
 3. **分支 `web/mvp`**：網頁版部署（Cloudflare Pages＋自有 Worker 轉發），
    實測 CORS 與真實 authkey 抓取。

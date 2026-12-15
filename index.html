@@ -2,10 +2,84 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=./web/">
-<title>ChiGacha</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 選遊戲</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css?v=20261206">
 </head>
 <body>
-<p>正在前往 ChiGacha… <a href="./web/">點這裡</a></p>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
+      </header>
+      <div class="home-grid" id="home"><div class="loading">載入中…</div></div>
+    </div>
+  </main>
+</div>
+<script type="module">
+import { GAMES, summarizeGame } from './core.mjs';
+import { loadManifest, esc, fmt, maskUid } from './common.mjs';
+import { renderSidebar } from './sidebar.mjs';
+
+renderSidebar(null, 'home');
+
+async function load() {
+  const manifest = await loadManifest();
+  const games = manifest.games || [];
+  const cards = await Promise.all(games.map(async (g) => {
+    if (!GAMES[g.id]) return null;
+    const page = (g.pages && g.pages.records) || `./${g.id}.html`;
+    let body = `<div class="mini3">
+      <div><div class="num">—</div><div class="lbl">總抽數</div></div>
+      <div><div class="num">—</div><div class="lbl">S 總數</div></div>
+      <div><div class="num accent">—</div><div class="lbl">平均出金（抽）</div></div>
+    </div>`;
+    let sub2 = '尚無資料';
+    try {
+      const text = await fetch(g.data).then((r) => r.text());
+      const sum = summarizeGame(text, g.data, g.id);
+      sub2 = `UID ${esc(maskUid(sum.uid))}`;
+      body = `<div class="mini3">
+        <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+        <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+        <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
+      </div>`;
+    } catch (e) { /* 資料讀不到也保留卡片與連結，查看頁會顯示空狀態 */ }
+    return `<a class="card game-card" href="${esc(page)}">
+      <h2>${esc(GAMES[g.id].name)}<span class="go">查看 →</span></h2>
+      <p class="sub2">${sub2}</p>
+      ${body}
+    </a>`;
+  }));
+  document.querySelector('#home').innerHTML = cards.filter(Boolean).join('') ||
+    '<div class="card"><div class="empty">games.json 沒有可顯示的遊戲。</div></div>';
+}
+
+load().catch((e) => {
+  document.querySelector('#home').innerHTML =
+    `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
+});
+</script>
 </body>
 </html>
