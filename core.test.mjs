@@ -1223,7 +1223,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   // 不歪率只算小保底（50/50）：7 勝／15 次＝46.7%，與微信／HoyoBuddy 一致；舊算法 15／23＝65.2% 是錯的
   assert.deepEqual([giLim.char.fiftyWin, giLim.char.fifty], [7, 15]);
   assert.equal(giLim.char.winRate, 7 / 15);
-  assert.deepEqual([giLim.char.maxUpStreak, giLim.char.maxOffStreak], [3, 5]); // 微信：最多連 UP 3、最多連歪 5（歪＋大保底算一組，最後 4 金是「大保底 UP＋3 連勝」）
+  assert.deepEqual([giLim.char.maxUpStreak, giLim.char.maxOffStreak], [4, 5]); // 連 UP 含大保底那隻（2026-12-15 定案）：最後 4 金「大保底 UP＋3 連勝」算 4；連歪 5 與微信一致
   assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
   assert.equal(giLim.weapon.upAvg, null); // 沒有武器紀錄，每武器 UP 平均顯示 —
 
@@ -1233,7 +1233,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [22, 13, 0]);
   assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [9, 22]);
   assert.equal(hsrLim.char.winRate, 9 / 22); // 40.9%，與微信一致；合併聯動池會變成 10／24＝41.7%
-  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [4, 6]); // 連歪 6 與微信一致；連 UP 按「歪＋大保底算一組」是 4（微信徽章 5 是照連續出金算，大保底 UP 也算，算法不同）
+  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [5, 6]); // 連 UP 含大保底、連歪 6，皆與微信一致
   assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
   assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
   assert.equal(hsrLim.weapon.upAvg, 145); // 光錐 290 抽／2 UP（微信 103 是另一種算法：算到最後一隻 UP 為止，不改定義）
@@ -1242,7 +1242,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   const zzzLim = limitedStats(zzz.records, 'nap', index);
   assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]); // 挽晝 UP、萊卡恩歪加回
   assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 17]); // 7／17＝41.2%（微信 43.8% 是缺這兩金時的舊數）
-  assert.deepEqual([zzzLim.char.maxUpStreak, zzzLim.char.maxOffStreak], [3, 4]); // 連歪 4 與微信一致；連 UP 按「歪＋大保底算一組」是 3（微信 4 是照連續出金算，算法不同）
+  assert.deepEqual([zzzLim.char.maxUpStreak, zzzLim.char.maxOffStreak], [4, 4]); // 連 UP 含大保底、連歪 4，皆與微信一致
   assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP（蜃炎夢火加回）
   assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [8, 8]);
   assert.equal(zzzLim.weapon.upAvg, 283 / 8); // 音擎 283 抽／8 UP，顯示 35.4
@@ -1252,7 +1252,7 @@ test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零�
   assert.deepEqual([wwLim.char.up, wwLim.char.off, wwLim.char.unknown], [9, 8, 0]); // 9 UP／8 歪，聯動池 2 金不計入主池
   assert.deepEqual([wwLim.char.fiftyWin, wwLim.char.fifty], [1, 9]); // 不歪率 1／9＝11.1%，與微信一致
   assert.equal(wwLim.char.winRate, 1 / 9);
-  assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [1, 5]); // 50/50 只贏 1 次，連 UP 只有 1；連歪 5 與微信一致
+  assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [2, 5]); // 50/50 只贏 1 次，但連 UP 含大保底那隻算 2；連歪 5 與微信一致
   assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
   assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [0, 0]); // 限定武器 100% 當期、沒有 50/50，不計不歪率
   assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率那格直接刪掉，100.0% 沒意義
@@ -1290,7 +1290,7 @@ test('limitedStats：連歪＝連續輸掉小保底的次數，大保底 UP 不�
   ];
   const lim = limitedStats(recs, 'hk4e', index);
   assert.equal(lim.char.maxOffStreak, 3); // 舊算法算連續歪金，只會是 1
-  assert.equal(lim.char.maxUpStreak, 1); // 最後兩隻 UP 是「大保底 UP＋50/50 勝」：大保底 UP 屬於前一組歪，不計入連 UP
+  assert.equal(lim.char.maxUpStreak, 2); // 最後兩隻 UP 是「大保底 UP＋50/50 勝」：大保底那隻也算連 UP（2026-12-15 定案）
 });
 
 test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metadata 補名不動 rank', () => {
