@@ -207,7 +207,7 @@ function renderAll() {
   const permAvg = permS > 0 ? permCount / permS : null;
 
   const tags = [];
-  if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連 UP</b>`);
+  if (lim.char.maxUpStreak >= 2) tags.push(`角色 <b>${lim.char.maxUpStreak} 連不歪</b>`);
   if (lim.char.maxOffStreak >= 2) tags.push(`角色 <b>${lim.char.maxOffStreak} 連歪</b>`);
   if (lim.weapon.s > 0 && lim.weapon.winRate != null) tags.push(`武器 <b>${fmt(lim.weapon.winRate * 100, 0)}% 不歪</b>`);
   if (d.imported) tags.push(`已匯入 <b>${d.records.length} 抽</b>（本地保存）`);
