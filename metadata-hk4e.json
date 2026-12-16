@@ -559,6 +559,12 @@
       "type": "weapon",
       "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a7ba976/7f31b15690c0c7d5f3fc385b7ad0bf8d.png"
     },
+    "12438": {
+      "name": "炎烈獅牙",
+      "rank": 4,
+      "type": "weapon",
+      "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6b21d489/225ceb824abda81daff61429cb31ae1e.png"
+    },
     "12501": {
       "name": "天空之傲",
       "rank": 5,
@@ -624,6 +630,12 @@
       "rank": 5,
       "type": "weapon",
       "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a44588e/0ce22fa824865975f716bc620a24a0d8.png"
+    },
+    "12517": {
+      "name": "春潮",
+      "rank": 5,
+      "type": "weapon",
+      "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6b21d489/bd0c59964ed1ce800ff3a3b090c65458.png"
     },
     "13101": {
       "name": "新手長槍",
@@ -1519,6 +1531,12 @@
       "type": "weapon",
       "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/69d58c7d/f2f6618938b4163623b68daf1b165fe0.png"
     },
+    "15517": {
+      "name": "銀晝",
+      "rank": 5,
+      "type": "weapon",
+      "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6b21d489/16afe78e6c6c74126f27372003b575d5.png"
+    },
     "10000002": {
       "name": "神里綾華",
       "rank": 5,
@@ -2263,11 +2281,23 @@
       "type": "character",
       "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6ab31686/88e4654b892a5ada8d0fd21301c07518.png"
     },
+    "10000147": {
+      "name": "達妮卡",
+      "rank": 5,
+      "type": "character",
+      "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6b21d489/0f7dacc54bbdd8c7c7be3a81d383ef68.png"
+    },
     "10000148": {
       "name": "阿羅夏",
       "rank": 4,
       "type": "character",
       "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6a7ba976/faa96b61235674d245e3134c4175f684.png"
+    },
+    "10000149": {
+      "name": "安娜絲塔夏",
+      "rank": 5,
+      "type": "character",
+      "icon": "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/6b21d489/20546c8ac9640ef7a6028c7619670c73.png"
     },
     "10000150": {
       "name": "奧黛塔",
