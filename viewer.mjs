@@ -277,7 +277,6 @@ function renderAll() {
 
 const FOOT_NOTES = {
   hk4e: '時間皆為台北時間。原神「千星奇遇」池是 HoyoBuddy 非標準匯出（89 抽、3 金不算 S）。',
-  nap: '時間皆為台北時間。伊埃斯的圖還沒公布，先以首字顯示。',
 };
 $('#footNote').textContent = FOOT_NOTES[GAME] || '時間皆為台北時間。';
 
