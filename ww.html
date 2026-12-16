@@ -22,6 +22,13 @@
   })();
 </script>
 <link rel="stylesheet" href="./viewer.css?v=20261206">
+<link rel="preconnect" href="https://act-webstatic.hoyoverse.com" crossorigin>
+<link rel="preconnect" href="https://static.nanoka.cc" crossorigin>
+<link rel="preconnect" href="https://enka.network" crossorigin>
+<link rel="modulepreload" href="./viewer.mjs?v=20261216">
+<link rel="modulepreload" href="./core.mjs">
+<link rel="modulepreload" href="./common.mjs?v=20261216">
+<link rel="modulepreload" href="./sidebar.mjs">
 </head>
 <body>
 <div class="layout">
@@ -33,13 +40,13 @@
         <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">鳴潮</span></div>
       </header>
-      <div id="app"><div class="loading">載入中…</div></div>
+      <div id="app"><div class="loading" role="status">載入中…</div></div>
 
       <p class="note" id="footNote"></p>
     </div>
   </main>
 </div>
 <script>window.CHIGACHA_GAME = 'ww';</script>
-<script type="module" src="./viewer.mjs?v=20261215"></script>
+<script type="module" src="./viewer.mjs?v=20261216"></script>
 </body>
 </html>

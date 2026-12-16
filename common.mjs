@@ -10,10 +10,23 @@ export const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(
 // GitHub Pages 給 max-age=600，不驗證的話同步完 10 分鐘內網站會看起來沒更新。
 export const NO_CACHE = { cache: 'no-cache' };
 
-// games.json 只抓一次，各頁共用（新增遊戲改這一份設定就好）
+/** 抓 JSON 並檢查 HTTP 狀態：404／500 回的是錯誤頁 HTML，直接 .json() 只會丟看不懂的解析錯誤 */
+export async function fetchJson(url, label) {
+  const r = await fetch(url, NO_CACHE);
+  if (!r.ok) throw new Error(`${label}載入失敗（HTTP ${r.status}）`);
+  return r.json();
+}
+
+// games.json 只抓一次，各頁共用（新增遊戲改這一份設定就好）；
+// 失敗不留著 rejected promise，之後重試要能重新抓
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch('./games.json', NO_CACHE).then((r) => r.json());
+  if (!manifestPromise) {
+    manifestPromise = fetchJson('./games.json', '遊戲清單').catch((e) => {
+      manifestPromise = null;
+      throw e;
+    });
+  }
   return manifestPromise;
 }
 export function gameEntry(manifest, gameId) {
@@ -55,12 +68,12 @@ export async function loadGameBundle(gameId, { fresh = false } = {}) {
   const entry = gameEntry(manifest, gameId);
   if (!entry) throw new Error(`games.json 沒有 ${gameId} 這款遊戲`);
   const [banners, meta] = await Promise.all([
-    fetch('./banners.json', NO_CACHE).then((r) => r.json()),
-    fetch(entry.meta, NO_CACHE).then((r) => r.json()),
+    fetchJson('./banners.json', '卡池表'),
+    fetchJson(entry.meta, '名稱表'),
   ]);
   // fresh：立刻同步後重抓紀錄，繞過 GitHub Pages／CDN 快取
   const dataUrl = fresh ? `${entry.data}?t=${Date.now()}` : entry.data;
-  const data = await fetch(dataUrl, NO_CACHE).then((r) => r.json());
+  const data = await fetchJson(dataUrl, '抽卡紀錄');
   const parsed = parseImportFile(JSON.stringify(data), entry.data, gameId, { metadata: meta });
   const local = loadLocal(gameId);
   if (!local) return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false };

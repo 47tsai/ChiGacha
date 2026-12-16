@@ -22,6 +22,7 @@ const state = {
   pool: null,
   bundle: null,   // { entry, banners, meta, uid, records, imported }
   bannerIndex: {},
+  sum: null,      // summarize 結果快取；切池／重繪不重算，紀錄換了才清掉
   sCache: new Map(), // 池 → S 清單（舊到新，附墊數）；紀錄不變時不重算
 };
 
@@ -40,7 +41,7 @@ function picHtml(rec) {
   const icon = iconOf(rec);
   const name = nameOf(rec);
   const inner = icon
-    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
+    ? `<img src="${esc(icon)}" alt="${esc(name)}" width="44" height="44" loading="lazy" decoding="async" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
     : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
   return `<div class="pic">${inner}</div>`;
 }
@@ -49,10 +50,17 @@ function wallPicHtml(itemId, count) {
   const icon = iconOf(rec);
   const name = nameOf(rec);
   const inner = icon
-    ? `<img src="${esc(icon)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
+    ? `<img src="${esc(icon)}" alt="${esc(name)}" width="40" height="40" loading="lazy" decoding="async" onerror="this.parentNode.innerHTML='<div class=initial>${esc(name.slice(0, 1))}</div>'">`
     : `<div class="initial">${esc(name.slice(0, 1))}</div>`;
   const badge = `<span class="cnt">${count}</span>`;
   return `<div class="pic">${inner}${badge}</div>`;
+}
+
+/** 紀錄時間（UTC 字串）→ 台北時間顯示，給 S 列的 title 用 */
+function taipeiTime(rec) {
+  const t = Date.parse(`${String(rec.time).replace(' ', 'T')}Z`);
+  if (Number.isNaN(t)) return '';
+  return new Date(t + 8 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 }
 
 /** 某池的 S 清單（舊到新，附墊數），算過的留快取 */
@@ -70,8 +78,10 @@ function wallSection(records, title, pools) {
   const items = [...byItem.entries()].sort((a, b) => b[1] - a[1]);
   if (items.length === 0) return `<h3>${title} <b>0 個</b></h3><div class="empty">還沒有</div>`;
   return `<h3>${title} <b>${items.length} 個</b></h3><div class="wall-grid">` +
-    items.map(([id, count]) =>
-      `<div class="wall-item">${wallPicHtml(id, count)}</div>`).join('') +
+    items.map(([id, count]) => {
+      const name = metaOf(id)?.name || `#${id}`;
+      return `<div class="wall-item" title="${esc(name)} ×${count}">${wallPicHtml(id, count)}</div>`;
+    }).join('') +
     `</div>`;
 }
 
@@ -109,7 +119,8 @@ function pityRowHtml(poolSum, info) {
 /** 只重繪池子區塊：切池時不重建統計與頭像牆 */
 function renderPool() {
   const d = state.bundle;
-  const sum = summarize(d.records, GAME);
+  if (!state.sum) state.sum = summarize(d.records, GAME);
+  const sum = state.sum;
   // 全部池子都要列出：0 抽的池也顯示（0 抽／0 S／已墊 0 抽），不能省略
   const pools = orderedPools(GAME, d.records, d.entry?.pools || []);
   if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
@@ -122,7 +133,7 @@ function renderPool() {
   $('#poolSec').innerHTML = `
     <div class="pools">${pools.map((p) => {
       const ps = poolStats(sum.byPool, p);
-      return `<button data-pool="${p}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
+      return `<button type="button" data-pool="${p}" aria-pressed="${p === pool}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
     }).join('')}</div>
     ${pityRowHtml(poolSum, info)}
     ${poolS.length === 0
@@ -133,9 +144,9 @@ function renderPool() {
         const pct = barPct(r.pity);
         const bar = barClass(info, r.pity);
         const tiny = pct < 12;
-        return `<div class="srow">${picHtml(r)}
+        return `<div class="srow" title="${esc(nameOf(r))} · ${r.pity}抽 · ${taipeiTime(r)}">${picHtml(r)}
           <div class="pbar"><i class="${bar}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
-          ${cls === 'off' ? '<span class="seal">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
+          ${cls === 'off' ? '<span class="seal" title="歪（非 UP）" aria-label="歪（非 UP）">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
         </div>`;
       }).join('')}`;
   // 白字放不放得進條子，依這次渲染的實際寬度重算一次
@@ -173,6 +184,7 @@ async function syncNow() {
       : '同步完成：沒有新紀錄';
     state.bundle = await loadGameBundle(GAME, { fresh: true });
     state.bannerIndex = buildBannerIndex(state.bundle.banners);
+    state.sum = null;
     state.sCache.clear();
     renderAll();
     const msg2 = $('#syncNowMsg');
@@ -194,7 +206,8 @@ function renderAll() {
     app.innerHTML = `<div class="card"><div class="empty">沒有紀錄，請到「匯入分析」匯入檔案或貼連結讀取。</div></div>`;
     return;
   }
-  const sum = summarize(d.records, GAME);
+  if (!state.sum) state.sum = summarize(d.records, GAME);
+  const sum = state.sum;
   const lim = limitedStats(d.records, GAME, state.bannerIndex);
   // 每常駐平均：常駐池可能不只一個（鳴潮有常駐共鳴者＋常駐武器兩個池），合併計算；
   // 只有一個常駐池的遊戲結果與原來完全相同
@@ -226,7 +239,7 @@ function renderAll() {
     <div class="viewer-side">
       <div class="card">
         <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span></div>
-        ${(GAME === 'hk4e' || GAME === 'nap') ? `<div class="btn-row"><button class="primary" id="syncNowBtn" type="button">立刻同步</button></div><div class="msg" id="syncNowMsg"></div>` : ''}
+        ${(GAME === 'hk4e' || GAME === 'nap') ? `<div class="btn-row"><button class="primary" id="syncNowBtn" type="button">立刻同步</button></div><div class="msg" id="syncNowMsg" aria-live="polite"></div>` : ''}
         <div class="big3">
           <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
           <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
@@ -263,27 +276,32 @@ function renderAll() {
 }
 
 const FOOT_NOTES = {
-  hk4e: '時間皆為台北時間。原神「千星奇遇」池是 HoyoBuddy 非標準匯出（89 抽、3 金不算 S）。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。',
+  hk4e: '時間皆為台北時間。原神「千星奇遇」池是 HoyoBuddy 非標準匯出（89 抽、3 金不算 S）。',
+  nap: '時間皆為台北時間。伊埃斯的圖還沒公布，先以首字顯示。',
 };
-$('#footNote').textContent = FOOT_NOTES[GAME] ||
-  '時間皆為台北時間。蜃炎夢火、夢遊布的圖還沒公布，先以首字顯示。';
+$('#footNote').textContent = FOOT_NOTES[GAME] || '時間皆為台北時間。';
 
-Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'records')])
-  .then(([bundle]) => {
+async function load() {
+  $('#app').innerHTML = '<div class="loading" role="status">載入中…</div>';
+  try {
+    const [bundle] = await Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'records')]);
     state.bundle = bundle;
     state.bannerIndex = buildBannerIndex(bundle.banners);
+    state.sum = null;
     state.sCache.clear();
     renderAll();
-  })
-  .catch((e) => {
-    $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div></div>`;
-  });
+  } catch (e) {
+    $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div>
+      <div class="btn-row" style="justify-content:center"><button type="button" id="retryLoadBtn">重新載入</button></div></div>`;
+    $('#retryLoadBtn').addEventListener('click', load);
+  }
+}
+load();
 
-// 視口寬度變了（例如手機旋轉），軌道寬度跟著變，白字放不放得進要重算；只重繪池子區塊
+// 視口寬度變了（例如手機旋轉），軌道寬度跟著變，白字放不放得進要重算；
+// 只重量測文字，不重建池子區塊（避免頭像閃爍、捲動位置跳掉）
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    if (state.bundle && document.querySelector('#poolSec')) renderPool();
-  }, 150);
+  resizeTimer = setTimeout(fixTinyText, 150);
 });

@@ -10,7 +10,7 @@ import {
   orderedPools, poolStats, pushSync,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
-import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid, proxyUrl, syncKey, syncUrl } from './common.mjs';
+import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid, proxyUrl, syncKey, syncUrl } from './common.mjs?v=20261216';
 import { renderSidebar } from './sidebar.mjs';
 
 const GAME = window.CHIGACHA_GAME;

@@ -22,6 +22,9 @@
   })();
 </script>
 <link rel="stylesheet" href="./viewer.css?v=20261206">
+<link rel="modulepreload" href="./core.mjs">
+<link rel="modulepreload" href="./common.mjs?v=20261216">
+<link rel="modulepreload" href="./sidebar.mjs">
 </head>
 <body>
 <div class="layout">
@@ -34,8 +37,8 @@
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">抽卡紀錄</span></div>
       </header>
       <div class="btn-row"><button class="primary" id="syncAllBtn" type="button">立刻同步原神＋絕區零</button></div>
-      <div class="msg" id="syncAllMsg"></div>
-      <div class="home-grid" id="home"><div class="loading">載入中…</div></div>
+      <div class="msg" id="syncAllMsg" aria-live="polite"></div>
+      <div class="home-grid" id="home"><div class="loading" role="status">載入中…</div></div>
     </div>
   </main>
 </div>
@@ -59,7 +62,9 @@ async function load(fresh = false) {
     </div>`;
     let sub2 = '尚無資料';
     try {
-      const text = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data, NO_CACHE).then((r) => r.text());
+      const res = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data, NO_CACHE);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
       const sum = summarizeGame(text, g.data, g.id);
       sub2 = `UID ${esc(maskUid(sum.uid))}`;
       body = `<div class="mini3">
@@ -67,7 +72,7 @@ async function load(fresh = false) {
         <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
         <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
       </div>`;
-    } catch (e) { /* 資料讀不到也保留卡片與連結，查看頁會顯示空狀態 */ }
+    } catch (e) { sub2 = '資料載入失敗，重新整理看看'; /* 保留卡片與連結，查看頁會顯示空狀態 */ }
     return `<a class="card game-card" href="${esc(page)}">
       <h2>${esc(GAMES[g.id].name)}<span class="go">查看 →</span></h2>
       <p class="sub2">${sub2}</p>
