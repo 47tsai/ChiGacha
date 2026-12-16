@@ -7,7 +7,7 @@ import {
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
 } from './core.mjs';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl } from './common.mjs?v=20261215';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl } from './common.mjs?v=20261216';
 import { renderSidebar } from './sidebar.mjs';
 
 const GAME = window.CHIGACHA_GAME;

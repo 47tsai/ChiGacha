@@ -6,10 +6,14 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
 export const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
 
+// 資料檔一律向伺服器重新驗證（no-cache：沒變回 304 用快取，變了立刻拿新版）。
+// GitHub Pages 給 max-age=600，不驗證的話同步完 10 分鐘內網站會看起來沒更新。
+export const NO_CACHE = { cache: 'no-cache' };
+
 // games.json 只抓一次，各頁共用（新增遊戲改這一份設定就好）
 let manifestPromise = null;
 export function loadManifest() {
-  if (!manifestPromise) manifestPromise = fetch('./games.json').then((r) => r.json());
+  if (!manifestPromise) manifestPromise = fetch('./games.json', NO_CACHE).then((r) => r.json());
   return manifestPromise;
 }
 export function gameEntry(manifest, gameId) {
@@ -51,12 +55,12 @@ export async function loadGameBundle(gameId, { fresh = false } = {}) {
   const entry = gameEntry(manifest, gameId);
   if (!entry) throw new Error(`games.json 沒有 ${gameId} 這款遊戲`);
   const [banners, meta] = await Promise.all([
-    fetch('./banners.json').then((r) => r.json()),
-    fetch(entry.meta).then((r) => r.json()),
+    fetch('./banners.json', NO_CACHE).then((r) => r.json()),
+    fetch(entry.meta, NO_CACHE).then((r) => r.json()),
   ]);
   // fresh：立刻同步後重抓紀錄，繞過 GitHub Pages／CDN 快取
   const dataUrl = fresh ? `${entry.data}?t=${Date.now()}` : entry.data;
-  const data = await fetch(dataUrl).then((r) => r.json());
+  const data = await fetch(dataUrl, NO_CACHE).then((r) => r.json());
   const parsed = parseImportFile(JSON.stringify(data), entry.data, gameId, { metadata: meta });
   const local = loadLocal(gameId);
   if (!local) return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false };

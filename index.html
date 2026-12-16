@@ -41,7 +41,7 @@
 </div>
 <script type="module">
 import { GAMES, summarizeGame } from './core.mjs';
-import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl } from './common.mjs?v=20261215';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE } from './common.mjs?v=20261216';
 import { renderSidebar } from './sidebar.mjs';
 
 renderSidebar(null, 'home');
@@ -59,7 +59,7 @@ async function load(fresh = false) {
     </div>`;
     let sub2 = '尚無資料';
     try {
-      const text = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data).then((r) => r.text());
+      const text = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data, NO_CACHE).then((r) => r.text());
       const sum = summarizeGame(text, g.data, g.id);
       sub2 = `UID ${esc(maskUid(sum.uid))}`;
       body = `<div class="mini3">
