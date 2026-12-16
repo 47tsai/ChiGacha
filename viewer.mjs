@@ -266,9 +266,9 @@ function renderAll() {
   <div class="viewer-cols">
     <div class="viewer-side">
       <div class="card">
-        <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span></div>
+        <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span>${(GAME === 'hk4e' || GAME === 'nap') ? '<button class="primary sync-btn" id="syncNowBtn" type="button">立刻同步</button>' : ''}</div>
         ${d.updatedAt ? `<div class="updated-at">資料更新 ${fmtUpdatedAt(d.updatedAt)}</div>` : ''}
-        ${(GAME === 'hk4e' || GAME === 'nap') ? `<div class="btn-row"><button class="primary" id="syncNowBtn" type="button">立刻同步</button></div><div class="msg" id="syncNowMsg" aria-live="polite"></div>` : ''}
+        ${(GAME === 'hk4e' || GAME === 'nap') ? '<div class="msg" id="syncNowMsg" aria-live="polite"></div>' : ''}
         <div class="big3">
           <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
           <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
