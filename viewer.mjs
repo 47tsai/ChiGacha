@@ -7,7 +7,7 @@ import {
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
 } from './core.mjs';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl } from './common.mjs?v=20261216';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=20261216-2';
 import { renderSidebar } from './sidebar.mjs';
 
 const GAME = window.CHIGACHA_GAME;
@@ -23,6 +23,7 @@ const state = {
   bundle: null,   // { entry, banners, meta, uid, records, imported }
   bannerIndex: {},
   sum: null,      // summarize 結果快取；切池／重繪不重算，紀錄換了才清掉
+  filter: { q: '', cls: 'all' }, // S 列篩選：名稱關鍵字＋全部／不歪／歪
   sCache: new Map(), // 池 → S 清單（舊到新，附墊數）；紀錄不變時不重算
 };
 
@@ -116,31 +117,28 @@ function pityRowHtml(poolSum, info) {
   </div>`;
 }
 
-/** 只重繪池子區塊：切池時不重建統計與頭像牆 */
-function renderPool() {
+/** S 列清單（已墊行＋篩選後的 S 列）：打字篩選時只重繪這塊，搜尋框不失焦 */
+function renderPoolList() {
   const d = state.bundle;
-  if (!state.sum) state.sum = summarize(d.records, GAME);
   const sum = state.sum;
-  // 全部池子都要列出：0 抽的池也顯示（0 抽／0 S／已墊 0 抽），不能省略
-  const pools = orderedPools(GAME, d.records, d.entry?.pools || []);
-  if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
   const pool = state.pool;
   const poolSum = poolStats(sum.byPool, pool);
-  const poolS = [...sListOf(pool)].reverse(); // 顯示新到舊（墊數已在 sPulls 內照舊到新算好）
   const info = pityInfo(GAME, pool);
   const isLimited = LIMITED_SET.has(pool);
-
-  $('#poolSec').innerHTML = `
-    <div class="pools">${pools.map((p) => {
-      const ps = poolStats(sum.byPool, p);
-      return `<button type="button" data-pool="${p}" aria-pressed="${p === pool}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
-    }).join('')}</div>
+  const q = state.filter.q.trim();
+  const rows = [...sListOf(pool)].reverse()
+    .map((r) => ({ r, cls: isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null }))
+    .filter(({ r, cls }) =>
+      (!q || nameOf(r).includes(q)) &&
+      (state.filter.cls === 'all' || !isLimited || cls === state.filter.cls));
+  $('#poolList').innerHTML = `
     ${pityRowHtml(poolSum, info)}
-    ${poolS.length === 0
-      ? (poolSum.count === 0 ? '<div class="empty">這個池還沒有抽卡紀錄</div>' : '<div class="empty">這個池還沒出 S</div>')
-      : poolS.map((r) => {
+    ${rows.length === 0
+      ? (poolSum.count === 0 ? '<div class="empty">這個池還沒有抽卡紀錄</div>'
+        : (q || state.filter.cls !== 'all') ? '<div class="empty">沒有符合篩選的 S</div>'
+        : '<div class="empty">這個池還沒出 S</div>')
+      : rows.map(({ r, cls }) => {
         // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；歪的在行尾蓋紅色圓章
-        const cls = isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null;
         const pct = barPct(r.pity);
         const bar = barClass(info, r.pity);
         const tiny = pct < 12;
@@ -151,6 +149,36 @@ function renderPool() {
       }).join('')}`;
   // 白字放不放得進條子，依這次渲染的實際寬度重算一次
   fixTinyText();
+}
+
+/** 只重繪池子區塊：切池時不重建統計與頭像牆 */
+function renderPool() {
+  const d = state.bundle;
+  if (!state.sum) state.sum = summarize(d.records, GAME);
+  const sum = state.sum;
+  // 全部池子都要列出：0 抽的池也顯示（0 抽／0 S／已墊 0 抽），不能省略
+  const pools = orderedPools(GAME, d.records, d.entry?.pools || []);
+  if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
+  const pool = state.pool;
+  const isLimited = LIMITED_SET.has(pool);
+  const clsBtn = (v, label) =>
+    `<button type="button" data-cls="${v}" aria-pressed="${state.filter.cls === v}" class="${state.filter.cls === v ? 'on' : ''}">${label}</button>`;
+
+  $('#poolSec').innerHTML = `
+    <div class="pools">${pools.map((p) => {
+      const ps = poolStats(sum.byPool, p);
+      return `<button type="button" data-pool="${p}" aria-pressed="${p === pool}" class="${p === pool ? 'on' : ''}">${esc(poolLabel(GAME, p))}<small>${ps.count}抽 · S${ps.s} · 已墊${ps.pity}</small></button>`;
+    }).join('')}</div>
+    <div class="pool-tools">
+      <input type="search" id="sSearch" placeholder="搜尋 S 名稱" aria-label="搜尋 S 名稱" value="${esc(state.filter.q)}">
+      ${isLimited ? `<div class="cls-filter">${clsBtn('all', '全部')}${clsBtn('up', 'UP')}${clsBtn('off', '歪')}</div>` : ''}
+    </div>
+    <div id="poolList"></div>`;
+  $('#sSearch').addEventListener('input', (e) => {
+    state.filter.q = e.target.value;
+    renderPoolList();
+  });
+  renderPoolList();
 }
 
 /** 原神／絕區零「立刻同步」：經同步 Worker 觸發 VPS 即時抓取，等結果回來再重抓紀錄。
@@ -239,6 +267,7 @@ function renderAll() {
     <div class="viewer-side">
       <div class="card">
         <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span></div>
+        ${d.updatedAt ? `<div class="updated-at">資料更新 ${fmtUpdatedAt(d.updatedAt)}</div>` : ''}
         ${(GAME === 'hk4e' || GAME === 'nap') ? `<div class="btn-row"><button class="primary" id="syncNowBtn" type="button">立刻同步</button></div><div class="msg" id="syncNowMsg" aria-live="polite"></div>` : ''}
         <div class="big3">
           <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
@@ -267,6 +296,12 @@ function renderAll() {
 
   // 池子切換用事件委派（綁一次就好，不用每次重繪重綁）
   $('#poolSec').addEventListener('click', (e) => {
+    const clsBtn = e.target.closest('button[data-cls]');
+    if (clsBtn) {
+      state.filter.cls = clsBtn.dataset.cls;
+      renderPool();
+      return;
+    }
     const btn = e.target.closest('button[data-pool]');
     if (!btn) return;
     state.pool = btn.dataset.pool;

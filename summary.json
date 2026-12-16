@@ -1,0 +1,33 @@
+{
+  "generatedAt": 1797407844,
+  "games": {
+    "hk4e": {
+      "uidMasked": "888****815",
+      "total": 1896,
+      "s": 29,
+      "avgPity": 65.37931034482759,
+      "updatedAt": 1797406105
+    },
+    "hkrpg": {
+      "uidMasked": "828****901",
+      "total": 3477,
+      "s": 55,
+      "avgPity": 63.21818181818182,
+      "updatedAt": 1797307455
+    },
+    "nap": {
+      "uidMasked": "130****179",
+      "total": 3492,
+      "s": 59,
+      "avgPity": 59.186440677966104,
+      "updatedAt": 1797391596
+    },
+    "ww": {
+      "uidMasked": "700****763",
+      "total": 1442,
+      "s": 23,
+      "avgPity": 62.69565217391305,
+      "updatedAt": 1796534415
+    }
+  }
+}

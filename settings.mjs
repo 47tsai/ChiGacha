@@ -1,7 +1,7 @@
 // ChiGacha 設定頁（各遊戲獨立頁共用）：主題、轉發 Proxy、資料管理。
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
 import { GAMES, summarize } from './core.mjs';
-import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=20261216';
+import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=20261216-2';
 import { renderSidebar } from './sidebar.mjs';
 import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs';
 

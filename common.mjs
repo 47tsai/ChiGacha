@@ -6,6 +6,15 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
 export const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
 
+/** 資料檔 export_timestamp（秒）→ 台北時間 'MM/DD HH:mm'；沒有就回空字串 */
+export function fmtUpdatedAt(ts) {
+  const n = Number(ts);
+  if (!n) return '';
+  const d = new Date((n + 8 * 3600) * 1000);
+  const p = (x) => String(x).padStart(2, '0');
+  return `${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
 // 資料檔一律向伺服器重新驗證（no-cache：沒變回 304 用快取，變了立刻拿新版）。
 // GitHub Pages 給 max-age=600，不驗證的話同步完 10 分鐘內網站會看起來沒更新。
 export const NO_CACHE = { cache: 'no-cache' };
@@ -61,7 +70,7 @@ export function clearLocal(gameId) {
  * 載入某遊戲需要的全部資料：games.json 設定、限定卡池表、名稱／頭像種子表、紀錄。
  * 本地紀錄與站上預設資料一律合併（id 去重、舊紀錄優先）：別台裝置同步到
  * repo 的新紀錄不會被這台的舊本地資料擋住，這台讀到的新抽也不會消失。
- * 回傳 { entry, banners, meta, uid, records, imported }。
+ * 回傳 { entry, banners, meta, uid, records, imported, updatedAt }。
  */
 export async function loadGameBundle(gameId, { fresh = false } = {}) {
   const manifest = await loadManifest();
@@ -75,13 +84,14 @@ export async function loadGameBundle(gameId, { fresh = false } = {}) {
   const dataUrl = fresh ? `${entry.data}?t=${Date.now()}` : entry.data;
   const data = await fetchJson(dataUrl, '抽卡紀錄');
   const parsed = parseImportFile(JSON.stringify(data), entry.data, gameId, { metadata: meta });
+  const updatedAt = data?.info?.export_timestamp || null;
   const local = loadLocal(gameId);
-  if (!local) return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false };
+  if (!local) return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false, updatedAt };
   try {
     const { merged, uid } = mergeRecords(parsed.records, local.records, parsed.uid);
-    return { entry, banners, meta, uid, records: merged, imported: true };
+    return { entry, banners, meta, uid, records: merged, imported: true, updatedAt };
   } catch {
     // 本地 UID 與預設不一致（換帳號殘留）：以預設資料為準，不讓整站打不開
-    return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false };
+    return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false, updatedAt };
   }
 }

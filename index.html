@@ -21,9 +21,9 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=20261206">
+<link rel="stylesheet" href="./viewer.css?v=20261216">
 <link rel="modulepreload" href="./core.mjs">
-<link rel="modulepreload" href="./common.mjs?v=20261216">
+<link rel="modulepreload" href="./common.mjs?v=20261216-2">
 <link rel="modulepreload" href="./sidebar.mjs">
 </head>
 <body>
@@ -44,7 +44,7 @@
 </div>
 <script type="module">
 import { GAMES, summarizeGame } from './core.mjs';
-import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE } from './common.mjs?v=20261216';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, fetchJson, fmtUpdatedAt } from './common.mjs?v=20261216-2';
 import { renderSidebar } from './sidebar.mjs';
 
 renderSidebar(null, 'home');
@@ -52,6 +52,14 @@ renderSidebar(null, 'home');
 async function load(fresh = false) {
   const manifest = await loadManifest();
   const games = manifest.games || [];
+  // 首頁優先抓 summary.json（幾 KB，CI 在資料變更時自動產生）；
+  // 抓不到或缺某款遊戲就退回抓完整紀錄檔。fresh（剛同步完）一律抓完整檔，
+  // 因為 summary 要等 CI 跑完才更新，不能拿舊摘要蓋掉剛同步的數字。
+  let summary = null;
+  if (!fresh) {
+    try { summary = (await fetchJson('./summary.json', '首頁摘要'))?.games || null; }
+    catch { summary = null; }
+  }
   const cards = await Promise.all(games.map(async (g) => {
     if (!GAMES[g.id]) return null;
     const page = (g.pages && g.pages.records) || `./${g.id}.html`;
@@ -62,11 +70,17 @@ async function load(fresh = false) {
     </div>`;
     let sub2 = '尚無資料';
     try {
-      const res = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data, NO_CACHE);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      const sum = summarizeGame(text, g.data, g.id);
-      sub2 = `UID ${esc(maskUid(sum.uid))}`;
+      let sum = summary?.[g.id] || null;
+      if (!sum) {
+        const res = await fetch(fresh ? `${g.data}?t=${Date.now()}` : g.data, NO_CACHE);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const full = summarizeGame(text, g.data, g.id);
+        let updatedAt = null;
+        try { updatedAt = JSON.parse(text)?.info?.export_timestamp || null; } catch {}
+        sum = { uidMasked: maskUid(full.uid), total: full.total, s: full.s, avgPity: full.avgPity, updatedAt };
+      }
+      sub2 = `UID ${esc(sum.uidMasked)}${sum.updatedAt ? ` · 資料更新 ${fmtUpdatedAt(sum.updatedAt)}` : ''}`;
       body = `<div class="mini3">
         <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
         <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
