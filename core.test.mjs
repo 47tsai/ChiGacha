@@ -1810,3 +1810,57 @@ test('pushSync：帶金鑰 POST 到 /sync/<game>，失敗拋 Worker 訊息', asy
     pushSync(okFetch, { syncUrl: 'https://sync.example', key: '', gameId: 'nap', uid: '1', records: rows }),
     /還沒填同步金鑰/);
 });
+
+// ---- 守門：AI 文案註記縮句＋chi-system v2 釘版（2026-12-18）----
+// import／settings 操作註記每處只留一句（句號最多一個），必要內容（CORS、
+// 金鑰存放、authkey／record_id 只留記憶體、過期與格式限制）不准縮掉。
+test('守門：四遊戲 import/settings 註記每處一句、必要內容保留', () => {
+  for (const g of ['hk4e', 'hkrpg', 'nap', 'ww']) {
+    for (const kind of ['import', 'settings']) {
+      const html = readWeb(`${g}-${kind}.html`);
+      const notes = [...html.matchAll(/<p class="note">([\s\S]*?)<\/p>/g)]
+        .map((m) => m[1].replace(/<[^>]+>/g, ''));
+      assert.ok(notes.length >= 2, `${g}-${kind} 應有操作註記`);
+      for (const note of notes) {
+        assert.ok((note.match(/。/g) || []).length <= 1, `${g}-${kind} 註記超過一句：${note}`);
+      }
+      assert.ok(html.includes('CORS'), `${g}-${kind} 須保留 CORS 說明`);
+      assert.ok(html.includes(g === 'ww' ? 'record_id 只留記憶體' : 'authkey 只留記憶體'),
+        `${g}-${kind} 須保留金鑰只留記憶體`);
+    }
+    const imp = readWeb(`${g}-import.html`);
+    assert.ok(imp.includes('自動同步'), `${g}-import 須保留自動同步說明`);
+    const set = readWeb(`${g}-settings.html`);
+    assert.ok(set.includes('GitHub token 只存 Worker'), `${g}-settings 須保留 token 存放說明`);
+    assert.ok(set.includes('清除後回到預設資料'), `${g}-settings 須保留清除後果`);
+  }
+  const ww = readWeb('ww-import.html');
+  for (const keep of ['10–20 分鐘', '6 個月', 'WuWaTracker', 'playerId']) {
+    assert.ok(ww.includes(keep), `ww-import 須保留 ${keep}`);
+  }
+  assert.ok(readWeb('hk4e-import.html').includes('千星奇遇（1000 池）不會匯出'));
+});
+
+test('守門：chi-system v2 釘版 cafb978、tool+data 密度、金統計、深色主色跟站色', () => {
+  const rel = JSON.parse(readWeb('release.json'));
+  assert.equal(rel.chiSystemVersion, '2.0.0');
+  assert.equal(rel.chiSystemCommit, 'cafb978f97a9791f4354a9bcdce7fa287d0d0de8');
+  const css = readWeb('viewer.css');
+  assert.ok(css.includes('釘版 v2.0.0（commit cafb978）'));
+  assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
+  assert.ok(css.includes('--chi-color-canvas: #141C24;'), '深色 canvas 須為 v2 值');
+  assert.ok(css.includes('--chi-color-gold: #E8C476;'), '深色金須為 v2 值');
+  assert.ok(css.includes('--chi-button-primary-background: #6B9BFF;'), '深色主色須跟 chi 藍站色走');
+  assert.ok(css.includes('.big3 .num { font-size: 28px; color: var(--chi-color-gold);'), '關鍵統計數字須用金色');
+  for (const page of ['index.html', 'hk4e.html', 'hkrpg.html', 'nap.html', 'ww.html']) {
+    assert.ok(readWeb(page).includes('data-chi-brand="chi" data-chi-density="data"'), `${page} 須為 data 密度`);
+  }
+  for (const g of ['hk4e', 'hkrpg', 'nap', 'ww']) {
+    for (const kind of ['import', 'settings']) {
+      assert.ok(readWeb(`${g}-${kind}.html`).includes('data-chi-brand="chi" data-chi-density="tool"'),
+        `${g}-${kind} 須為 tool 密度`);
+    }
+  }
+  // 深淺跟隨契約不動：主題 key 與 data-chi-theme 仍在（Android／Windows 殼靠它同步）
+  assert.ok(readWeb('index.html').includes("localStorage.getItem('chi-theme-mode')"));
+});
