@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-chi-brand="chi" data-chi-density="tool">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,7 +21,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=20261216-2">
+<link rel="stylesheet" href="./viewer.css?v=20261218-v2">
 </head>
 <body>
 <div class="layout">
@@ -54,8 +54,8 @@
           <input type="password" id="syncKeyInput" placeholder="填了之後讀取／匯入完自動同步" autocomplete="off">
           <div class="btn-row"><button class="primary" id="syncKeySaveBtn">儲存同步金鑰</button></div>
           <div class="msg" id="syncKeyMsg"></div>
-          <p class="note">同步走自己的 Cloudflare Worker（<a href="./worker-sync.js">worker-sync.js</a>），GitHub token 只存在 Worker 裡；金鑰只存這台裝置的瀏覽器。</p>
-          <p class="note">直連官方 API 會被 CORS 擋下，轉發 Proxy 已有預設值；要換自己的 Worker 再填上面欄位（照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署）。record_id 只留記憶體。</p>
+          <p class="note">同步走自己的 Worker（<a href="./worker-sync.js">worker-sync.js</a>），GitHub token 只存 Worker、金鑰只存這台瀏覽器。</p>
+          <p class="note">直連官方 API 會被 CORS 擋下，Proxy 已有預設值；換自己的 Worker（照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署）再填上面欄位，record_id 只留記憶體。</p>
         </div>
 
         <div class="card io">
@@ -66,7 +66,7 @@
             <button id="clearBtn">清除本地紀錄</button>
           </div>
           <div class="msg" id="dataMsg"></div>
-          <p class="note">紀錄只存在瀏覽器本地。清除後回到預設資料。</p>
+          <p class="note">紀錄只存瀏覽器本地，清除後回到預設資料。</p>
         </div>
       </div>
     </div>
