@@ -30,6 +30,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+// 防呆：已退役，重跑會洗掉手補資料。真的要跑需明確設環境變數。
+if (process.env.CHIGACHA_ALLOW_RETIRED_GENERATOR !== '1') {
+  console.error('tools/generate-metadata.mjs 已退役（2026-12-15），不要重跑；metadata 由 VPS 每日 merge-only 自動更新。');
+  process.exit(1);
+}
+
 const ROOT = dirname(fileURLToPath(import.meta.url)); // web/tools
 const WEB = join(ROOT, '..');
 const UPSTREAM = join(ROOT, '..', '..', 'hoyo-gacha-upstream', 'tauri', 'src', 'assets', 'GachaMetadata.json');
