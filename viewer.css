@@ -121,6 +121,21 @@
   body { margin: 0; background-color: var(--chi-color-canvas); background-image: linear-gradient(var(--chi-color-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--chi-color-grid-line) 1px, transparent 1px); background-size: 40px 40px; color: var(--chi-color-text-primary); font-family: var(--chi-font-sans); font-size: var(--chi-font-size-body-small); line-height: 22px; font-variant-numeric: tabular-nums; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 48px; }
   :focus-visible { outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: var(--chi-focus-offset); }
+  /* 全站按鈕基底（v2 次按鈕）：原生 button 不再裸奔；.primary 為切角主按鈕。
+   * 選取態（.on／checked）一律淡底＋站色粗字＋內縮細底線，禁用 inset 粗邊
+   * （圓角裁切會變月牙，齊 2026-12-19 明說討厭）。 */
+  button {
+    font: inherit; min-height: var(--chi-size-control); padding: 6px 14px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
+    font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
+  }
+  button.primary {
+    border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background);
+    color: var(--chi-button-primary-text);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  }
+  button:disabled { opacity: .55; cursor: default; }
 
   /* Header：手機版 ☰ 開抽屜＋品牌標記（chi 藍）；主題切換在側邊欄底部與設定頁 */
   .site-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 4px 0 2px; }
@@ -175,7 +190,8 @@
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
   }
   .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
-  .pools button.on { border-color: var(--chi-color-border-subtle); box-shadow: inset 0 -2px 0 var(--chi-color-accent-tech); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
+  .pools button.on { position: relative; border-color: var(--chi-color-border-subtle); color: var(--chi-color-accent); background: var(--chi-color-info-bg); font-weight: 700; }
+  .pools button.on::after, .cls-filter button.on::after, .radio-row label:has(input:checked)::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--chi-color-accent-tech); }
   .pools button.on small { color: var(--chi-color-accent); }
   .pool-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
   .pool-tools input[type="search"] {
@@ -190,7 +206,7 @@
     border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
   }
-  .cls-filter button.on { border-color: var(--chi-color-border-subtle); box-shadow: inset 0 -2px 0 var(--chi-color-accent-tech); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
+  .cls-filter button.on { position: relative; border-color: var(--chi-color-border-subtle); color: var(--chi-color-accent); background: var(--chi-color-info-bg); font-weight: 700; }
   .updated-at { font-size: 12px; color: var(--chi-color-text-muted); margin-top: 4px; }
   .uid-row .sync-btn { margin-left: auto; }
   .srow { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
@@ -320,7 +336,7 @@
     font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-button-secondary-text);
     background: var(--chi-button-secondary-background); cursor: pointer;
   }
-  .radio-row label:has(input:checked) { border-color: var(--chi-color-border-subtle); box-shadow: inset 0 -2px 0 var(--chi-color-accent-tech); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
+  .radio-row label:has(input:checked) { position: relative; border-color: var(--chi-color-border-subtle); color: var(--chi-color-accent); background: var(--chi-color-info-bg); font-weight: 700; }
   .radio-row input { accent-color: var(--chi-color-accent); }
 
   /* ---- 側邊欄（參考 merch 等 chi-system 站）----
@@ -348,7 +364,8 @@
     font-size: 14px; font-weight: var(--chi-font-weight-label); line-height: 20px;
   }
   .side-link:hover { background: var(--chi-color-surface-sunken); color: var(--chi-color-text-primary); }
-  .side-link.on { background: var(--chi-color-info-bg); box-shadow: inset 3px 0 0 var(--chi-color-accent-tech); color: var(--chi-color-accent); }
+  .side-link.on { position: relative; background: var(--chi-color-info-bg); color: var(--chi-color-accent); font-weight: 700; }
+  .side-link.on::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--chi-color-accent-tech); }
   .side-link.sub { padding-left: 30px; font-weight: var(--chi-font-weight-body); }
   .side-link .short { display: none; }
   .side-foot { padding: 12px; border-top: 1px solid var(--chi-color-border-subtle); }
