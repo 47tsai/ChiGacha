@@ -125,15 +125,16 @@
    * 選取態（.on／checked）一律淡底＋站色粗字＋內縮細底線，禁用 inset 粗邊
    * （圓角裁切會變月牙，齊 2026-12-19 明說討厭）。 */
   button {
-    font: inherit; min-height: var(--chi-size-control); padding: 6px 14px;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    font: inherit; min-height: var(--chi-size-control); padding: 6px 16px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
     font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
   }
   button.primary {
     border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background);
     color: var(--chi-button-primary-text);
-    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   }
   button:disabled { opacity: .55; cursor: default; }
 
@@ -143,8 +144,9 @@
   .brand-mark { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
   .brand-sub { font-size: var(--chi-font-size-body-small); font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); white-space: nowrap; }
   .theme-btn {
-    flex: none; min-height: var(--chi-size-control-compact); padding: 0 12px;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    flex: none; min-height: var(--chi-size-control-compact); padding: 0 14px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
     background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
     font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
   }
@@ -185,8 +187,9 @@
   }
   .pools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .pools button {
-    flex: 1 1 auto; padding: 8px 10px; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    flex: 1 1 auto; padding: 8px 12px; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap;
+    border: 1px solid var(--chi-color-border-strong); border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
   }
   .pools button small { display: block; font-size: 11px; font-weight: var(--chi-font-weight-body); color: var(--chi-color-text-muted); }
@@ -202,8 +205,8 @@
   .pool-tools input[type="search"]:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
   .cls-filter { display: flex; gap: 6px; }
   .cls-filter button {
-    min-height: var(--chi-size-control); padding: 6px 12px; font-size: 13px;
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    min-height: var(--chi-size-control); padding: 6px 14px; font-size: 13px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: 0;
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text); cursor: pointer;
   }
   .cls-filter button.on { position: relative; border-color: var(--chi-color-border-subtle); color: var(--chi-color-accent); background: var(--chi-color-info-bg); font-weight: 700; }
@@ -265,12 +268,12 @@
   .drop.over { border-color: var(--chi-color-accent); color: var(--chi-color-accent); background: var(--chi-color-info-bg); }
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button {
-    min-height: var(--chi-size-control); padding: 0 14px; border-radius: var(--chi-radius-md);
+    min-height: var(--chi-size-control); padding: 0 16px; border-radius: 0;
     border: 1px solid var(--chi-color-border-subtle);
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
     font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
   }
-  .btn-row button.primary { border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background); color: var(--chi-button-primary-text); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+  .btn-row button.primary { border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background); color: var(--chi-button-primary-text); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
   .btn-row button.primary:hover { background: var(--chi-button-primary-background-hover); }
   .btn-row button.primary:active { background: var(--chi-button-primary-background-active); }
   .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
@@ -332,7 +335,8 @@
   .radio-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
   .radio-row label {
     display: flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: var(--chi-size-control);
-    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    border: 1px solid var(--chi-color-border-strong); border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
     font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-button-secondary-text);
     background: var(--chi-button-secondary-background); cursor: pointer;
   }
@@ -352,7 +356,7 @@
   .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px; border-bottom: 1px solid var(--chi-color-border-subtle); }
   .side-brand { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
   .side-collapse {
-    flex: none; width: 32px; height: 32px; border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    flex: none; width: 32px; height: 32px; border: 1px solid var(--chi-color-border-strong); border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
     background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
     font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1;
   }
@@ -372,7 +376,7 @@
   .side-foot .theme-btn { width: 100%; }
   .scrim { display: none; }
   .menu-btn {
-    flex: none; width: 40px; height: 40px; border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    flex: none; width: 40px; height: 40px; border: 1px solid var(--chi-color-border-strong); border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
     background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
     font-size: 18px; cursor: pointer; line-height: 1;
   }
