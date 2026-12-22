@@ -1,12 +1,12 @@
 {
-  "generatedAt": 1797638423,
+  "generatedAt": 1797962424,
   "games": {
     "hk4e": {
       "uidMasked": "888****815",
-      "total": 1948,
+      "total": 1949,
       "s": 29,
-      "avgPity": 67.17241379310344,
-      "updatedAt": 1797638409
+      "avgPity": 67.20689655172414,
+      "updatedAt": 1797962408
     },
     "hkrpg": {
       "uidMasked": "828****901",
