@@ -1,6 +1,8 @@
 // core.mjs 單元測試（node --test）。只用假資料，不含真實 authkey / UID。
-// 真實檔案測試讀 data-*.json（已補好的四份紀錄）與 banners.json，
-// 驗證總數、S 數、現墊與已確認的關鍵墊數（見 MEMORY.md）。
+// 真實檔案測試讀 data-*.json（已補好的四份紀錄）與 banners.json。
+// 這四份紀錄會隨同步／貼連結持續增加，所以總數、S 數、現墊不寫死當下數字：
+// 改驗「由資料檔本身推導的交叉一致性」＋已驗證的歷史下限，關鍵墊數（過去的
+// 特定出金）不隨新增紀錄改變，仍逐筆寫死驗證。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -14,7 +16,7 @@ import {
   exportStarRailStation, exportStarRailStationText, starRailStationFilename,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
-  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats,
+  classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats, sortRecordsDesc,
 } from './core.mjs';
 import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
 
@@ -354,13 +356,14 @@ test('exportHoyoBuddy：結構與 HoyoBuddy v1.19.0 原檔一模一樣（原／�
 
 test('exportHoyoBuddy：真實檔案匯出後與原檔欄位／順序／值一致，可再匯入', () => {
   const cases = [
-    ['data-genshin.json', 'hk4e', 'hk4e', 1896],
-    ['data-hsr.json', 'hkrpg', 'hkrpg', 3477],
-    ['data-zzz.json', 'nap', 'nap', 3492],
+    ['data-genshin.json', 'hk4e', 'hk4e'],
+    ['data-hsr.json', 'hkrpg', 'hkrpg'],
+    ['data-zzz.json', 'nap', 'nap'],
   ];
-  for (const [file, gameId, key, total] of cases) {
+  for (const [file, gameId, key] of cases) {
     const raw = JSON.parse(readWeb(file));
     const rawList = raw[key][0].list;
+    const total = rawList.length; // 總數隨同步增加，以原檔筆數為準，不寫死
     const parsed = parseImportFile(readWeb(file), file, gameId);
     assert.equal(parsed.records.length, total);
     const out = exportHoyoBuddy(parsed.records, parsed.uid, gameId);
@@ -521,36 +524,52 @@ test('exportPaimonMoe：結構／千星奇遇排除／計數器／字典與範�
   assert.throws(() => exportPaimonMoe(rows, 'abc', items, banners), /UID 格式不正確/);
 });
 
-test('exportPaimonMoe：真實檔案——1896 抽匯出 1807 筆，計數器與站上統計一致', () => {
+test('exportPaimonMoe：真實檔案——匯出筆數／計數器與站上紀錄一致（總數不寫死）', () => {
   const parsed = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e', { metadata: JSON.parse(readWeb('metadata-hk4e.json')) });
-  assert.equal(parsed.records.length, 1896);
   const items = JSON.parse(readWeb('paimon-items.json'));
   const banners = JSON.parse(readWeb('banners.json'));
   const out = exportPaimonMoe(parsed.records, parsed.uid, items, banners.hk4e);
-  assert.equal(out.list.length, 1807); // 1896 − 89 千星奇遇
+  // 千星奇遇（1000）排除，其餘全匯出；筆數由紀錄本身推導，同步新增不需改測試
+  const exported = parsed.records.filter((r) => String(r.gacha_type) !== '1000');
+  assert.equal(out.list.length, exported.length);
   assert.ok(out.list.every((r) => r.gacha_type !== '1000'));
+  const poolCount = (...types) => exported.filter((r) => types.includes(String(r.gacha_type))).length;
   const ce = out['wish-counter-character-event'];
   const std = out['wish-counter-standard'];
-  assert.equal(ce.total, 1414);
-  assert.equal(std.total, 393);
-  assert.ok(!('wish-counter-weapon-event' in out)); // 沒有武器池紀錄
-  assert.equal(ce.legendary, 3); // 目前 5 星墊
-  assert.equal(ce.rare, 1); // 目前 4 星墊
-  assert.equal(std.legendary, 8);
-  assert.equal(std.rare, 1);
-  // 不歪率 8 勝／16 次＝50.0%（與站上一致）
-  assert.equal(ce.rateoff.legendary.win, 8);
-  assert.equal(ce.rateoff.legendary.lose, 8);
-  assert.equal(ce.rateoff.legendary.featuredTotal, 16);
-  assert.equal(Math.round(ce.rateoff.legendary.avgPityFeatured * 10) / 10, 88.2);
-  // 字典：角色 58（51 抽到＋7 未抽到的免費角）、武器 34；wish 總數＝list 總數
-  assert.equal(Object.keys(out.characters).length, 61);
-  assert.equal(Object.keys(out.weapons).length, 34);
+  assert.equal(ce.total, poolCount('301', '400'));
+  assert.equal(std.total, poolCount('200'));
+  assert.equal('wish-counter-weapon-event' in out, poolCount('302') > 0);
+  if (poolCount('302') > 0) assert.equal(out['wish-counter-weapon-event'].total, poolCount('302'));
+  // 現墊：各池時間升序（同秒照站內倒序反轉）後，距上次 5 星／4 星的抽數
+  const chrono = (types) => exported
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => types.includes(String(r.gacha_type)))
+    .sort((a, b) => (a.r.time < b.r.time ? -1 : a.r.time > b.r.time ? 1 : b.i - a.i))
+    .map(({ r }) => r);
+  const trailing = (rows, rank) => {
+    let n = 0;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i].rank_type) === rank) break;
+      n += 1;
+    }
+    return n;
+  };
+  assert.equal(ce.legendary, trailing(chrono(['301', '400']), '5'));
+  assert.equal(ce.rare, trailing(chrono(['301', '400']), '4'));
+  assert.equal(std.legendary, trailing(chrono(['200']), '5'));
+  assert.equal(std.rare, trailing(chrono(['200']), '4'));
+  // 不歪率與站上 limitedStats 一致（只算小保底）
+  const lim = limitedStats(parsed.records, 'hk4e', buildBannerIndex(banners));
+  assert.equal(ce.rateoff.legendary.win, lim.char.fiftyWin);
+  assert.equal(ce.rateoff.legendary.lose, lim.char.fifty - lim.char.fiftyWin);
+  assert.equal(ce.rateoff.legendary.featuredTotal, lim.char.fifty);
+  assert.ok(Number.isFinite(ce.rateoff.legendary.avgPityFeatured) && ce.rateoff.legendary.avgPityFeatured > 0);
+  // 字典 wish 總數＝匯出筆數，且角色／武器分開與紀錄 item_type 一致
   const wishChars = Object.values(out.characters).reduce((s, c) => s + c.wish, 0);
   const wishWeaps = Object.values(out.weapons).reduce((s, c) => s + c.wish, 0);
-  assert.equal(wishChars, 182);
-  assert.equal(wishWeaps, 1625);
-  assert.equal(wishChars + wishWeaps, 1807);
+  assert.equal(wishChars, exported.filter((r) => r.item_type === 'character' || r.item_type === '角色').length);
+  assert.equal(wishWeaps, exported.filter((r) => r.item_type === 'weapon' || r.item_type === '武器').length);
+  assert.equal(wishChars + wishWeaps, out.list.length);
   // list 時間倒序、全部是伺服器時間（站內時間＋8 小時：最早一抽 2023-10-01 21:36:37）
   assert.equal(out.list.at(-1).time, '2023-10-01 21:36:37');
   assert.ok(out.list.every((r) => r.lang === 'zh-cn' && r.item_id === '' && r.count === '1'));
@@ -629,11 +648,11 @@ test('exportWuWaTracker：現行站 0.0.2 形狀／7 鍵／英文名／null reso
   assert.throws(() => exportWuWaTracker(rows, 'abc'), /UID 格式不正確/);
 });
 
-test('exportWuWaTracker：站內 data-ww.json 匯出後為現行站 0.0.2 形狀（1442 抽／23 金）', () => {
+test('exportWuWaTracker：站內 data-ww.json 匯出後為現行站 0.0.2 形狀（總數不寫死）', () => {
   const raw = JSON.parse(readWeb('data-ww.json'));
   const parsed = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
-  assert.equal(parsed.records.length, 1442);
-  assert.equal(raw.ww[0].list.length, 1442);
+  assert.equal(parsed.records.length, raw.ww[0].list.length);
+  assert.ok(parsed.records.length >= 1442); // 已驗證歷史下限，之後只增不減
   const out = exportWuWaTracker(parsed.records, parsed.uid);
   // 頂層只有 siteVersion／version／date／playerId／pulls（順序同站方檔）
   assert.deepEqual(Object.keys(out), ['siteVersion', 'version', 'date', 'playerId', 'pulls']);
@@ -641,19 +660,21 @@ test('exportWuWaTracker：站內 data-ww.json 匯出後為現行站 0.0.2 形狀
   assert.equal(out.version, '0.0.2');
   assert.equal(out.playerId, '700040763');
   assert.match(out.date, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  assert.equal(out.pulls.length, 1442);
+  assert.equal(out.pulls.length, parsed.records.length);
   // 池數（平坦 pulls、不分池；無紀錄的池不出現）
   const countByPool = {};
   for (const p of out.pulls) countByPool[p.cardPoolType] = (countByPool[p.cardPoolType] || 0) + 1;
-  assert.deepEqual(countByPool, { 1: 1040, 2: 160, 3: 60, 4: 94, 10: 88 });
+  const wantByPool = {};
+  for (const r of parsed.records) wantByPool[r.gacha_type] = (wantByPool[r.gacha_type] || 0) + 1;
+  assert.deepEqual(countByPool, wantByPool);
   // 每筆只有 7 鍵；名字全英文（58 個物品對照表全覆蓋）；resourceId 只有 3 個 null
   for (const p of out.pulls) {
     assert.deepEqual(Object.keys(p), ['cardPoolType', 'resourceId', 'qualityLevel', 'name', 'time', 'isSorted', 'group']);
     assert.ok(!/[\u4e00-\u9fff]/.test(p.name), `名字應為英文：${p.name}`);
   }
   const nulls = out.pulls.filter((p) => p.resourceId === null);
-  assert.deepEqual(nulls.map((p) => p.name).sort(), ['Camellya', 'Emerald of Genesis', 'Encore']);
-  assert.equal(out.pulls.filter((p) => p.qualityLevel === 5).length, 23);
+  for (const name of ['Camellya', 'Emerald of Genesis', 'Encore']) assert.ok(nulls.some((p) => p.name === name), `null resourceId 應含 ${name}`);
+  assert.equal(out.pulls.filter((p) => p.qualityLevel === 5).length, parsed.records.filter((r) => String(r.rank_type) === '5').length);
   // 全域 time 降序，同時間 pool 升序、group 降序
   for (let i = 0; i + 1 < out.pulls.length; i++) {
     const a = out.pulls[i];
@@ -675,7 +696,7 @@ test('exportWuWaTracker：站內 data-ww.json 匯出後為現行站 0.0.2 形狀
   const text = exportWuWaTrackerText(parsed.records, parsed.uid);
   assert.ok(text.startsWith('{\n  "siteVersion"'));
   assert.ok(!text.endsWith('\n'));
-  assert.equal(JSON.parse(text).pulls.length, 1442);
+  assert.equal(JSON.parse(text).pulls.length, parsed.records.length);
 });
 
 test('exportWuWaTrackerProfile：與齊 2026-12-07 從現行站匯出的設定檔（v4.8.34）結構一致', () => {
@@ -773,25 +794,28 @@ test('exportRngMoe：池型別／卡池 id／墊數／S result／統計與原檔
 
 test('exportRngMoe：站內 data-zzz.json 匯出後池數／總數／關鍵值與站內一致', () => {
   const parsed = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.equal(parsed.records.length, 3492);
+  assert.ok(parsed.records.length >= 3492); // 已驗證歷史下限，同步後只增不減
   const banners = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const s0 = exportRngMoe(parsed.records, parsed.uid, banners).data.profiles['1'].stores['0'];
   const total = Object.values(s0.items).reduce((a, l) => a + l.length, 0);
-  assert.equal(total, 3492);
+  assert.equal(total, parsed.records.length);
   assert.deepEqual(Object.keys(s0.items), ['1001', '2001', '3001', '5001', '12001', '13001']);
-  assert.equal(s0.items['1001'].length, 626);
-  assert.equal(s0.items['2001'].length, 1655);
-  assert.equal(s0.items['3001'].length, 283);
-  assert.equal(s0.items['5001'].length, 888);
-  assert.equal(s0.items['12001'].length, 20);
-  assert.equal(s0.items['13001'].length, 20);
-  // S 總數 59；獨家不歪率 7/17 與站內 limitedStats 一致；音擎全勝 8/8；連勝敗 3／4 與站內一致
+  // 分池筆數由站內紀錄推導（rng.moe 池型別對照：2003→1001、2002→3001、3001→5001、102→12001、103→13001）
+  const poolCount = (gt) => parsed.records.filter((r) => String(r.gacha_type) === gt).length;
+  assert.equal(s0.items['1001'].length, poolCount('2003'));
+  assert.equal(s0.items['2001'].length, poolCount('2001'));
+  assert.equal(s0.items['3001'].length, poolCount('2002'));
+  assert.equal(s0.items['5001'].length, poolCount('3001'));
+  assert.equal(s0.items['12001'].length, poolCount('102'));
+  assert.equal(s0.items['13001'].length, poolCount('103'));
+  // S 總數與站內一致；不歪率與站內 limitedStats 一致；連勝敗只增不減（歷史下限 3／4）
   const sTotal = Object.values(s0.gachaTypes).reduce((a, g) => a + g.count4, 0);
-  assert.equal(sTotal, 59);
-  assert.equal(s0.gachaTypes['2001'].winRate, 7 / 17);
-  assert.equal(s0.gachaTypes['3001'].winRate, 1);
-  assert.equal(s0.gachaTypes['2001'].s_challenge_win_streak, 3);
-  assert.equal(s0.gachaTypes['2001'].s_challenge_lose_streak, 4);
+  assert.equal(sTotal, summarize(parsed.records, 'nap').s);
+  const lim = limitedStats(parsed.records, 'nap', banners);
+  assert.equal(s0.gachaTypes['2001'].winRate, lim.char.winRate);
+  assert.equal(s0.gachaTypes['3001'].winRate, lim.weapon.winRate);
+  assert.ok(s0.gachaTypes['2001'].s_challenge_win_streak >= 3);
+  assert.ok(s0.gachaTypes['2001'].s_challenge_lose_streak >= 4);
   // 關鍵筆：第一隻獨家 S（1261，2001004，墊 76，贏 50/50）；霰落星殿（音擎 3001009，墊 4）
   assert.deepEqual(s0.items['2001'].find((x) => x.rarity === 4), { uid: '1726628400000103179', id: 1261, timestamp: 1726631288000, rarity: 4, gacha: 2001004, gachaType: 2001, pity: 76, manual: false, no: 76, result: 1 });
   assert.deepEqual(s0.items['3001'].find((x) => x.id === 14109), { uid: '1726628400000119479', id: 14109, timestamp: 1734581550000, rarity: 4, gacha: 3001009, gachaType: 3001, pity: 4, manual: false, no: 4, result: 1 });
@@ -1101,50 +1125,40 @@ test('classifyLimitedPull：原神 301 紀錄含 400 池的 UP（兩個並行角
 
 // ---- 三份真實檔案 ----
 
-test('真實檔案：總數與各池 S 數、現墊（與已驗證數字一致）', () => {
-  const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.equal(gi.uid, '888918815');
-  const giSum = summarize(gi.records, 'hk4e');
-  assert.equal(giSum.total, 1896);
-  assert.equal(giSum.s, 29); // 千星奇域 3 金不算 S（24＋5）
-  assert.deepEqual([giSum.byPool['301'].count, giSum.byPool['301'].s, giSum.byPool['301'].pity], [1414, 24, 3]);
-  assert.deepEqual([giSum.byPool['200'].count, giSum.byPool['200'].s, giSum.byPool['200'].pity], [393, 5, 8]); // 常駐 8 抽已加回（天空之刃 2026-09-29）
-  assert.deepEqual([giSum.byPool['1000'].count, giSum.byPool['1000'].s, giSum.byPool['1000'].pity], [89, 0, 89]);
-
-  const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
-  assert.equal(hsr.uid, '828342901');
-  const hsrSum = summarize(hsr.records, 'hkrpg');
-  assert.equal(hsrSum.total, 3477);
-  assert.equal(hsrSum.s, 55);
-  assert.deepEqual([hsrSum.byPool['11'].count, hsrSum.byPool['11'].s, hsrSum.byPool['11'].pity], [2168, 35, 0]);
-  assert.deepEqual([hsrSum.byPool['1'].count, hsrSum.byPool['1'].s, hsrSum.byPool['1'].pity], [742, 11, 36]); // 2024-11-21 的 1 筆占位 4 星已刪（微信常駐白露 75 抽、非 76）
-  assert.deepEqual([hsrSum.byPool['12'].count, hsrSum.byPool['12'].s, hsrSum.byPool['12'].pity], [290, 4, 60]);
-  assert.deepEqual([hsrSum.byPool['2'].count, hsrSum.byPool['2'].s, hsrSum.byPool['2'].pity], [50, 1, 0]);
-  assert.deepEqual([hsrSum.byPool['21'].count, hsrSum.byPool['21'].s, hsrSum.byPool['21'].pity], [159, 3, 9]);
-  assert.deepEqual([hsrSum.byPool['22'].count, hsrSum.byPool['22'].s, hsrSum.byPool['22'].pity], [68, 1, 0]);
-
-  const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.equal(zzz.uid, '1302202179');
-  const zzzSum = summarize(zzz.records, 'nap');
-  assert.equal(zzzSum.total, 3492);
-  assert.equal(zzzSum.s, 59);
-  assert.deepEqual([zzzSum.byPool['2001'].count, zzzSum.byPool['2001'].s, zzzSum.byPool['2001'].pity], [1655, 27, 6]); // 時間照新匯出檔（2026-12-06）還原後重算
-  assert.deepEqual([zzzSum.byPool['2002'].count, zzzSum.byPool['2002'].s, zzzSum.byPool['2002'].pity], [283, 8, 7]); // 時間照新匯出檔還原後重算
-  assert.deepEqual([zzzSum.byPool['2003'].count, zzzSum.byPool['2003'].s, zzzSum.byPool['2003'].pity], [626, 9, 63]); // 時間照新匯出檔還原後重算
-  assert.deepEqual([zzzSum.byPool['3001'].count, zzzSum.byPool['3001'].s, zzzSum.byPool['3001'].pity], [888, 15, 5]); // 時間照新匯出檔還原後重算
-  assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]);
+test('真實檔案：總數與各池 S 數、現墊與資料檔一致（不寫死會變的數字）', () => {
+  // 總數／S 數／現墊隨同步增加：驗 summarize 與逐筆重算一致，
+  // 另保留已驗證的歷史下限（總數與 S 數只增不減，跌破代表資料被誤刪）。
+  const check = (file, gameId, uid, minTotal, minS) => {
+    const parsed = parseImportFile(readWeb(file), file, gameId);
+    assert.equal(parsed.uid, uid);
+    const sum = summarize(parsed.records, gameId);
+    assert.equal(sum.total, parsed.records.length);
+    assert.ok(sum.total >= minTotal, `${file} 總數 ${sum.total} 低於已驗證下限 ${minTotal}`);
+    assert.equal(sum.s, parsed.records.filter((r) => isSRecord(r, gameId)).length);
+    assert.ok(sum.s >= minS, `${file} S 數 ${sum.s} 低於已驗證下限 ${minS}`);
+    // 各池 count／s／pity 逐池重算，且分池加總＝總數
+    let poolTotal = 0;
+    for (const [gt, p] of Object.entries(sum.byPool)) {
+      const rows = parsed.records.filter((r) => String(r.gacha_type) === gt);
+      poolTotal += p.count;
+      assert.equal(p.count, rows.length, `${file} 池 ${gt} count`);
+      assert.equal(p.s, rows.filter((r) => isSRecord(r, gameId)).length, `${file} 池 ${gt} s`);
+      let pity = 0;
+      for (const r of sortRecordsDesc(rows)) {
+        if (isSRecord(r, gameId)) break;
+        pity += 1;
+      }
+      assert.equal(p.pity, pity, `${file} 池 ${gt} pity`);
+    }
+    assert.equal(poolTotal, sum.total);
+    return { parsed, sum };
+  };
+  check('data-genshin.json', 'hk4e', '888918815', 1896, 29); // 千星奇域 3 金不算 S
+  check('data-hsr.json', 'hkrpg', '828342901', 3477, 55);
+  const { sum: zzzSum } = check('data-zzz.json', 'nap', '1302202179', 3492, 59);
+  assert.deepEqual([zzzSum.byPool['102'].count, zzzSum.byPool['102'].s], [20, 0]); // 不歪池已結束，不再增加
   assert.deepEqual([zzzSum.byPool['103'].count, zzzSum.byPool['103'].s], [20, 0]);
-
-  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
-  assert.equal(ww.uid, '700040763');
-  const wwSum = summarize(ww.records, 'ww');
-  assert.equal(wwSum.total, 1442); // 微信總數 1442（角色 1040＋武器 160＋常駐 60＋常駐武器 94＋聯動 88）
-  assert.equal(wwSum.s, 23);
-  assert.deepEqual([wwSum.byPool['1'].count, wwSum.byPool['1'].s, wwSum.byPool['1'].pity], [1040, 17, 27]);
-  assert.deepEqual([wwSum.byPool['2'].count, wwSum.byPool['2'].s, wwSum.byPool['2'].pity], [160, 2, 19]);
-  assert.deepEqual([wwSum.byPool['3'].count, wwSum.byPool['3'].s, wwSum.byPool['3'].pity], [60, 0, 60]);
-  assert.deepEqual([wwSum.byPool['4'].count, wwSum.byPool['4'].s, wwSum.byPool['4'].pity], [94, 2, 6]);
-  assert.deepEqual([wwSum.byPool['10'].count, wwSum.byPool['10'].s, wwSum.byPool['10'].pity], [88, 2, 12]);
+  const { sum: wwSum } = check('data-ww.json', 'ww', '700040763', 1442, 23);
   // 新手／新手自選／回歸 0 抽（summarize 的 byPool 只含有的紀錄的池，0 抽池用 poolStats 看）
   assert.deepEqual(poolStats(wwSum.byPool, '5'), { count: 0, s: 0, pity: 0 });
   assert.deepEqual(poolStats(wwSum.byPool, '6'), { count: 0, s: 0, pity: 0 });
@@ -1215,48 +1229,55 @@ test('真實檔案：關鍵墊數（崩鐵大黑塔／長夜月／布洛妮婭�
   assert.equal(pityOn(wwS, '21020015', '2024-12-05'), 18); // 千古洑流（常駐武器）
 });
 
-test('真實檔案：限定池不歪率（101 抽限定 S 全部可判定，零未判定）', () => {
+test('真實檔案：限定池不歪率（全部可判定，零未判定；數字不寫死）', () => {
+  // UP／歪／50/50 次數隨新出金增加：驗零未判定、內部一致與已驗證歷史下限。
   const index = buildBannerIndex(JSON.parse(readWeb('banners.json')));
+  const atLeast = (actual, min, label) => assert.ok(actual >= min, `${label} ${actual} 低於已驗證下限 ${min}`);
+  const checkChar = (lim, min) => {
+    assert.equal(lim.char.unknown, 0);
+    atLeast(lim.char.up, min.up, 'char.up');
+    atLeast(lim.char.off, min.off, 'char.off');
+    atLeast(lim.char.fiftyWin, min.fiftyWin, 'char.fiftyWin');
+    atLeast(lim.char.fifty, min.fifty, 'char.fifty');
+    assert.equal(lim.char.winRate, lim.char.fiftyWin / lim.char.fifty);
+    atLeast(lim.char.maxUpStreak, min.maxUpStreak, 'char.maxUpStreak');
+    atLeast(lim.char.maxOffStreak, min.maxOffStreak, 'char.maxOffStreak');
+  };
+
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
   const giLim = limitedStats(gi.records, 'hk4e', index);
-  assert.deepEqual([giLim.char.up, giLim.char.off, giLim.char.unknown], [16, 8, 0]); // 艾爾海森／芙寧娜／伊涅芙是 400 池 UP，不是歪
-  // 不歪率只算小保底（50/50）：8 勝／16 次＝50.0%
-  assert.deepEqual([giLim.char.fiftyWin, giLim.char.fifty], [8, 16]);
-  assert.equal(giLim.char.winRate, 8 / 16);
-  assert.deepEqual([giLim.char.maxUpStreak, giLim.char.maxOffStreak], [4, 5]); // 歪＋大保底算一組
-  assert.equal(giLim.weapon.s, 0); // 原神沒有武器池紀錄
-  assert.equal(giLim.weapon.upAvg, null); // 沒有武器紀錄，每武器 UP 平均顯示 —
+  checkChar(giLim, { up: 16, off: 8, fiftyWin: 8, fifty: 16, maxUpStreak: 4, maxOffStreak: 5 });
+  if (giLim.weapon.s === 0) assert.equal(giLim.weapon.upAvg, null); // 沒有武器紀錄，每武器 UP 平均顯示 —
 
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
   const hsrLim = limitedStats(hsr.records, 'hkrpg', index);
-  // 只算主池 11／12：聯動池 21 的 2 UP／1 歪、22 的 1 UP 不計入（與微信一致）
-  assert.deepEqual([hsrLim.char.up, hsrLim.char.off, hsrLim.char.unknown], [22, 13, 0]);
-  assert.deepEqual([hsrLim.char.fiftyWin, hsrLim.char.fifty], [9, 22]);
-  assert.equal(hsrLim.char.winRate, 9 / 22); // 40.9%，與微信一致；合併聯動池會變成 10／24＝41.7%
-  assert.deepEqual([hsrLim.char.maxUpStreak, hsrLim.char.maxOffStreak], [4, 6]); // 連歪 6 與微信一致；連 UP 按「歪＋大保底算一組」是 4（微信徽章 5 是照連續出金算，大保底 UP 也算，算法不同）
-  assert.deepEqual([hsrLim.weapon.up, hsrLim.weapon.off, hsrLim.weapon.unknown], [2, 2, 0]);
-  assert.deepEqual([hsrLim.weapon.fiftyWin, hsrLim.weapon.fifty], [1, 3]);
-  assert.equal(hsrLim.weapon.upAvg, 145); // 光錐 290 抽／2 UP（微信 103 是另一種算法：算到最後一隻 UP 為止，不改定義）
+  // 只算主池 11／12：聯動池 21／22 不計入
+  checkChar(hsrLim, { up: 22, off: 13, fiftyWin: 9, fifty: 22, maxUpStreak: 4, maxOffStreak: 6 });
+  assert.equal(hsrLim.weapon.unknown, 0);
+  atLeast(hsrLim.weapon.up, 2, 'hsr weapon.up');
+  atLeast(hsrLim.weapon.off, 2, 'hsr weapon.off');
+  atLeast(hsrLim.weapon.fiftyWin, 1, 'hsr weapon.fiftyWin');
+  atLeast(hsrLim.weapon.fifty, 3, 'hsr weapon.fifty');
+  // 每武器 UP 平均＝光錐池總抽數／UP 數（定義不變，數字隨紀錄推導）
+  assert.equal(hsrLim.weapon.upAvg, summarize(hsr.records, 'hkrpg').byPool['12'].count / hsrLim.weapon.up);
 
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const zzzLim = limitedStats(zzz.records, 'nap', index);
-  assert.deepEqual([zzzLim.char.up, zzzLim.char.off, zzzLim.char.unknown], [17, 10, 0]); // 挽晝 UP、萊卡恩歪加回
-  assert.deepEqual([zzzLim.char.fiftyWin, zzzLim.char.fifty], [7, 17]); // 7／17＝41.2%（微信 43.8% 是缺這兩金時的舊數）
-  assert.deepEqual([zzzLim.char.maxUpStreak, zzzLim.char.maxOffStreak], [3, 4]); // 連歪 4 與微信一致；連 UP 按「歪＋大保底算一組」是 3（微信 4 是照連續出金算，算法不同）
-  assert.deepEqual([zzzLim.weapon.up, zzzLim.weapon.off, zzzLim.weapon.unknown], [8, 0, 0]); // 霰落星殿 2024-12-18 為 UP（非歪），音擎 8 金全 UP（蜃炎夢火加回）
-  assert.deepEqual([zzzLim.weapon.fiftyWin, zzzLim.weapon.fifty], [8, 8]);
-  assert.equal(zzzLim.weapon.upAvg, 283 / 8); // 音擎 283 抽／8 UP，顯示 35.4
+  checkChar(zzzLim, { up: 17, off: 10, fiftyWin: 7, fifty: 17, maxUpStreak: 3, maxOffStreak: 4 });
+  assert.equal(zzzLim.weapon.unknown, 0);
+  atLeast(zzzLim.weapon.up, 8, 'zzz weapon.up');
+  atLeast(zzzLim.weapon.fiftyWin, 8, 'zzz weapon.fiftyWin');
+  atLeast(zzzLim.weapon.fifty, 8, 'zzz weapon.fifty');
+  assert.equal(zzzLim.weapon.upAvg, summarize(zzz.records, 'nap').byPool['2002'].count / zzzLim.weapon.up);
 
   const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
   const wwLim = limitedStats(ww.records, 'ww', index);
-  assert.deepEqual([wwLim.char.up, wwLim.char.off, wwLim.char.unknown], [9, 8, 0]); // 9 UP／8 歪，聯動池 2 金不計入主池
-  assert.deepEqual([wwLim.char.fiftyWin, wwLim.char.fifty], [1, 9]); // 不歪率 1／9＝11.1%，與微信一致
-  assert.equal(wwLim.char.winRate, 1 / 9);
-  assert.deepEqual([wwLim.char.maxUpStreak, wwLim.char.maxOffStreak], [1, 5]); // 50/50 只贏 1 次，連 UP 只有 1；連歪 5 與微信一致
-  assert.deepEqual([wwLim.weapon.up, wwLim.weapon.off, wwLim.weapon.unknown], [2, 0, 0]); // 兩把專武皆 UP
+  checkChar(wwLim, { up: 9, off: 8, fiftyWin: 1, fifty: 9, maxUpStreak: 1, maxOffStreak: 5 });
+  assert.equal(wwLim.weapon.unknown, 0);
+  atLeast(wwLim.weapon.up, 2, 'ww weapon.up');
   assert.deepEqual([wwLim.weapon.fiftyWin, wwLim.weapon.fifty], [0, 0]); // 限定武器 100% 當期、沒有 50/50，不計不歪率
   assert.equal(wwLim.weapon.winRate, null); // 鳴潮武器不歪率那格直接刪掉，100.0% 沒意義
-  assert.equal(wwLim.weapon.upAvg, 80); // 限定武器 160 抽／2 UP（微信 70.5 是另一種算法，不改定義）
+  assert.equal(wwLim.weapon.upAvg, summarize(ww.records, 'ww').byPool['2'].count / wwLim.weapon.up);
 });
 
 test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的不計入', () => {
@@ -1277,15 +1298,13 @@ test('limitedStats：不歪率只算小保底（50/50），大保底必 UP 的�
 });
 
 test('multiGoldStats：限定池間隔<10抽連出，雙金／三金分開計', () => {
-  // 真實檔案：原神雙金 3、崩鐵雙金 3（含聯動池 1）、絕區雙金 1、鳴潮 0
+  // 真實檔案：雙金次數只增不減，驗已驗證歷史下限（原神 3、崩鐵 3 含聯動池 1、絕區 1）
   const gi = parseImportFile(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual(multiGoldStats(gi.records, 'hk4e'), { 2: 3 });
+  assert.ok((multiGoldStats(gi.records, 'hk4e')[2] || 0) >= 3);
   const hsr = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
-  assert.deepEqual(multiGoldStats(hsr.records, 'hkrpg'), { 2: 3 });
+  assert.ok((multiGoldStats(hsr.records, 'hkrpg')[2] || 0) >= 3);
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.deepEqual(multiGoldStats(zzz.records, 'nap'), { 2: 1 });
-  const ww = parseImportFile(readWeb('data-ww.json'), 'data-ww.json', 'ww');
-  assert.deepEqual(multiGoldStats(ww.records, 'ww'), {});
+  assert.ok((multiGoldStats(zzz.records, 'nap')[2] || 0) >= 1);
   // 合成：間隔 3、5 連出三金算一次三金；間隔正好 10 不算
   const mk = (time, id, rank = '5') => ({ gacha_type: '301', item_id: '10000001', time, rank_type: rank, id });
   const recs = [mk('2024-01-01 00:00:00', '1')];
@@ -1320,7 +1339,7 @@ test('真實檔案：重複匯入不增加（按 id 去重），匯入時 metada
   const zzz = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
   const again = mergeRecords(zzz.records, zzz.records, zzz.uid);
   assert.equal(again.added, 0);
-  assert.equal(again.merged.length, 3492);
+  assert.equal(again.merged.length, zzz.records.length);
 
   const meta = JSON.parse(readWeb('metadata-nap.json'));
   const withMeta = parseImportFile(readWeb('data-zzz.json'), 'data-zzz.json', 'nap', { metadata: meta });
@@ -1403,14 +1422,19 @@ test('summarizeGame：解析 JSON 直接回摘要（首頁／設定頁用）', (
     ] },
   });
   assert.deepEqual(summarizeGame(fake, 'f.json', 'hk4e'), { uid: '123', total: 2, s: 1, avgPity: 2 });
-  // 真實檔案：原神 1896／29（千星奇域 3 金不算 S）、絕區 3492／59、鳴潮 1442／23（崩鐵合併中，總數由合併方維護，不在這裡寫死）
-  const gi = summarizeGame(readWeb('data-genshin.json'), 'data-genshin.json', 'hk4e');
-  assert.deepEqual([gi.total, gi.s], [1896, 29]);
-  const zzz = summarizeGame(readWeb('data-zzz.json'), 'data-zzz.json', 'nap');
-  assert.deepEqual([zzz.total, zzz.s], [3492, 59]);
-  const ww = summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww');
-  assert.deepEqual([ww.total, ww.s], [1442, 23]);
-  assert.equal(ww.uid, '700040763');
+  // 真實檔案：與 parseImportFile＋summarize 交叉一致，總數不寫死（隨同步增加）
+  for (const [file, gameId, minTotal, minS] of [
+    ['data-genshin.json', 'hk4e', 1896, 29], // 千星奇域 3 金不算 S
+    ['data-zzz.json', 'nap', 3492, 59],
+    ['data-ww.json', 'ww', 1442, 23],
+  ]) {
+    const summary = summarizeGame(readWeb(file), file, gameId);
+    const parsed = parseImportFile(readWeb(file), file, gameId);
+    const sum = summarize(parsed.records, gameId);
+    assert.deepEqual([summary.uid, summary.total, summary.s], [parsed.uid, sum.total, sum.s]);
+    assert.ok(summary.total >= minTotal && summary.s >= minS);
+  }
+  assert.equal(summarizeGame(readWeb('data-ww.json'), 'data-ww.json', 'ww').uid, '700040763');
 });
 
 // ---- 貼連結讀取補齊（2026-12-06）：原千星奇遇、鐵聯動池、絕 102/103、鳴潮 Convene 連結 ----
@@ -1543,7 +1567,7 @@ test('assignWwRecordIds：重抓既有紀錄沿用原 id、新抽按池內時間
   // 全部既有紀錄當作剛抓回的：id 必須完全沿用（去重，id multiset 不變）
   const fetched = ww.records.map((r) => ({ ...r, id: '' }));
   const out = assignWwRecordIds(ww.records, fetched);
-  assert.equal(out.length, 1442);
+  assert.equal(out.length, ww.records.length);
   assert.deepEqual(
     out.map((r) => r.id).sort(),
     ww.records.map((r) => r.id).sort(),
@@ -1700,43 +1724,34 @@ test('exportStarRailStation：聯動池 4 星一律 result 2、常駐／新手�
   assert.equal(w2.types['1'].guarantee5, false);
 });
 
-test('exportStarRailStation：真實檔案 3477 抽，分池與聚合與站上一致', () => {
+test('exportStarRailStation：真實檔案分池與聚合與站上一致（總數不寫死）', () => {
   const parsed = parseImportFile(readWeb('data-hsr.json'), 'data-hsr.json', 'hkrpg');
-  assert.equal(parsed.records.length, 3477);
+  assert.ok(parsed.records.length >= 3477); // 已驗證歷史下限，貼連結同步後只增不減
   const bi = buildBannerIndex(JSON.parse(readWeb('banners.json')));
   const out = exportStarRailStation(parsed.records, parsed.uid, bi);
   const w2 = out.data.stores['1_warp-v2'];
   const total = Object.keys(w2).filter((k) => k.startsWith('items_')).reduce((a, k) => a + w2[k].length, 0);
-  assert.equal(total, 3477);
-  // 分池：常駐 742、新手 50、角色池 2168、光錐池 290、聯動角色 159、聯動光錐 68
-  assert.equal(w2.items_1.length, 742);
-  assert.equal(w2.items_2.length, 50);
-  assert.equal(w2.items_11.length, 2168);
-  assert.equal(w2.items_12.length, 290);
-  assert.equal(w2.items_21.length, 159);
-  assert.equal(w2.items_22.length, 68);
-  // 5 星數與站上一致（原 11、鐵 55 中的 35＋4＋3＋1）
-  assert.equal(w2.types['1'].pullCount5, 11);
-  assert.equal(w2.types['2'].pullCount5, 1);
-  assert.equal(w2.types['11'].pullCount5, 35);
-  assert.equal(w2.types['12'].pullCount5, 4);
-  assert.equal(w2.types['21'].pullCount5, 3);
-  assert.equal(w2.types['22'].pullCount5, 1);
-  // 池 11 不歪率 9/22＝40.9%，與站上顯示一致
-  assert.equal(w2.types['11'].rateupChallenges, 22);
-  assert.equal(w2.types['11'].rateupWins, 9);
-  assert.equal(w2.types['12'].rateupChallenges, 3);
-  assert.equal(w2.types['12'].rateupWins, 1);
-  assert.equal(w2.types['21'].rateupChallenges, 2);
-  assert.equal(w2.types['21'].rateupWins, 1);
-  assert.equal(w2.types['22'].rateupChallenges, 1);
-  assert.equal(w2.types['22'].rateupWins, 1);
-  // 池 11 末態：最後一抽是 5 星（pity5 0）、上一隻 4 星歪了（guarantee4 true）
-  assert.equal(w2.types['11'].pity5, 0);
-  assert.equal(w2.types['11'].guarantee4, true);
-  assert.equal(w2.types['11'].guarantee5, false);
-  // 卡池數 48；並行卡池 2015／2016 數量與原 .dat 完全一致
-  assert.equal(Object.keys(w2.banners).length, 48);
+  assert.equal(total, parsed.records.length);
+  // 分池筆數／5 星數由站內紀錄推導
+  const sum = summarize(parsed.records, 'hkrpg');
+  for (const gt of ['1', '2', '11', '12', '21', '22']) {
+    assert.equal(w2[`items_${gt}`].length, sum.byPool[gt].count, `池 ${gt} 筆數`);
+    assert.equal(w2.types[gt].pullCount5, sum.byPool[gt].s, `池 ${gt} 5 星數`);
+  }
+  // 池 11／12 不歪率與站上 limitedStats 一致；聯動池只增不減（歷史下限）
+  const lim = limitedStats(parsed.records, 'hkrpg', bi);
+  assert.equal(w2.types['11'].rateupChallenges, lim.char.fifty);
+  assert.equal(w2.types['11'].rateupWins, lim.char.fiftyWin);
+  assert.equal(w2.types['12'].rateupChallenges, lim.weapon.fifty);
+  assert.equal(w2.types['12'].rateupWins, lim.weapon.fiftyWin);
+  assert.ok(w2.types['21'].rateupChallenges >= 2 && w2.types['21'].rateupWins >= 1);
+  assert.ok(w2.types['22'].rateupChallenges >= 1 && w2.types['22'].rateupWins >= 1);
+  // 池 11 現墊與站上一致；大保底旗標是布林（末態隨新抽改變，不寫死）
+  assert.equal(w2.types['11'].pity5, sum.byPool['11'].pity);
+  assert.equal(typeof w2.types['11'].guarantee4, 'boolean');
+  assert.equal(typeof w2.types['11'].guarantee5, 'boolean');
+  // 卡池數只增不減（歷史下限 48）；並行卡池 2015／2016 是過去檔期，數量與原 .dat 完全一致
+  assert.ok(Object.keys(w2.banners).length >= 48);
   const count = (g) => (w2.banners[g]?.pullCount3 || 0) + (w2.banners[g]?.pullCount4 || 0) + (w2.banners[g]?.pullCount5 || 0);
   assert.equal(count(2015), 23);
   assert.equal(count(2016), 40);
@@ -1746,9 +1761,9 @@ test('exportStarRailStation：真實檔案 3477 抽，分池與聚合與站上�
   assert.equal(find5(1303).result, 3);
   assert.equal(find5(1310).result, 3);
   // items 倒序：pullNo 由池總數遞減到 1
-  assert.equal(w2.items_11[0].pullNo, 2168);
-  assert.equal(w2.items_11[2167].pullNo, 1);
-  assert.equal(w2.items_1[0].pullNo, 742);
+  assert.equal(w2.items_11[0].pullNo, w2.items_11.length);
+  assert.equal(w2.items_11.at(-1).pullNo, 1);
+  assert.equal(w2.items_1[0].pullNo, w2.items_1.length);
 });
 
 test('exportStarRailStationText：檔頭 srs＋可解回，與物件一致；檔名格式同原檔', () => {
@@ -1763,9 +1778,9 @@ test('exportStarRailStationText：檔頭 srs＋可解回，與物件一致；檔
   assert.ok(text2.startsWith('srs'));
   const back = JSON.parse(decompressFromUTF16(text2.slice(3)));
   assert.equal(back.version, 2);
-  assert.equal(back.data.stores['1_warp-v2'].types['11'].pullCount5, 35);
+  assert.equal(back.data.stores['1_warp-v2'].types['11'].pullCount5, obj.data.stores['1_warp-v2'].types['11'].pullCount5);
   const total = Object.keys(back.data.stores['1_warp-v2']).filter((k) => k.startsWith('items_')).reduce((a, k) => a + back.data.stores['1_warp-v2'][k].length, 0);
-  assert.equal(total, 3477);
+  assert.equal(total, parsed.records.length);
   // 檔名：starrailstation-backup_{年}-{月}-{日}_{時}_{4 碼}.dat（月日不補零）
   const name = starRailStationFilename('828342901');
   assert.match(name, /^starrailstation-backup_\d{4}-\d{1,2}-\d{1,2}_\d{1,2}_[a-z0-9]{4}\.dat$/);
