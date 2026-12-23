@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1797962424,
+  "generatedAt": 1798027223,
   "games": {
     "hk4e": {
       "uidMasked": "888****815",
@@ -17,10 +17,10 @@
     },
     "nap": {
       "uidMasked": "130****179",
-      "total": 3492,
+      "total": 3493,
       "s": 59,
-      "avgPity": 59.186440677966104,
-      "updatedAt": 1797391596
+      "avgPity": 59.20338983050848,
+      "updatedAt": 1798027209
     },
     "ww": {
       "uidMasked": "700****763",
