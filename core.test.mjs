@@ -1856,12 +1856,13 @@ test('守門：四遊戲 import/settings 註記每處一句、必要內容保留
   assert.ok(readWeb('hk4e-import.html').includes('千星奇遇（1000 池）不會匯出'));
 });
 
-test('守門：chi-system v2 釘版 cafb978、tool+data 密度、金統計、深色主色跟站色', () => {
+test('守門：chi-system v2.1 釘版 9658866、tool+data 密度、金統計、深色主色跟站色', () => {
   const rel = JSON.parse(readWeb('release.json'));
-  assert.equal(rel.chiSystemVersion, '2.0.0');
-  assert.equal(rel.chiSystemCommit, 'cafb978f97a9791f4354a9bcdce7fa287d0d0de8');
+  assert.equal(rel.chiSystemVersion, '2.1.0');
+  assert.equal(rel.chiSystemCommit, '96588668370639e6aac188c56e1ac86e94da2f2f');
   const css = readWeb('viewer.css');
-  assert.ok(css.includes('釘版 v2.0.0（commit cafb978）'));
+  assert.ok(css.includes('釘版 v2.1.0（commit 9658866）'));
+  assert.ok(!css.includes('clip-path'), '按鈕小圓角 6px，不留切角 clip-path（齊 2026-12-27 定案 E）');
   assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
   assert.ok(css.includes('--chi-color-canvas: #141C24;'), '深色 canvas 須為 v2 值');
   assert.ok(css.includes('--chi-color-gold: #E8C476;'), '深色金須為 v2 值');
