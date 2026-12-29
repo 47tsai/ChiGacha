@@ -8,7 +8,7 @@ import {
   orderedPools, poolStats,
 } from './core.mjs';
 import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs';
+import { renderSidebar } from './sidebar.mjs?v=20261229-deai';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {

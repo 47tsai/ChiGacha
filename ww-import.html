@@ -21,7 +21,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=20261227-v21">
+<link rel="stylesheet" href="./viewer.css?v=20261229-deai">
 </head>
 <body>
 <div class="layout">
@@ -37,7 +37,7 @@
         <div class="card" id="dataCard"><div class="loading">載入中…</div></div>
 
         <div class="card io">
-          <h3 style="margin:0;font-size:14px;">匯入檔案</h3>
+          <h3>匯入檔案</h3>
           <div class="drop" id="dropZone">把 UIGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、CSV；按 id 去重、驗 UID，舊紀錄優先</span></div>
           <input type="file" id="fileInput" accept=".json,.csv" hidden>
           <label for="linkInput">貼 Convene 連結直接讀（遊戲內喚取紀錄頁面的連結）</label>
@@ -51,7 +51,7 @@
         </div>
 
         <div class="card io">
-          <h3 style="margin:0;font-size:14px;">同步到 GitHub</h3>
+          <h3>同步到 GitHub</h3>
           <p class="note">填同步金鑰（設定頁）後，讀取／匯入完自動同步到站上預設資料，也可手動按：</p>
           <div class="btn-row">
             <button class="primary" id="syncBtn">同步到 GitHub</button>
@@ -60,7 +60,7 @@
         </div>
 
         <div class="card io">
-          <h3 style="margin:0;font-size:14px;">匯出 / 恢復</h3>
+          <h3>匯出 / 恢復</h3>
           <div class="btn-row">
             <button id="exportJsonBtn">匯出 UIGF JSON</button>
             <button id="exportWuWaTrackerBtn">匯出 WuWaTracker 喚取紀錄</button>
@@ -75,6 +75,6 @@
   </main>
 </div>
 <script>window.CHIGACHA_GAME = 'ww';</script>
-<script type="module" src="./import.mjs?v=20261216"></script>
+<script type="module" src="./import.mjs?v=20261229-deai"></script>
 </body>
 </html>

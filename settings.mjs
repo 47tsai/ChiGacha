@@ -2,7 +2,7 @@
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
 import { GAMES, summarize } from './core.mjs';
 import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs';
+import { renderSidebar } from './sidebar.mjs?v=20261229-deai';
 import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs';
 
 const GAME = window.CHIGACHA_GAME;

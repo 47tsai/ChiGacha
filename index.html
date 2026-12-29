@@ -21,10 +21,10 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=20261227-v21">
+<link rel="stylesheet" href="./viewer.css?v=20261229-deai">
 <link rel="modulepreload" href="./core.mjs">
 <link rel="modulepreload" href="./common.mjs?v=20261216-2">
-<link rel="modulepreload" href="./sidebar.mjs">
+<link rel="modulepreload" href="./sidebar.mjs?v=20261229-deai">
 </head>
 <body>
 <div class="layout">
@@ -45,7 +45,7 @@
 <script type="module">
 import { GAMES, summarizeGame } from './core.mjs';
 import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, fetchJson, fmtUpdatedAt } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs';
+import { renderSidebar } from './sidebar.mjs?v=20261229-deai';
 
 renderSidebar(null, 'home');
 
@@ -88,7 +88,7 @@ async function load(fresh = false) {
       </div>`;
     } catch (e) { sub2 = '資料載入失敗，重新整理看看'; /* 保留卡片與連結，查看頁會顯示空狀態 */ }
     return `<a class="card game-card" href="${esc(page)}">
-      <h2>${esc(GAMES[g.id].name)}<span class="go">查看 →</span></h2>
+      <h2><span class="game-tile" data-game="${esc(g.id)}" aria-hidden="true">${esc(GAMES[g.id].name.slice(0, 1))}</span>${esc(GAMES[g.id].name)}<span class="go">查看 →</span></h2>
       <p class="sub2">${sub2}</p>
       ${body}
     </a>`;

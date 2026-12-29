@@ -3,7 +3,7 @@
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
 import { GAMES } from './core.mjs';
-import { loadManifest, esc } from './common.mjs?v=20261216-2';
+import { loadManifest, esc, fetchJson } from './common.mjs?v=20261216-2';
 import { initTheme } from './theme.mjs';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
@@ -17,10 +17,15 @@ function pagesOf(g) {
 
 export async function renderSidebar(currentGame, currentPage) {
   let games = [];
+  let totals = {};
   try {
     const manifest = await loadManifest();
     games = (manifest.games || []).filter((g) => GAMES[g.id]);
   } catch { /* games.json 讀不到時退回 GAMES 內建清單 */ }
+  try {
+    // 側欄抽數膠囊：summary.json 的實際總抽數（CI 依紀錄檔產生），抓不到就不顯示、不編數字
+    totals = (await fetchJson('./summary.json', '首頁摘要'))?.games || {};
+  } catch { totals = {}; }
   if (!games.length) {
     games = Object.keys(GAMES).map((id) => ({ id, pages: pagesOf({ id }) }));
   }
@@ -33,7 +38,9 @@ export async function renderSidebar(currentGame, currentPage) {
     const name = GAMES[g.id].name;
     const pages = pagesOf(g);
     const isCurrent = g.id === currentGame;
-    links.push(`<a class="side-link${isCurrent && currentPage === 'records' ? ' on' : ''}" href="${esc(pages.records)}"><span class="short">${esc(name.slice(0, 1))}</span><span class="lbl">${esc(name)}</span></a>`);
+    const total = totals[g.id]?.total;
+    const cnt = Number.isFinite(total) ? `<span class="cnt" title="總抽數">${total}抽</span>` : '';
+    links.push(`<a class="side-link${isCurrent && currentPage === 'records' ? ' on' : ''}" data-game="${esc(g.id)}" href="${esc(pages.records)}"><span class="short">${esc(name.slice(0, 1))}</span><span class="lbl">${esc(name)}</span>${cnt}</a>`);
     if (isCurrent) {
       for (const [key, label] of Object.entries(PAGES)) {
         links.push(`<a class="side-link sub${currentPage === key ? ' on' : ''}" href="${esc(pages[key])}"><span class="short">${PAGE_SHORT[key]}</span><span class="lbl">${label}</span></a>`);

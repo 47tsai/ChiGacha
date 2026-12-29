@@ -11,7 +11,7 @@ import {
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
 } from './core.mjs';
 import { loadGameBundle, saveLocal, clearLocal, esc, fmt, maskUid, proxyUrl, syncKey, syncUrl } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs';
+import { renderSidebar } from './sidebar.mjs?v=20261229-deai';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
