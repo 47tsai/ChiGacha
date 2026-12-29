@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core.mjs?v=1.1.3';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.3';
-import { renderSidebar } from './sidebar.mjs?v=1.1.3';
+} from './core.mjs?v=1.1.4';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.4';
+import { renderSidebar } from './sidebar.mjs?v=1.1.4';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -269,7 +269,7 @@ function renderAll() {
   const wallLimited = wallSection(d.records, '限定 S', [...LIMITED_SET]);
   const wallPerm = wallSection(d.records, '常駐 S', pools.filter((p) => !LIMITED_SET.has(p)));
 
-  // 墊抽總覽（v1.1.2，v1.1.3 起排在統計大面板之後）：有紀錄的池逐列進度條（墊抽／保底上限），
+  // 墊抽總覽（v1.1.2，v1.1.4 起排在統計大面板之後）：有紀錄的池逐列進度條（墊抽／保底上限），
   // 距保底與軟保底小字；限定主池標大小保底。池子長條圖在右欄往下，不動。
   const pityRows = pools
     .filter((p) => poolStats(sum.byPool, p).count > 0)
@@ -288,12 +288,17 @@ function renderAll() {
       </div>`;
     }).join('');
 
-  // 最近出金牆（v1.1.2）：最近 10 次 S，文字磚＋抽數角標，歪的加小標記；
-  // 角色圖示先不做（外部依賴），名稱靠 metadata 補。
+  // 最近出金牆（v1.1.4）：最近 10 次 S，頭像圖＋抽數角標，歪的加小標記；
+  // 圖示重用長條圖／S 牆同一套 iconOf（metadata icon），無圖或載入失敗退回首字磚，
+  // 退回只換圖區、不吃掉角標與歪標。
   const recentWall = recentSList(d.records, GAME, state.bannerIndex, 10).map((r) => {
     const name = r.name || metaOf(r.item_id)?.name || `#${r.item_id}`;
+    const icon = iconOf(r);
+    const pic = icon
+      ? `<img src="${esc(icon)}" alt="${esc(name)}" width="44" height="44" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=recent-initial>${esc(name.slice(0, 1))}</span>'">`
+      : `<span class="recent-initial">${esc(name.slice(0, 1))}</span>`;
     return `<div class="recent-item" title="${esc(name)} · ${r.pity}抽 · ${esc(r.poolLabel)} · ${esc(r.date)}">
-      <div class="recent-tile">${esc(name.slice(0, 1))}<span class="cnt">${r.pity}</span>${r.cls === 'off' ? '<span class="off-mark">歪</span>' : ''}</div>
+      <div class="recent-tile">${pic}<span class="cnt">${r.pity}</span>${r.cls === 'off' ? '<span class="off-mark">歪</span>' : ''}</div>
       <div class="recent-name">${esc(name)}</div>
     </div>`;
   }).join('');

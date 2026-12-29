@@ -522,6 +522,8 @@
     background: var(--chi-color-warning-bg); border: 2px solid var(--chi-color-warning-strong);
     display: flex; align-items: center; justify-content: center;
     font-size: 19px; font-weight: 700; color: var(--chi-color-warning-strong); }
+  .recent-tile img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px; }
+  .recent-tile .recent-initial { display: flex; align-items: center; justify-content: center; }
   .recent-tile .cnt { position: absolute; right: -5px; top: -7px; background: rgb(0 0 0 / .78); color: #fff;
     font-size: 11px; padding: 0 5px; border-radius: 8px; line-height: 16px; font-weight: 700; }
   .recent-tile .off-mark { position: absolute; left: -5px; bottom: -7px; background: var(--chi-color-surface);
