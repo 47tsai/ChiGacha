@@ -1,15 +1,18 @@
 // ChiGacha 匯出頁（四遊戲共用一頁，頁內切換遊戲）：匯出／恢復。
 // 匯出邏輯原在 import.mjs，2026-12-29 拆頁時原段搬過來，格式與檔名不變；
 // 各遊戲專屬按鈕在 export.html 用 data-games 標記顯示，其餘隱藏。
+import { GAMES } from './games-meta.mjs?v=1.1.6';
 import {
-  GAMES, exportUigfV4, exportCsv, exportHoyoBuddyText, hoyoBuddyFilename,
+  exportUigfV4, exportCsv,
   exportWuWaTrackerText, wuwaTrackerFilename, exportPaimonMoeText, paimonMoeFilename,
   exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
-  exportRngMoeText, rngMoeFilename, buildBannerIndex,
+  exportRngMoeText, rngMoeFilename,
   exportStarRailStationText, starRailStationFilename, triggerDownload,
-} from './core.mjs?v=1.1.5';
-import { loadGameBundle, clearLocal, esc } from './common.mjs?v=1.1.5';
-import { renderSidebar } from './sidebar.mjs?v=1.1.5';
+} from './core-export.mjs?v=1.1.6';
+import { exportHoyoBuddyText, hoyoBuddyFilename } from './core-records.mjs?v=1.1.6';
+import { buildBannerIndex } from './core-stats.mjs?v=1.1.6';
+import { loadGameBundle, clearLocal, esc } from './common.mjs?v=1.1.6';
+import { renderSidebar } from './sidebar.mjs?v=1.1.6';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -24,7 +27,7 @@ const ioMsg = $('#ioMsg');
 function say(msg, ok = true) { ioMsg.textContent = msg; ioMsg.className = 'msg ' + (ok ? 'ok' : 'err'); }
 
 function download(name, text, type) {
-  // a 先進 DOM 再點（見 core.mjs triggerDownload 註解）；失敗直接拋，由各按鈕 catch 後 say()
+  // a 先進 DOM 再點（見 core-export.mjs triggerDownload 註解）；失敗直接拋，由各按鈕 catch 後 say()
   triggerDownload(document, name, text, type);
 }
 $('#exportJsonBtn').addEventListener('click', () => {
@@ -74,7 +77,7 @@ $('#exportWuWaTrackerBtn')?.addEventListener('click', () => {
     say(`匯出失敗：${e.message}`, false);
   }
 });
-// WuWaTracker 設定檔：只有鳴潮頁有這個按鈕（要先匯設定檔再匯喚取紀錄，見 core.mjs 註解）
+// WuWaTracker 設定檔：只有鳴潮頁有這個按鈕（要先匯設定檔再匯喚取紀錄，見 core-export.mjs 註解）
 $('#exportWuWaTrackerProfileBtn')?.addEventListener('click', () => {
   const d = state.bundle;
   try {
