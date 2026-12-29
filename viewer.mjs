@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core.mjs?v=1.1.1';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.1';
-import { renderSidebar } from './sidebar.mjs?v=1.1.1';
+} from './core.mjs?v=1.1.2';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.2';
+import { renderSidebar } from './sidebar.mjs?v=1.1.2';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -269,7 +269,7 @@ function renderAll() {
   const wallLimited = wallSection(d.records, '限定 S', [...LIMITED_SET]);
   const wallPerm = wallSection(d.records, '常駐 S', pools.filter((p) => !LIMITED_SET.has(p)));
 
-  // 頂部墊抽總覽（v1.1.1）：有紀錄的池逐列進度條（墊抽／保底上限），
+  // 頂部墊抽總覽（v1.1.2）：有紀錄的池逐列進度條（墊抽／保底上限），
   // 距保底與軟保底小字；限定主池標大小保底。池子長條圖在右欄往下，不動。
   const pityRows = pools
     .filter((p) => poolStats(sum.byPool, p).count > 0)
@@ -288,7 +288,7 @@ function renderAll() {
       </div>`;
     }).join('');
 
-  // 最近出金牆（v1.1.1）：最近 10 次 S，文字磚＋抽數角標，歪的加小標記；
+  // 最近出金牆（v1.1.2）：最近 10 次 S，文字磚＋抽數角標，歪的加小標記；
   // 角色圖示先不做（外部依賴），名稱靠 metadata 補。
   const recentWall = recentSList(d.records, GAME, state.bannerIndex, 10).map((r) => {
     const name = r.name || metaOf(r.item_id)?.name || `#${r.item_id}`;
