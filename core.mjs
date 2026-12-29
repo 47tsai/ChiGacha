@@ -21,10 +21,10 @@
 //
 // 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用）。
 
-import { compressToUTF16 } from './lz-string.mjs?v=1.0.8';
+import { compressToUTF16 } from './lz-string.mjs?v=1.0.9';
 
-export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.0.8';
-import { GAMES } from './games-meta.mjs?v=1.0.8';
+export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.0.9';
+import { GAMES } from './games-meta.mjs?v=1.0.9';
 
 // 站內 rank_type 慣例＝站上資料檔（HoyoBuddy 匯出）慣例：
 // 絕區零存官方 API rank 2/3/4（B/A/S），原神／崩鐵存星級 3/4/5。

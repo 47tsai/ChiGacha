@@ -457,8 +457,9 @@
 
   /* v1.0.8 優化：窄寬遊戲切換改 2×2（舊版 flex-wrap 變 3+1，鳴潮落單）；
    * 深色選中態加強（info-bg 在深底對比偏弱）；鍵盤 focus 可見 */
-  @media (max-width: 559.5px) {
+  @media (max-width: 767.5px) {
     .game-switch { display: grid; grid-template-columns: 1fr 1fr; }
+    .game-switch .gs-item { min-width: 0; }
   }
   [data-chi-theme="dark"] .side-link.on { background: #22314D; }
   [data-chi-theme="dark"] .game-switch .gs-item.on,
@@ -467,9 +468,10 @@
   .cls-filter button:focus-visible, .menu-btn:focus-visible, .side-collapse:focus-visible {
     outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: -2px;
   }
-  /* 短條標籤：數字在條外右邊時不要被條子裁掉或貼太近 */
-  .srow .pbar i.tiny { overflow: visible; }
-  .srow .pbar i.tiny span { padding-left: 2px; }
+  /* 短條標籤：數字整段移到條外右邊（margin-left:100%＝條寬），不壓條邊；
+   * 條本身 padding-left 歸零，否則字起點還在條內 */
+  .srow .pbar i.tiny { overflow: visible; padding-left: 0; }
+  .srow .pbar i.tiny span { margin-left: calc(100% + 6px); }
 
   /* chi-system v2：減少動效偏好全關 */
   @media (prefers-reduced-motion: reduce) {

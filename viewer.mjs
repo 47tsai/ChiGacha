@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
-} from './core.mjs?v=1.0.8';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.8';
-import { renderSidebar } from './sidebar.mjs?v=1.0.8';
+} from './core.mjs?v=1.0.9';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.9';
+import { renderSidebar } from './sidebar.mjs?v=1.0.9';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -99,6 +99,9 @@ function barClass(info, pity) {
  * 但條子本身不能超出卡片 */
 function fixTinyText() {
   document.querySelectorAll('#poolList .pbar i').forEach((el) => {
+    // 先拿掉 tiny 再量：tiny 時標籤被推到條外，scrollWidth 永遠大於條寬，
+    // 不先移除的話視窗變寬也退不回條內白字
+    el.classList.remove('tiny');
     el.classList.toggle('tiny', el.scrollWidth > el.clientWidth + 1);
   });
 }
