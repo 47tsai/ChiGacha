@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hant" data-chi-brand="chi" data-chi-density="tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 匯入</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css?v=20261229-shared">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">匯入</span></div>
+      </header>
+      <nav class="game-switch" id="gameSwitch" aria-label="切換遊戲"></nav>
+      <div id="app">
+        <div class="card io">
+          <h3>匯入檔案</h3>
+          <div class="drop" id="dropZone"></div>
+          <input type="file" id="fileInput" accept=".json,.csv" hidden>
+          <label for="linkInput" id="linkLabel"></label>
+          <input type="url" id="linkInput">
+          <p class="note" id="proxyState"></p>
+          <div class="btn-row">
+            <button class="primary" id="fetchBtn">用連結讀取</button>
+          </div>
+          <div class="msg" id="ioMsg"></div>
+          <p class="note" id="proxyNote"></p>
+        </div>
+
+        <div class="card io">
+          <h3>同步到 GitHub</h3>
+          <p class="note">填同步金鑰（設定頁）後，讀取／匯入完自動同步到站上預設資料，也可手動按：</p>
+          <div class="btn-row">
+            <button class="primary" id="syncBtn">同步到 GitHub</button>
+            <button id="syncOverwriteBtn">以這台為準覆蓋</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+// 共用頁遊戲解析：網址 ?game= 優先，其次上次看的遊戲，否則原神。
+// 解析完寫回網址參數與 localStorage，重整／分享不跳掉；各遊戲專屬區塊
+// 用 data-games 標記，不合的直接隱藏（邏輯模組照原樣綁定）。
+(function () {
+  var NAMES = { hk4e: '原神', hkrpg: '崩壞：星穹鐵道', nap: '絕區零', ww: '鳴潮' };
+  var q = new URLSearchParams(location.search).get('game');
+  var last = null;
+  try { last = localStorage.getItem('chigacha-last-game'); } catch (e) {}
+  var g = NAMES[q] ? q : (NAMES[last] ? last : 'hk4e');
+  window.CHIGACHA_GAME = g;
+  try { localStorage.setItem('chigacha-last-game', g); } catch (e) {}
+  if (q !== g) {
+    var url = new URL(location.href);
+    url.searchParams.set('game', g);
+    history.replaceState(null, '', url);
+  }
+  document.title = 'ChiGacha — ' + NAMES[g] + ' — 匯入';
+  var sub = document.querySelector('.brand-sub');
+  if (sub) sub.textContent = NAMES[g];
+  document.querySelectorAll('[data-games]').forEach(function (el) {
+    if (!el.dataset.games.split(' ').includes(g)) el.hidden = true;
+  });
+  // 各遊戲匯入文案（原各遊戲匯入頁的寫法，合併後照遊戲切換顯示）
+  var HOYO_NOTE = '直連官方 API 會被 CORS 擋下，請照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署 Worker 後到<a href="./settings.html?game=' + g + '">設定</a>填網址（不填改用 JSON 匯入），authkey 只留記憶體。';
+  var TEXT = {
+    hk4e: {
+      drop: '把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID，舊紀錄優先</span>',
+      label: '貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）',
+      placeholder: 'https://gs.hoyoverse.com/…authkey=…',
+      note: HOYO_NOTE,
+    },
+    hkrpg: {
+      drop: '把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID，舊紀錄優先</span>',
+      label: '貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）',
+      placeholder: 'https://gs.hoyoverse.com/…authkey=…',
+      note: HOYO_NOTE,
+    },
+    nap: {
+      drop: '把 UIGF / SRGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、SRGF v1.0、CSV；按 id 去重、驗 UID，舊紀錄優先</span>',
+      label: '貼抽卡連結直接讀（Ascent 抓到的 gs.hoyoverse.com 連結或 API 連結）',
+      placeholder: 'https://gs.hoyoverse.com/…authkey=…',
+      note: HOYO_NOTE,
+    },
+    ww: {
+      drop: '把 UIGF JSON 或 CSV 拖到這裡，或點一下選檔<br><span style="font-size:11px;">支援 UIGF v2–v4、CSV；按 id 去重、驗 UID，舊紀錄優先</span>',
+      label: '貼 Convene 連結直接讀（遊戲內喚取紀錄頁面的連結）',
+      placeholder: 'https://…/aki/gacha/index.html#/record?svr_id=…&player_id=…&record_id=…',
+      note: '連結約 10–20 分鐘過期、官方只留 6 個月紀錄（更早靠檔案匯入）；直連 API 會被 CORS 擋下，請照 <a href="./worker-proxy.js">worker-proxy.js</a> 部署 Worker 後到<a href="./settings.html?game=ww">設定</a>填網址（不填改用 JSON 匯入），record_id 只留記憶體；WuWaTracker 原生匯出（{data:[…]}／{pulls:[…]}）不支援，請先轉 UIGF v2–v4 JSON 或 CSV。',
+    },
+  };
+  var t = TEXT[g];
+  document.querySelector('#dropZone').innerHTML = t.drop;
+  document.querySelector('#linkLabel').textContent = t.label;
+  document.querySelector('#linkInput').placeholder = t.placeholder;
+  document.querySelector('#proxyNote').innerHTML = t.note;
+})();
+</script>
+<script type="module" src="./import.mjs?v=20261229-shared"></script>
+</body>
+</html>

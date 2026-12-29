@@ -369,7 +369,14 @@
   .side-link:hover { background: var(--chi-color-surface-sunken); color: var(--chi-color-text-primary); }
   .side-link.on { position: relative; background: var(--chi-color-info-bg); color: var(--chi-color-accent); font-weight: 700; }
   .side-link.on::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--chi-color-accent-tech); }
-  /* 共用區（紀錄／匯入分析／設定）：純文字不用圖標（齊 2026-12-29 定案），字重比遊戲列輕一階 */
+  /* 常駐四項（分析／匯入／匯出／設定）與首頁：純文字不用圖標（齊 2026-12-29 定案），字重比遊戲列輕一階 */
+  .side-persist { flex: none; padding: 8px; border-top: 1px solid var(--chi-color-border-subtle); }
+  /* 共用頁遊戲切換器：分段控制帶 App 圖標 */
+  .game-switch { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; padding: 4px; border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-md); background: var(--chi-color-surface-sunken); }
+  .game-switch .gs-item { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; color: var(--chi-color-text-secondary); text-decoration: none; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap; }
+  .game-switch .gs-item img { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
+  .game-switch .gs-short { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: var(--chi-color-surface); font-size: 11px; font-weight: 700; }
+  .game-switch .gs-item.on { border-color: var(--chi-color-border-strong); color: var(--chi-color-accent); background: var(--chi-color-surface); box-shadow: 0 1px 2px rgb(23 32 42 / .08); font-weight: 700; }
   .side-link.shared { font-weight: var(--chi-font-weight-body); }
   /* 目前遊戲標記：圖示磚外圈，不佔選中態（選中只給共用區目前頁面，避免雙重選中） */
   .side-link.ctx { color: var(--chi-color-text-primary); }
@@ -418,7 +425,7 @@
     html.side-collapsed .side-link .cnt { display: none; }
     html.side-collapsed .side-link .lbl { display: none; }
     html.side-collapsed .side-link .short { width: 32px; height: 32px; font-size: 15px; }
-    html.side-collapsed .side-link.shared, html.side-collapsed .side-label, html.side-collapsed .side-foot { display: none; }
+    html.side-collapsed .side-link.shared, html.side-collapsed .side-label, html.side-collapsed .side-persist, html.side-collapsed .side-foot { display: none; }
   }
   @media (max-width: 1023.5px) {
     .sidebar { width: 264px; transform: translateX(-105%); }

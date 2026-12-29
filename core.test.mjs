@@ -1829,31 +1829,36 @@ test('pushSync：帶金鑰 POST 到 /sync/<game>，失敗拋 Worker 訊息', asy
 // ---- 守門：AI 文案註記縮句＋chi-system v2 釘版（2026-12-18）----
 // import／settings 操作註記每處只留一句（句號最多一個），必要內容（CORS、
 // 金鑰存放、authkey／record_id 只留記憶體、過期與格式限制）不准縮掉。
-test('守門：四遊戲 import/settings 註記每處一句、必要內容保留', () => {
-  for (const g of ['hk4e', 'hkrpg', 'nap', 'ww']) {
-    for (const kind of ['import', 'settings']) {
-      const html = readWeb(`${g}-${kind}.html`);
-      const notes = [...html.matchAll(/<p class="note">([\s\S]*?)<\/p>/g)]
-        .map((m) => m[1].replace(/<[^>]+>/g, ''));
-      assert.ok(notes.length >= 2, `${g}-${kind} 應有操作註記`);
-      for (const note of notes) {
-        assert.ok((note.match(/。/g) || []).length <= 1, `${g}-${kind} 註記超過一句：${note}`);
-      }
-      assert.ok(html.includes('CORS'), `${g}-${kind} 須保留 CORS 說明`);
-      assert.ok(html.includes(g === 'ww' ? 'record_id 只留記憶體' : 'authkey 只留記憶體'),
-        `${g}-${kind} 須保留金鑰只留記憶體`);
+test('守門：共用 import/export/settings 註記每處一句、必要內容保留；舊網址轉址', () => {
+  // 分析／匯入／匯出／設定四遊戲共用一頁（齊 2026-12-29 定案），
+  // 各遊戲專屬文案在共用殼裡照 game 切換，必要內容不准在合併時弄丟。
+  const imp = readWeb('import.html');
+  const exp = readWeb('export.html');
+  const set = readWeb('settings.html');
+  for (const [name, html] of [['import', imp], ['export', exp], ['settings', set]]) {
+    const notes = [...html.matchAll(/<p class="note"[^>]*>([\s\S]*?)<\/p>/g)]
+      .map((m) => m[1].replace(/<[^>]+>/g, ''));
+    assert.ok(notes.length >= 1, `${name} 應有操作註記`);
+    for (const note of notes) {
+      assert.ok((note.match(/。/g) || []).length <= 1, `${name} 註記超過一句：${note}`);
     }
-    const imp = readWeb(`${g}-import.html`);
-    assert.ok(imp.includes('自動同步'), `${g}-import 須保留自動同步說明`);
-    const set = readWeb(`${g}-settings.html`);
-    assert.ok(set.includes('GitHub token 只存 Worker'), `${g}-settings 須保留 token 存放說明`);
-    assert.ok(set.includes('清除後回到預設資料'), `${g}-settings 須保留清除後果`);
   }
-  const ww = readWeb('ww-import.html');
+  assert.ok(imp.includes('CORS'), 'import 須保留 CORS 說明');
+  assert.ok(imp.includes('authkey 只留記憶體'), 'import 須保留 authkey 只留記憶體');
+  assert.ok(imp.includes('record_id 只留記憶體'), 'import 須保留鳴潮 record_id 只留記憶體');
+  assert.ok(imp.includes('自動同步'), 'import 須保留自動同步說明');
+  assert.ok(set.includes('CORS'), 'settings 須保留 CORS 說明');
+  assert.ok(set.includes('GitHub token 只存 Worker'), 'settings 須保留 token 存放說明');
+  assert.ok(set.includes('清除後回到預設資料'), 'settings 須保留清除後果');
   for (const keep of ['10–20 分鐘', '6 個月', 'WuWaTracker', 'playerId']) {
-    assert.ok(ww.includes(keep), `ww-import 須保留 ${keep}`);
+    assert.ok(imp.includes(keep) || exp.includes(keep), `共用頁須保留 ${keep}`);
   }
-  assert.ok(readWeb('hk4e-import.html').includes('千星奇遇（1000 池）不會匯出'));
+  assert.ok(exp.includes('千星奇遇（1000 池）不會匯出'));
+  // 舊各遊戲匯入／設定網址轉址到共用頁帶 game 參數，書籤與殼內嵌連結不能 404
+  for (const g of ['hk4e', 'hkrpg', 'nap', 'ww']) {
+    assert.ok(readWeb(`${g}-import.html`).includes(`./import.html?game=${g}`), `${g}-import 須轉址共用匯入頁`);
+    assert.ok(readWeb(`${g}-settings.html`).includes(`./settings.html?game=${g}`), `${g}-settings 須轉址共用設定頁`);
+  }
 });
 
 test('守門：chi-system v2.1 釘版 9658866、tool+data 密度、金統計、深色主色跟站色', () => {
@@ -1871,11 +1876,9 @@ test('守門：chi-system v2.1 釘版 9658866、tool+data 密度、金統計、�
   for (const page of ['index.html', 'hk4e.html', 'hkrpg.html', 'nap.html', 'ww.html']) {
     assert.ok(readWeb(page).includes('data-chi-brand="chi" data-chi-density="data"'), `${page} 須為 data 密度`);
   }
-  for (const g of ['hk4e', 'hkrpg', 'nap', 'ww']) {
-    for (const kind of ['import', 'settings']) {
-      assert.ok(readWeb(`${g}-${kind}.html`).includes('data-chi-brand="chi" data-chi-density="tool"'),
-        `${g}-${kind} 須為 tool 密度`);
-    }
+  for (const page of ['analysis.html', 'import.html', 'export.html', 'settings.html']) {
+    assert.ok(readWeb(page).includes('data-chi-brand="chi" data-chi-density="tool"'),
+      `${page} 須為 tool 密度`);
   }
   // 深淺跟隨契約不動：主題 key 與 data-chi-theme 仍在（Android／Windows 殼靠它同步）
   assert.ok(readWeb('index.html').includes("localStorage.getItem('chi-theme-mode')"));

@@ -8,7 +8,7 @@ import {
   orderedPools, poolStats,
 } from './core.mjs';
 import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs?v=20261229-icons';
+import { renderSidebar } from './sidebar.mjs?v=20261229-shared';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -231,7 +231,7 @@ function renderAll() {
   const d = state.bundle;
   const app = $('#app');
   if (!d || !d.records.length) {
-    app.innerHTML = `<div class="card"><div class="empty">沒有紀錄，請到「匯入分析」匯入檔案或貼連結讀取。</div></div>`;
+    app.innerHTML = `<div class="card"><div class="empty">沒有紀錄，請到「匯入」匯入檔案或貼連結讀取。</div></div>`;
     return;
   }
   if (!state.sum) state.sum = summarize(d.records, GAME);

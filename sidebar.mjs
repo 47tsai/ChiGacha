@@ -9,13 +9,15 @@ import { GAME_ICONS } from './game-icons.mjs?v=20261229-icons';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
-// 紀錄／匯入分析／設定是所有遊戲共用的功能（齊 2026-12-29 定案）：
-// 側欄提出來成共用區、純文字不用圖標，連結跟著目前遊戲走。
-const PAGES = { records: '紀錄', import: '匯入分析', settings: '設定' };
+// 分析／匯入／匯出／設定是所有遊戲共用的功能（齊 2026-12-29 定案）：
+// 各一個共用頁（頁內切換遊戲），側欄下面常駐四項、純文字不用圖標。
+// 紀錄不另設入口：點哪款遊戲就進哪款的紀錄頁。
+const PAGES = { analysis: '分析', import: '匯入', export: '匯出', settings: '設定' };
 
 function pagesOf(g) {
-  if (g.pages) return g.pages;
-  return { records: `./${g.id}.html`, import: `./${g.id}-import.html`, settings: `./${g.id}-settings.html` };
+  const base = { records: `./${g.id}.html` };
+  for (const key of Object.keys(PAGES)) base[key] = `./${key}.html?game=${g.id}`;
+  return { ...base, ...(g.pages || {}) };
 }
 
 export async function renderSidebar(currentGame, currentPage) {
@@ -35,7 +37,7 @@ export async function renderSidebar(currentGame, currentPage) {
   const el = document.querySelector('#sidebar');
   if (!el) return;
 
-  // 共用區連結對應的遊戲：目前頁面的遊戲優先；首頁等無遊戲 context 的頁面
+  // 常駐四項連結帶的遊戲：目前頁面的遊戲優先；首頁等無遊戲 context 的頁面
   // 用上次看的遊戲，沒有紀錄就用清單第一款。進遊戲頁時順手記下。
   let contextGame = games.find((g) => g.id === currentGame);
   if (contextGame) {
@@ -46,25 +48,27 @@ export async function renderSidebar(currentGame, currentPage) {
     contextGame = games.find((g) => g.id === lastId) || games[0];
   }
 
-  const links = [`<a class="side-link${currentPage === 'home' ? ' on' : ''}" href="./index.html"><span class="short">首</span><span class="lbl">首頁</span></a>`];
+  const links = [`<a class="side-link shared${currentPage === 'home' ? ' on' : ''}" href="./index.html"><span class="lbl">首頁</span></a>`];
   links.push('<div class="side-label">遊戲</div>');
   for (const g of games) {
     const name = GAMES[g.id].name;
     const pages = pagesOf(g);
     const total = totals[g.id]?.total;
     const cnt = Number.isFinite(total) ? `<span class="cnt" title="總抽數">${total}抽</span>` : '';
-    // 目前遊戲只用 ctx 標記（圖示磚外圈），選中態留給共用區的目前頁面，同一時間只有一列選中
+    // 紀錄頁：該遊戲列就是選中態；共用頁：目前遊戲只用 ctx 標記（圖示磚外圈），
+    // 選中態留給常駐區的目前頁面，同一時間只有一列選中
     const ico = GAME_ICONS[g.id]
       ? `<span class="short ico"><img src="${GAME_ICONS[g.id]}" alt="" width="26" height="26"></span>`
       : `<span class="short">${esc(name.slice(0, 1))}</span>`;
-    links.push(`<a class="side-link${g.id === currentGame ? ' ctx' : ''}" data-game="${esc(g.id)}" href="${esc(pages.records)}">${ico}<span class="lbl">${esc(name)}</span>${cnt}</a>`);
+    const cls = g.id !== currentGame ? '' : currentPage === 'records' ? ' on' : ' ctx';
+    links.push(`<a class="side-link${cls}" data-game="${esc(g.id)}" href="${esc(pages.records)}">${ico}<span class="lbl">${esc(name)}</span>${cnt}</a>`);
   }
+  // 側欄下面常駐四項：固定在底部區塊，不跟著遊戲清單捲走
+  const persist = [];
   if (contextGame) {
     const pages = pagesOf(contextGame);
-    links.push(`<div class="side-label">共用 · ${esc(GAMES[contextGame.id].name)}</div>`);
     for (const [key, label] of Object.entries(PAGES)) {
-      const on = currentGame === contextGame.id && currentPage === key;
-      links.push(`<a class="side-link shared${on ? ' on' : ''}" href="${esc(pages[key])}"><span class="lbl">${label}</span></a>`);
+      persist.push(`<a class="side-link shared${currentPage === key ? ' on' : ''}" href="${esc(pages[key])}"><span class="lbl">${label}</span></a>`);
     }
   }
 
@@ -74,9 +78,24 @@ export async function renderSidebar(currentGame, currentPage) {
       <button class="side-collapse" id="sideCollapse" type="button" aria-label="收合側邊欄">«</button>
     </div>
     <nav class="side-nav">${links.join('')}</nav>
+    <nav class="side-persist" aria-label="共用功能">${persist.join('')}</nav>
     <div class="side-foot">
       <button class="theme-btn" id="themeBtn" type="button">跟隨系統</button>
     </div>`;
+
+  // 共用頁的遊戲切換器（分段控制帶 App 圖標）：切換就是到同一頁帶 game 參數，
+  // 資料與邏輯照該遊戲載入；網址可分享、重整不跳掉
+  const switchEl = document.querySelector('#gameSwitch');
+  if (switchEl && PAGES[currentPage]) {
+    switchEl.innerHTML = games.map((g) => {
+      const name = GAMES[g.id].name;
+      const ico = GAME_ICONS[g.id]
+        ? `<img src="${GAME_ICONS[g.id]}" alt="" width="20" height="20">`
+        : `<span class="gs-short">${esc(name.slice(0, 1))}</span>`;
+      const on = g.id === currentGame;
+      return `<a class="gs-item${on ? ' on' : ''}" href="./${currentPage}.html?game=${esc(g.id)}" aria-current="${on ? 'page' : 'false'}">${ico}<span>${esc(name)}</span></a>`;
+    }).join('');
+  }
 
   // 收合：狀態存 localStorage，套在 <html> 上（殼頁 head 內小腳本會在首次繪製前先套用，避免閃爍）
   const root = document.documentElement;

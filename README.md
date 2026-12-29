@@ -2,17 +2,16 @@
 
 以 [HoYo.Gacha](https://github.com/lgou2w/HoYo.Gacha) 為底，改成同時兼容電腦、網頁、手機版的抽卡紀錄工具。支援原神、崩壞：星穹鐵道、絕區零、鳴潮。
 
-網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲。分三種頁：紀錄展示、匯入分析、設定。內建四份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼連結直接讀（HoYo 三款貼 Ascent 抓到的連結、鳴潮貼遊戲內 Convene 連結，經自己部署的 Cloudflare Worker 轉發）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
+網頁版是抽卡紀錄查看器：首頁選遊戲，點卡片進該遊戲紀錄。分析、匯入、匯出、設定四遊戲共用一頁，頁內切換遊戲，側欄下面常駐四項。內建四份已補好的紀錄，也能匯入 UIGF／SRGF／CSV，或貼連結直接讀（HoYo 三款貼 Ascent 抓到的連結、鳴潮貼遊戲內 Convene 連結，經自己部署的 Cloudflare Worker 轉發）。沒有抽記錄的卡池也列出來（0 抽／0 S／已墊 0 抽）。
 
 ## 現在有什麼
 
-- repo 根目錄：網頁版查看器（GitHub Pages 直接服務根目錄；`web/` 只剩舊連結轉跳頁）。頁面分工：首頁選遊戲 → 每遊戲三頁（紀錄展示／匯入分析／設定）。原神／絕區零紀錄頁有「立刻同步」按鈕，經同步 Worker 觸發 VPS 即時抓取。
+- repo 根目錄：網頁版查看器（GitHub Pages 直接服務根目錄；`web/` 只剩舊連結轉跳頁）。頁面分工：點遊戲進該遊戲紀錄頁；分析／匯入／匯出／設定四遊戲共用一頁（`?game=` 切換，側欄下面常駐四項）。原神／絕區零紀錄頁有「立刻同步」按鈕，經同步 Worker 觸發 VPS 即時抓取。
   - `index.html`：首頁，選遊戲（卡片由 `games.json` 驅動，點卡片直達各遊戲紀錄頁）。
   - `hk4e.html`／`hkrpg.html`／`nap.html`／`ww.html`：各遊戲紀錄展示頁（殼頁，只定遊戲 id，共用 `viewer.mjs`）。
-  - `hk4e-import.html`／`hkrpg-import.html`／`nap-import.html`／`ww-import.html`：各遊戲匯入分析頁（匯入檔案、貼連結讀取、匯出、恢復預設，共用 `import.mjs`）。
-  - `hk4e-settings.html`／`hkrpg-settings.html`／`nap-settings.html`／`ww-settings.html`：各遊戲設定頁（主題、轉發 Proxy、資料管理，共用 `settings.mjs`）。
-  - `viewer.mjs`／`import.mjs`／`settings.mjs`：三種頁面的共用邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
-  - `games.json`：遊戲註冊表（id、data／metadata 檔、三頁對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
+  - `analysis.html`／`import.html`／`export.html`／`settings.html`：四遊戲共用的分析／匯入／匯出／設定頁，網址帶 `?game=hk4e|hkrpg|nap|ww`，頁內分段控制切換遊戲；舊各遊戲匯入／設定網址（`hk4e-import.html` 等）轉址到共用頁帶 game 參數。
+  - `viewer.mjs`／`analysis.mjs`／`import.mjs`／`export.mjs`／`settings.mjs`：各頁邏輯；`common.mjs`：共用載入與工具（遊戲包載入、localStorage、格式化）；`sidebar.mjs`：側邊欄（遊戲清單由 `games.json` 驅動，收合狀態存 localStorage）；`viewer.css`：共用樣式（chi-system tokens）；`theme.mjs`：主題切換。
+  - `games.json`：遊戲註冊表（id、data／metadata 檔、頁面對照、池子顯示順序），首頁卡片、側邊欄、各頁導覽都讀它。
   - `core.mjs`：三端共用核心（純 JS，無依賴），解析、抓取、轉 UIGF、合併、匯入、匯出、統計、卡池 UP／歪判定；`orderedPools` 列出某遊戲全部池子（含 0 抽的），`summarizeGame` 直接回摘要（首頁卡片用）。
   - `core.test.mjs`：`node --test`，45 項全過（含四份真實檔案的總數／各池 S 數／現墊／關鍵墊數錨點）。
   - `data-genshin.json`／`data-hsr.json`／`data-zzz.json`／`data-ww.json`：預設紀錄（原神 1814 抽、崩鐵 3477 抽、絕區零 3482 抽、鳴潮 1442 抽）。
@@ -40,7 +39,7 @@
 1. `core.mjs`：`GAMES` 加一款（id、名稱、端點、標準池 `pools`）；`POOL_LABELS` 補各池名稱、`HARD_PITY` 補各池保底數；限定池進 `LIMITED_CHAR_POOLS`／`LIMITED_WEAPON_POOLS`，常駐池進 `PERMANENT_POOLS`（沒有就留空陣列，統計會顯示 —）。
 2. `games.json` 加一筆：`{ "id", "page", "data", "meta", "pools" }`（`pools` 是池子顯示順序；沒列出的池會自動補在最後，紀錄裡的新池也不會消失）。
 3. 放上預設紀錄 `data-*.json`（UIGF v4）與名稱／頭像種子表 `metadata-*.json`（見 `tools/generate-metadata.mjs`）。
-4. 複製三份殼頁（紀錄／匯入分析／設定，如 `hk4e.html`／`hk4e-import.html`／`hk4e-settings.html`），改 `window.CHIGACHA_GAME`、`<title>`、副標題三處。
+4. 複製紀錄殼頁（如 `hk4e.html`），改 `window.CHIGACHA_GAME`、`<title>`、副標題三處；分析／匯入／匯出／設定是共用頁，新遊戲在四個共用殼的 `NAMES` 與各遊戲專屬區塊（`data-games`）補上即可。
 5. 首頁卡片與側邊欄會自動出現；`node --test core.test.mjs` 要全過。
 
 ## 匯入

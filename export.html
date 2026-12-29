@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant" data-chi-brand="chi" data-chi-density="tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ChiGacha — 匯出</title>
+<script>
+  // 主題＋側邊欄收合狀態：chi-system 契約，同步執行，首次繪製前套用，避免閃爍。
+  (function () {
+    try {
+      var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-chi-theme', eff);
+      if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {
+      document.documentElement.setAttribute('data-chi-theme', 'light');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./viewer.css?v=20261229-shared">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="導覽"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <div class="wrap">
+      <header class="site-head">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">匯出</span></div>
+      </header>
+      <nav class="game-switch" id="gameSwitch" aria-label="切換遊戲"></nav>
+      <div id="app">
+        <div class="card io">
+          <h3>匯出 / 恢復</h3>
+          <div class="btn-row">
+            <button id="exportJsonBtn">匯出 UIGF JSON</button>
+            <button id="exportHoyoBuddyBtn" data-games="hk4e hkrpg nap">匯出 HoyoBuddy 格式</button>
+            <button id="exportPaimonMoeBtn" data-games="hk4e">匯出 Paimon.moe 格式</button>
+            <button id="exportStarRailStationBtn" data-games="hkrpg">匯出 Star Rail Station 格式</button>
+            <button id="exportRngMoeBtn" data-games="nap">匯出 zzz.rng.moe 格式</button>
+            <button id="exportWuWaTrackerBtn" data-games="ww">匯出 WuWaTracker 喚取紀錄</button>
+            <button id="exportWuWaTrackerProfileBtn" data-games="ww">匯出 WuWaTracker 設定檔</button>
+            <button id="exportCsvBtn">匯出 CSV</button>
+            <button id="resetBtn">恢復預設資料</button>
+          </div>
+          <div class="msg" id="ioMsg"></div>
+          <p class="note" data-games="hk4e">Paimon.moe 格式（paimon-moe-local-data.json）可在 paimon.moe 直接還原，千星奇遇（1000 池）不會匯出。</p>
+          <p class="note" data-games="ww">WuWaTracker 匯入順序：先在 Data Settings 匯入設定檔，再匯入喚取紀錄（現行紀錄檔自帶 playerId、不會跳 Guest，舊格式才需先匯設定檔）。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+// 共用頁遊戲解析：網址 ?game= 優先，其次上次看的遊戲，否則原神。
+// 解析完寫回網址參數與 localStorage，重整／分享不跳掉；各遊戲專屬區塊
+// 用 data-games 標記，不合的直接隱藏（邏輯模組照原樣綁定）。
+(function () {
+  var NAMES = { hk4e: '原神', hkrpg: '崩壞：星穹鐵道', nap: '絕區零', ww: '鳴潮' };
+  var q = new URLSearchParams(location.search).get('game');
+  var last = null;
+  try { last = localStorage.getItem('chigacha-last-game'); } catch (e) {}
+  var g = NAMES[q] ? q : (NAMES[last] ? last : 'hk4e');
+  window.CHIGACHA_GAME = g;
+  try { localStorage.setItem('chigacha-last-game', g); } catch (e) {}
+  if (q !== g) {
+    var url = new URL(location.href);
+    url.searchParams.set('game', g);
+    history.replaceState(null, '', url);
+  }
+  document.title = 'ChiGacha — ' + NAMES[g] + ' — 匯出';
+  var sub = document.querySelector('.brand-sub');
+  if (sub) sub.textContent = NAMES[g];
+  document.querySelectorAll('[data-games]').forEach(function (el) {
+    if (!el.dataset.games.split(' ').includes(g)) el.hidden = true;
+  });
+
+})();
+</script>
+<script type="module" src="./export.mjs?v=20261229-shared"></script>
+</body>
+</html>
