@@ -4,9 +4,9 @@
 import {
   GAMES, summarize, poolLabel, orderedPools, poolStats,
   buildBannerIndex, limitedStats, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
-} from './core.mjs?v=1.1.2';
-import { loadGameBundle, esc, fmt, maskUid } from './common.mjs?v=1.1.2';
-import { renderSidebar } from './sidebar.mjs?v=1.1.2';
+} from './core.mjs?v=1.1.3';
+import { loadGameBundle, esc, fmt, maskUid } from './common.mjs?v=1.1.3';
+import { renderSidebar } from './sidebar.mjs?v=1.1.3';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {

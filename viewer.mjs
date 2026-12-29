@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core.mjs?v=1.1.2';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.2';
-import { renderSidebar } from './sidebar.mjs?v=1.1.2';
+} from './core.mjs?v=1.1.3';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.3';
+import { renderSidebar } from './sidebar.mjs?v=1.1.3';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -269,7 +269,7 @@ function renderAll() {
   const wallLimited = wallSection(d.records, '限定 S', [...LIMITED_SET]);
   const wallPerm = wallSection(d.records, '常駐 S', pools.filter((p) => !LIMITED_SET.has(p)));
 
-  // 頂部墊抽總覽（v1.1.2）：有紀錄的池逐列進度條（墊抽／保底上限），
+  // 墊抽總覽（v1.1.2，v1.1.3 起排在統計大面板之後）：有紀錄的池逐列進度條（墊抽／保底上限），
   // 距保底與軟保底小字；限定主池標大小保底。池子長條圖在右欄往下，不動。
   const pityRows = pools
     .filter((p) => poolStats(sum.byPool, p).count > 0)
@@ -301,8 +301,6 @@ function renderAll() {
   app.innerHTML = `
   <div class="viewer-cols">
     <div class="viewer-side">
-      <div class="card pity-ov"><h3>目前墊抽</h3>${pityRows}</div>
-      <div class="card wall"><h3>最近出金</h3><div class="recent-grid">${recentWall}</div></div>
       <div class="card">
         <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span>${(GAME === 'hk4e' || GAME === 'nap') ? '<button class="primary sync-btn" id="syncNowBtn" type="button">立刻同步</button>' : ''}</div>
         ${d.updatedAt ? `<div class="updated-at">資料更新 ${fmtUpdatedAt(d.updatedAt)}</div>` : ''}
@@ -321,6 +319,8 @@ function renderAll() {
           <div><div class="num">${lim.weapon.upAvg != null ? fmt(lim.weapon.upAvg) + '抽' : '—'}</div><div class="lbl">每武器 UP 平均</div></div>
         </div>
       </div>
+      <div class="card pity-ov"><h3>目前墊抽</h3>${pityRows}</div>
+      <div class="card wall"><h3>最近出金</h3><div class="recent-grid">${recentWall}</div></div>
 
       <div class="card wall">${wallLimited}</div>
       <div class="card wall">${wallPerm}</div>
