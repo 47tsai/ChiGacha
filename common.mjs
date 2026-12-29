@@ -1,6 +1,25 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { parseImportFile, mergeRecords, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './core.mjs';
+import { parseImportFile, mergeRecords, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './core.mjs?v=1.0.5';
+
+// Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
+// updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。
+// 已有舊 SW 控制頁面時，新版接管後自動重載一次（sessionStorage 防迴圈）；
+// 第一次安裝（原本沒 controller）不重載，避免進站閃一下。
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    try {
+      if (sessionStorage.getItem('chigacha-sw-reloaded')) return;
+      sessionStorage.setItem('chigacha-sw-reloaded', '1');
+    } catch { /* sessionStorage 不可用就直接重載 */ }
+    location.reload();
+  });
+  navigator.serviceWorker
+    .register(new URL('./sw.js', import.meta.url), { updateViaCache: 'none' })
+    .catch(() => { /* SW 註冊失敗不擋站台功能，退回一般 HTTP 快取 */ });
+}
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };

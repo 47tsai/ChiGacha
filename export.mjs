@@ -7,9 +7,9 @@ import {
   exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoeText, rngMoeFilename, buildBannerIndex,
   exportStarRailStationText, starRailStationFilename, triggerDownload,
-} from './core.mjs';
-import { loadGameBundle, clearLocal, esc } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs?v=20261229-shared';
+} from './core.mjs?v=1.0.5';
+import { loadGameBundle, clearLocal, esc } from './common.mjs?v=1.0.5';
+import { renderSidebar } from './sidebar.mjs?v=1.0.5';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {

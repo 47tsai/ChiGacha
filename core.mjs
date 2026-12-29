@@ -21,7 +21,7 @@
 //
 // 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用）。
 
-import { compressToUTF16 } from './lz-string.mjs';
+import { compressToUTF16 } from './lz-string.mjs?v=1.0.5';
 
 // 齊自己的 Cloudflare Worker（預設值，設定頁可覆寫 Proxy；同步金鑰只存本地）
 export const DEFAULT_PROXY_URL = 'https://chigacha-proxy.tsai97216.workers.dev';

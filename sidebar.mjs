@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './core.mjs';
-import { loadManifest, esc, fetchJson } from './common.mjs?v=20261216-2';
-import { initTheme } from './theme.mjs';
-import { GAME_ICONS } from './game-icons.mjs?v=20261229-icons';
+import { GAMES } from './core.mjs?v=1.0.5';
+import { loadManifest, esc, fetchJson } from './common.mjs?v=1.0.5';
+import { initTheme } from './theme.mjs?v=1.0.5';
+import { GAME_ICONS } from './game-icons.mjs?v=1.0.5';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
