@@ -8,7 +8,7 @@
 // - 大型資料檔（紀錄／卡池表／名稱表）不寫入 SW 快取：每次都 network-first
 //   本來就用不到快取副本，只白寫幾百 KB 磁碟；離線時紀錄頁會顯示載入失敗，
 //   首頁與側欄（summary/games 有快取）仍打得開。
-const CACHE = 'chigacha-v1.0.9';
+const CACHE = 'chigacha-v1.0.10';
 const SKIP_CACHE = /\/(data-[^/]+|genshin-data|banners|metadata-[^/]+|paimon-items)\.json$/;
 
 self.addEventListener('install', () => {

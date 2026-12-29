@@ -21,12 +21,12 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=1.0.9">
-<link rel="modulepreload" href="./common.mjs?v=1.0.9">
-<link rel="modulepreload" href="./sidebar.mjs?v=1.0.9">
-<link rel="modulepreload" href="./games-meta.mjs?v=1.0.9">
-<link rel="modulepreload" href="./game-icons.mjs?v=1.0.9">
-<link rel="modulepreload" href="./theme.mjs?v=1.0.9">
+<link rel="stylesheet" href="./viewer.css?v=1.0.10">
+<link rel="modulepreload" href="./common.mjs?v=1.0.10">
+<link rel="modulepreload" href="./sidebar.mjs?v=1.0.10">
+<link rel="modulepreload" href="./games-meta.mjs?v=1.0.10">
+<link rel="modulepreload" href="./game-icons.mjs?v=1.0.10">
+<link rel="modulepreload" href="./theme.mjs?v=1.0.10">
 </head>
 <body>
 <div class="layout">
@@ -45,10 +45,10 @@
   </main>
 </div>
 <script type="module">
-import { GAMES } from './games-meta.mjs?v=1.0.9';
-import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt } from './common.mjs?v=1.0.9';
-import { renderSidebar } from './sidebar.mjs?v=1.0.9';
-import { GAME_ICONS } from './game-icons.mjs?v=1.0.9';
+import { GAMES } from './games-meta.mjs?v=1.0.10';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt } from './common.mjs?v=1.0.10';
+import { renderSidebar } from './sidebar.mjs?v=1.0.10';
+import { GAME_ICONS } from './game-icons.mjs?v=1.0.10';
 
 renderSidebar(null, 'home');
 
@@ -75,7 +75,7 @@ async function load(fresh = false) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
         // summary 缺失／剛同步才需要 core 算摘要，平常首頁不載 core
-        const { summarizeGame } = await import('./core.mjs?v=1.0.9');
+        const { summarizeGame } = await import('./core.mjs?v=1.0.10');
         const full = summarizeGame(text, g.data, g.id);
         let updatedAt = null;
         try { updatedAt = JSON.parse(text)?.info?.export_timestamp || null; } catch {}

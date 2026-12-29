@@ -468,10 +468,15 @@
   .cls-filter button:focus-visible, .menu-btn:focus-visible, .side-collapse:focus-visible {
     outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: -2px;
   }
-  /* 短條標籤：數字整段移到條外右邊（margin-left:100%＝條寬），不壓條邊；
-   * 條本身 padding-left 歸零，否則字起點還在條內 */
-  .srow .pbar i.tiny { overflow: visible; padding-left: 0; }
-  .srow .pbar i.tiny span { margin-left: calc(100% + 6px); }
+  /* 短條標籤：數字整段移到條外右邊，不壓條邊。用絕對定位（left:100%＝條右緣）
+   * 而不是 margin 百分比——margin % 在 flex 子元素上的解析基準容易被
+   * padding/壓縮影響，絕對定位的基準就是條子本身，最穩。 */
+  .srow .pbar i { position: relative; }
+  .srow .pbar i.tiny { overflow: visible; }
+  .srow .pbar i.tiny span {
+    position: absolute; left: calc(100% + 6px); top: 50%;
+    transform: translateY(-50%); white-space: nowrap;
+  }
 
   /* chi-system v2：減少動效偏好全關 */
   @media (prefers-reduced-motion: reduce) {

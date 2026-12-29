@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
-} from './core.mjs?v=1.0.9';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.9';
-import { renderSidebar } from './sidebar.mjs?v=1.0.9';
+} from './core.mjs?v=1.0.10';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.10';
+import { renderSidebar } from './sidebar.mjs?v=1.0.10';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -99,10 +99,14 @@ function barClass(info, pity) {
  * 但條子本身不能超出卡片 */
 function fixTinyText() {
   document.querySelectorAll('#poolList .pbar i').forEach((el) => {
-    // 先拿掉 tiny 再量：tiny 時標籤被推到條外，scrollWidth 永遠大於條寬，
-    // 不先移除的話視窗變寬也退不回條內白字
+    const span = el.querySelector('span');
+    if (!span) return;
+    // 先拿掉 tiny 再量：tiny 時標籤在條外（絕對定位），量到的位置不是條內狀態，
+    // 不先移除的話視窗變寬也退不回條內白字。
+    // 判定用標籤實際寬度＋左內距 10px＋右側留白 6px，不用 scrollWidth
+    // （flex 子元素會被壓縮，scrollWidth 在不同瀏覽器/字體下不可靠）。
     el.classList.remove('tiny');
-    el.classList.toggle('tiny', el.scrollWidth > el.clientWidth + 1);
+    el.classList.toggle('tiny', el.clientWidth < span.offsetWidth + 16);
   });
 }
 
