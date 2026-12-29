@@ -1,12 +1,12 @@
 // ChiGacha 分析頁（四遊戲共用一頁，頁內切換遊戲）：統計卡＋圖表。
 // 數字全用 core.mjs 既有定義（summarize／limitedStats／poolStats），與紀錄頁同一套算法，不另算。
-// 圖表（v1.1.0）純前端長條，不引入圖表庫：出貨抽數分布、每月抽數、歐非紀錄。
+// 圖表（v1.1.1）純前端長條，不引入圖表庫：出貨抽數分布、每月抽數、歐非紀錄。
 import {
   GAMES, summarize, poolLabel, orderedPools, poolStats,
   buildBannerIndex, limitedStats, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
-} from './core.mjs?v=1.1.0';
-import { loadGameBundle, esc, fmt, maskUid } from './common.mjs?v=1.1.0';
-import { renderSidebar } from './sidebar.mjs?v=1.1.0';
+} from './core.mjs?v=1.1.1';
+import { loadGameBundle, esc, fmt, maskUid } from './common.mjs?v=1.1.1';
+import { renderSidebar } from './sidebar.mjs?v=1.1.1';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
