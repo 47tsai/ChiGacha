@@ -21,12 +21,13 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=1.1.7">
-<link rel="modulepreload" href="./common.mjs?v=1.1.7">
-<link rel="modulepreload" href="./sidebar.mjs?v=1.1.7">
-<link rel="modulepreload" href="./games-meta.mjs?v=1.1.7">
-<link rel="modulepreload" href="./game-icons.mjs?v=1.1.7">
-<link rel="modulepreload" href="./theme.mjs?v=1.1.7">
+<link rel="stylesheet" href="./viewer.css?v=1.1.8">
+<script src="./chi-system/motion.js?v=1.1.8"></script>
+<link rel="modulepreload" href="./common.mjs?v=1.1.8">
+<link rel="modulepreload" href="./sidebar.mjs?v=1.1.8">
+<link rel="modulepreload" href="./games-meta.mjs?v=1.1.8">
+<link rel="modulepreload" href="./game-icons.mjs?v=1.1.8">
+<link rel="modulepreload" href="./theme.mjs?v=1.1.8">
 </head>
 <body>
 <div class="layout">
@@ -45,10 +46,10 @@
   </main>
 </div>
 <script type="module">
-import { GAMES } from './games-meta.mjs?v=1.1.7';
-import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt } from './common.mjs?v=1.1.7';
-import { renderSidebar } from './sidebar.mjs?v=1.1.7';
-import { GAME_ICONS } from './game-icons.mjs?v=1.1.7';
+import { GAMES } from './games-meta.mjs?v=1.1.8';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.8';
+import { renderSidebar } from './sidebar.mjs?v=1.1.8';
+import { GAME_ICONS } from './game-icons.mjs?v=1.1.8';
 
 renderSidebar(null, 'home');
 
@@ -76,7 +77,7 @@ async function load(fresh = false) {
         const text = await res.text();
         // summary 缺失／剛同步才需要 core-stats 算摘要，平常首頁不載；
         // dashboard 要 banners 判大小保底、metadata 補最近出金名稱，一併抓
-        const { summarizeGame } = await import('./core-stats.mjs?v=1.1.7');
+        const { summarizeGame } = await import('./core-stats.mjs?v=1.1.8');
         const [banners, metadata] = await Promise.all([
           fetch('./banners.json', NO_CACHE).then((r) => (r.ok ? r.json() : null)).catch(() => null),
           g.meta ? fetch(g.meta, NO_CACHE).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
@@ -88,8 +89,8 @@ async function load(fresh = false) {
       }
       sub2 = `UID ${esc(sum.uidMasked)}${sum.updatedAt ? ` · 資料更新 ${fmtUpdatedAt(sum.updatedAt)}` : ''}`;
       const mini3 = `<div class="mini3">
-        <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
-        <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+        <div><div class="num">${chiNum(sum.total, `${sum.total} 抽`)}</div><div class="lbl">總抽數</div></div>
+        <div><div class="num">${chiNum(sum.s, `${sum.s} 個 S`)}</div><div class="lbl">S 總數</div></div>
         <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
       </div>`;
       // 總覽儀表板（v1.1.2）：角色池墊抽大數字＋進度條＋大小保底、武器池墊抽、
@@ -106,7 +107,7 @@ async function load(fresh = false) {
         const recent = dash.recent
           ? `<div class="dash-recent">最近出金 <b>${esc(dash.recent.name || '—')}</b> · ${dash.recent.pity}抽 · ${esc(dash.recent.date.slice(5).replace('-', '/'))}${dash.recent.cls === 'off' ? ' <span class="off-mark">歪</span>' : ''}</div>` : '';
         body = `<div class="dash-pity">
-          <div class="dash-num">${c.pity}<small>/${c.hard ?? '—'}</small></div>
+          <div class="dash-num">${chiNum(c.pity, `已墊 ${c.pity} 抽`)}<small>/${c.hard ?? '—'}</small></div>
           <div class="dash-meta"><div class="dash-lbl">${esc(c.label)}已墊（抽）${guar}</div>
           <div class="dash-bar" role="img" aria-label="已墊 ${c.pity} 抽，保底 ${c.hard ?? '—'} 抽"><i style="width:${pct}%"></i></div>
           <div class="dash-sub">${c.hard ? `距保底 ${Math.max(0, c.hard - c.pity)} 抽` : ''}${weapon ? ` · ${weapon}` : ''}</div></div>

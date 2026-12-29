@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './games-meta.mjs?v=1.1.7';
-import { loadManifest, esc, loadSummary } from './common.mjs?v=1.1.7';
-import { initTheme } from './theme.mjs?v=1.1.7';
-import { GAME_ICONS } from './game-icons.mjs?v=1.1.7';
+import { GAMES } from './games-meta.mjs?v=1.1.8';
+import { loadManifest, esc, loadSummary, chiNum } from './common.mjs?v=1.1.8';
+import { initTheme } from './theme.mjs?v=1.1.8';
+import { GAME_ICONS } from './game-icons.mjs?v=1.1.8';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -52,7 +52,7 @@ export async function renderSidebar(currentGame, currentPage) {
     const name = GAMES[g.id].name;
     const pages = pagesOf(g);
     const total = totals[g.id]?.total;
-    const cnt = Number.isFinite(total) ? `<span class="cnt" title="總抽數">${total}抽</span>` : '';
+    const cnt = Number.isFinite(total) ? `<span class="cnt" title="總抽數">${chiNum(total, `${total} 抽`)}抽</span>` : '';
     // 紀錄頁：該遊戲列就是選中態；共用頁：目前遊戲只用 ctx 標記（圖示磚外圈），
     // 選中態留給常駐區的目前頁面，同一時間只有一列選中
     const ico = GAME_ICONS[g.id]

@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core-stats.mjs?v=1.1.7';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.7';
-import { renderSidebar } from './sidebar.mjs?v=1.1.7';
+} from './core-stats.mjs?v=1.1.8';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.8';
+import { renderSidebar } from './sidebar.mjs?v=1.1.8';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -292,7 +292,7 @@ function renderAll() {
         : ps.pity >= info.soft ? '已進軟保底區'
         : `距軟保底約 ${info.soft - ps.pity} 抽`;
       return `<div class="pity-ov-row">
-        <div class="pity-ov-head"><span>${esc(poolLabel(GAME, p))}${guar == null ? '' : ` <span class="guar ${guar ? 'is-guar' : ''}">${guar ? '大保底' : '小保底'}</span>`}</span><b>${ps.pity}<small>/${info?.hard ?? '—'}</small></b></div>
+        <div class="pity-ov-head"><span>${esc(poolLabel(GAME, p))}${guar == null ? '' : ` <span class="guar ${guar ? 'is-guar' : ''}">${guar ? '大保底' : '小保底'}</span>`}</span><b>${chiNum(ps.pity, `已墊 ${ps.pity} 抽`)}<small>/${info?.hard ?? '—'}</small></b></div>
         <div class="dash-bar" role="img" aria-label="${esc(poolLabel(GAME, p))}已墊 ${ps.pity} 抽，保底 ${info?.hard ?? '—'} 抽"><i class="${barClass(info, ps.pity)}" style="width:${pct}%"></i></div>
         <div class="pity-ov-sub">${info ? `距保底 ${Math.max(0, info.hard - ps.pity)} 抽 · ${softNote}` : ''}</div>
       </div>`;
@@ -321,9 +321,9 @@ function renderAll() {
         ${d.updatedAt ? `<div class="updated-at">資料更新 ${fmtUpdatedAt(d.updatedAt)}</div>` : ''}
         ${(GAME === 'hk4e' || GAME === 'nap') ? '<div class="msg" id="syncNowMsg" aria-live="polite"></div>' : ''}
         <div class="big3">
-          <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+          <div><div class="num">${chiNum(sum.total, `${sum.total} 抽`)}</div><div class="lbl">總抽數</div></div>
           <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
-          <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+          <div><div class="num">${chiNum(sum.s, `${sum.s} 個 S`)}</div><div class="lbl">S 總數</div></div>
         </div>
         ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${t}</span>`).join('')}</div>` : ''}
         <div class="stats">

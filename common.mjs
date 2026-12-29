@@ -1,11 +1,11 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.7';
+import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.8';
 // core-records 只在真的要解析／合併紀錄時才動態載入（v1.1.7 拆 core 後，
 // 解析／合併獨立成精簡模組，不再拖抓取與匯出格式表）：
 // 首頁與側欄只用 esc／fetchJson／loadManifest，不必先吞它。
 let corePromise = null;
-const loadCore = () => (corePromise ??= import('./core-records.mjs?v=1.1.7'));
+const loadCore = () => (corePromise ??= import('./core-records.mjs?v=1.1.8'));
 
 // Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
 // updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。
@@ -46,6 +46,13 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const maskUid = (uid) => { const s = String(uid || ''); return s.length > 7 ? s.slice(0, 3) + '****' + s.slice(-3) : s; };
 export const fmt = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : Number(n).toFixed(d));
+
+// chi-system v2.2.0 數字滾動（ChiNumber，chi-system/motion.js）：整數大數字用，
+// 值與口徑不變、只換呈現；motion.js 沒載到就退回原數字文字。
+export const chiNum = (value, label) =>
+  (typeof window !== 'undefined' && window.ChiNumber)
+    ? window.ChiNumber.html(value, { label: label ?? String(value) })
+    : String(value);
 
 /** 資料檔 export_timestamp（秒）→ 台北時間 'MM/DD HH:mm'；沒有就回空字串 */
 export function fmtUpdatedAt(ts) {

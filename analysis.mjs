@@ -4,9 +4,9 @@
 import {
   GAMES, summarize, poolLabel, orderedPools, poolStats,
   buildBannerIndex, limitedStats, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
-} from './core-stats.mjs?v=1.1.7';
-import { loadGameBundle, esc, fmt, maskUid } from './common.mjs?v=1.1.7';
-import { renderSidebar } from './sidebar.mjs?v=1.1.7';
+} from './core-stats.mjs?v=1.1.8';
+import { loadGameBundle, esc, fmt, maskUid, chiNum } from './common.mjs?v=1.1.8';
+import { renderSidebar } from './sidebar.mjs?v=1.1.8';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -39,9 +39,9 @@ function renderSummary(bundle) {
   <div class="card" id="dataCard">
     <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${d.imported ? '已匯入（本地保存）' : '預設資料'}</span></div>
     <div class="big3">
-      <div><div class="num">${sum.total}</div><div class="lbl">總抽數</div></div>
+      <div><div class="num">${chiNum(sum.total, `${sum.total} 抽`)}</div><div class="lbl">總抽數</div></div>
       <div><div class="num accent">${fmt(sum.avgPity)}</div><div class="lbl">平均出金（抽）</div></div>
-      <div><div class="num">${sum.s}</div><div class="lbl">S 總數</div></div>
+      <div><div class="num">${chiNum(sum.s, `${sum.s} 個 S`)}</div><div class="lbl">S 總數</div></div>
     </div>
     <div class="stats">
       <div><div class="num ${lim.char.winRate != null ? 'accent' : ''}">${lim.char.winRate != null ? fmt(lim.char.winRate * 100) + '%' : '—'}</div><div class="lbl">角色保底不歪率</div></div>

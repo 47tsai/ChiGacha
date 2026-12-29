@@ -1,6 +1,6 @@
 
   /*
-   * chi-system tokens — 釘版 v2.1.0（commit 9658866），數值抄自 chi-system dist/tokens.css。
+   * chi-system tokens — 釘版 v2.2.0（commit 7d7b85f），數值抄自 chi-system dist/tokens.css。
    * ChiGacha 不是六站之一：品牌識別用 chi 藍 #4A88FC，密度 tool＋data（匯入／設定 tool、首頁／紀錄 data）；
    * 深色主色與 accent-tech 跟站色走（#6B9BFF），金色只給關鍵統計數字，語意色共用一組（皆過 AA）。
    * 斷點 md 768px、lg 1024px，只用 min-width。釘版紀錄見 release.json。
@@ -75,6 +75,14 @@
     --chi-shadow-whisper: none;
     --chi-focus-width: 2px;
     --chi-focus-offset: 2px;
+    /* chi-system v2.2.0 motion token（數值抄 dist/tokens.css） */
+    --chi-motion-duration-fast: 120ms;
+    --chi-motion-duration-base: 200ms;
+    --chi-motion-duration-slow: 320ms;
+    --chi-motion-duration-layout: 420ms;
+    --chi-motion-duration-number: 640ms;
+    --chi-motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --chi-motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
   [data-chi-theme="dark"] {
     --chi-color-accent: #6B9BFF;
@@ -131,7 +139,12 @@
     border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-sm);
     background: var(--chi-button-secondary-background); color: var(--chi-button-secondary-text);
     font-size: 13px; font-weight: var(--chi-font-weight-label); cursor: pointer;
+    transition: transform var(--chi-motion-duration-fast) var(--chi-motion-ease-spring),
+      background-color var(--chi-motion-duration-base) var(--chi-motion-ease-out),
+      border-color var(--chi-motion-duration-base) var(--chi-motion-ease-out),
+      color var(--chi-motion-duration-base) var(--chi-motion-ease-out);
   }
+  button:active:not(:disabled) { transform: scale(.97); }
   button.primary {
     border-color: var(--chi-button-primary-background); background: var(--chi-button-primary-background);
     color: var(--chi-button-primary-text);
@@ -195,6 +208,12 @@
   .pools button.on { position: relative; border-color: var(--chi-color-border-strong); color: var(--chi-color-accent); background: var(--chi-color-surface); box-shadow: 0 1px 2px rgb(23 32 42 / .08); font-weight: 700; }
   .radio-row label:has(input:checked)::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--chi-color-accent-tech); }
   .pools button.on small { color: var(--chi-color-accent); }
+  /* 分段控制回彈（chi-system v2.2.0）：卡池／篩選／遊戲切換按下微縮 */
+  .pools button:active, .cls-filter button:active { transform: scale(.98); }
+  .game-switch .gs-item { transition: transform var(--chi-motion-duration-fast) var(--chi-motion-ease-spring); }
+  .game-switch .gs-item:active { transform: scale(.98); }
+  .side-collapse:active, .menu-btn:active { transform: scale(.94); }
+  .side-collapse, .menu-btn { transition: transform var(--chi-motion-duration-fast) var(--chi-motion-ease-spring); }
   .pool-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
   .pool-tools input[type="search"] {
     flex: 1 1 160px; min-height: var(--chi-size-control); padding: 8px 10px;
@@ -350,7 +369,8 @@
     position: fixed; top: 0; left: 0; bottom: 0; width: 232px; z-index: 30;
     display: flex; flex-direction: column;
     background: var(--chi-color-surface); border-right: 1px solid var(--chi-color-border-subtle);
-    transition: transform .2s ease, width .2s ease;
+    overflow: hidden;
+    transition: transform var(--chi-motion-duration-base) var(--chi-motion-ease-out), width var(--chi-motion-duration-layout) var(--chi-motion-ease-spring);
   }
   .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px; border-bottom: 1px solid var(--chi-color-border-subtle); }
   .side-brand { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
@@ -431,7 +451,7 @@
   }
   .game-select select:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
   @media (min-width: 1024px) {
-    .main { margin-left: 232px; }
+    .main { margin-left: 232px; transition: margin-left var(--chi-motion-duration-layout) var(--chi-motion-ease-spring); }
     .menu-btn { display: none; }
     html.side-collapsed .main { margin-left: 64px; }
     html.side-collapsed .sidebar { width: 64px; }
@@ -478,9 +498,19 @@
     transform: translateY(-50%); white-space: nowrap;
   }
 
-  /* chi-system v2：減少動效偏好全關 */
+  /* chi-system v2.2.0 數字逐位滾動（ChiNumber，chi-system/motion.js；樣式抄 components motion.css） */
+  .chi-number { display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; line-height: 1; }
+  .chi-number__digit { display: inline-block; width: 0.62em; height: 1em; overflow: hidden; }
+  .chi-number__strip { display: flex; flex-direction: column; transition: transform var(--chi-motion-duration-number) var(--chi-motion-ease-out); }
+  .chi-number__strip > span { height: 1em; line-height: 1; text-align: center; }
+  .chi-number__sep { width: 0.28em; text-align: center; }
+
+  /* chi-system v2.2.0：減少動效偏好全關（側欄讓位、回彈、數字滾動） */
   @media (prefers-reduced-motion: reduce) {
-    .sidebar, .scrim { transition: none; }
+    .sidebar, .scrim, .main, button, .game-switch .gs-item,
+    .side-collapse, .menu-btn, .chi-number__strip { transition: none; }
+    button:active:not(:disabled), .pools button:active, .cls-filter button:active,
+    .game-switch .gs-item:active, .side-collapse:active, .menu-btn:active { transform: none; }
   }
 
   /* v1.1.0 改版：首頁儀表板／紀錄頁墊抽總覽＋最近出金牆／分析頁圖表。
