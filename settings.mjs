@@ -1,9 +1,9 @@
 // ChiGacha 設定頁（各遊戲獨立頁共用）：主題、轉發 Proxy、資料管理。
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
-import { GAMES } from './games-meta.mjs?v=1.1.4';
-import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.1.4';
-import { renderSidebar } from './sidebar.mjs?v=1.1.4';
-import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.1.4';
+import { GAMES } from './games-meta.mjs?v=1.1.5';
+import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.1.5';
+import { renderSidebar } from './sidebar.mjs?v=1.1.5';
+import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.1.5';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -68,7 +68,7 @@ function initProxy() {
 // ---- 資料管理 ----
 async function renderDataInfo() {
   const d = state.bundle;
-  const { summarize } = await import('./core.mjs?v=1.1.4');
+  const { summarize } = await import('./core.mjs?v=1.1.5');
   const sum = summarize(d.records, GAME);
   $('#dataInfo').innerHTML = `
     <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${d.imported ? '已匯入（本地保存）' : '預設資料'}</span></div>

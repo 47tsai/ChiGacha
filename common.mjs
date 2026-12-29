@@ -1,10 +1,10 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.4';
+import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.5';
 // core.mjs（124KB）只在真的要解析／合併紀錄時才動態載入：
 // 首頁與側欄只用 esc／fetchJson／loadManifest，不必先吞整個 core。
 let corePromise = null;
-const loadCore = () => (corePromise ??= import('./core.mjs?v=1.1.4'));
+const loadCore = () => (corePromise ??= import('./core.mjs?v=1.1.5'));
 
 // Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
 // updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。

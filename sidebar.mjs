@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './games-meta.mjs?v=1.1.4';
-import { loadManifest, esc, loadSummary } from './common.mjs?v=1.1.4';
-import { initTheme } from './theme.mjs?v=1.1.4';
-import { GAME_ICONS } from './game-icons.mjs?v=1.1.4';
+import { GAMES } from './games-meta.mjs?v=1.1.5';
+import { loadManifest, esc, loadSummary } from './common.mjs?v=1.1.5';
+import { initTheme } from './theme.mjs?v=1.1.5';
+import { GAME_ICONS } from './game-icons.mjs?v=1.1.5';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -56,7 +56,7 @@ export async function renderSidebar(currentGame, currentPage) {
     // 紀錄頁：該遊戲列就是選中態；共用頁：目前遊戲只用 ctx 標記（圖示磚外圈），
     // 選中態留給常駐區的目前頁面，同一時間只有一列選中
     const ico = GAME_ICONS[g.id]
-      ? `<span class="short ico"><img src="${GAME_ICONS[g.id]}" alt="" width="26" height="26"></span>`
+      ? `<span class="short ico"><img src="${GAME_ICONS[g.id]}" alt="" width="26" height="26" decoding="async"></span>`
       : `<span class="short">${esc(name.slice(0, 1))}</span>`;
     const cls = g.id !== currentGame ? '' : currentPage === 'records' ? ' on' : ' ctx';
     links.push(`<a class="side-link${cls}" data-game="${esc(g.id)}" href="${esc(pages.records)}">${ico}<span class="lbl">${esc(name)}</span>${cnt}</a>`);
@@ -88,7 +88,7 @@ export async function renderSidebar(currentGame, currentPage) {
     // 設定頁改下拉選單（齊 2026-12-29 定案）：選了切 game 參數，行為同分段控制
     const cur = games.find((g) => g.id === currentGame) || games[0];
     const ico = cur && GAME_ICONS[cur.id]
-      ? `<img src="${GAME_ICONS[cur.id]}" alt="" width="24" height="24">` : '';
+      ? `<img src="${GAME_ICONS[cur.id]}" alt="" width="24" height="24" decoding="async">` : '';
     switchEl.innerHTML = `<label for="gameSelect">遊戲</label>${ico}<select id="gameSelect" aria-label="切換遊戲">`
       + games.map((g) => `<option value="${esc(g.id)}"${g.id === currentGame ? ' selected' : ''}>${esc(GAMES[g.id].name)}</option>`).join('')
       + '</select>';
@@ -99,7 +99,7 @@ export async function renderSidebar(currentGame, currentPage) {
     switchEl.innerHTML = games.map((g) => {
       const name = GAMES[g.id].name;
       const ico = GAME_ICONS[g.id]
-        ? `<img src="${GAME_ICONS[g.id]}" alt="" width="20" height="20">`
+        ? `<img src="${GAME_ICONS[g.id]}" alt="" width="20" height="20" decoding="async">`
         : `<span class="gs-short">${esc(name.slice(0, 1))}</span>`;
       const on = g.id === currentGame;
       return `<a class="gs-item${on ? ' on' : ''}" href="./${currentPage}.html?game=${esc(g.id)}" aria-current="${on ? 'page' : 'false'}">${ico}<span>${esc(name)}</span></a>`;

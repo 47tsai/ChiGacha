@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core.mjs?v=1.1.4';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.4';
-import { renderSidebar } from './sidebar.mjs?v=1.1.4';
+} from './core.mjs?v=1.1.5';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.5';
+import { renderSidebar } from './sidebar.mjs?v=1.1.5';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -100,7 +100,8 @@ function barClass(info, pity) {
 function fixTinyText() {
   document.querySelectorAll('#poolList .pbar i').forEach((el) => {
     const span = el.querySelector('span');
-    if (!span) return;
+    // content-visibility 跳過渲染的列量到 0，跳過不判定；列進視口時由 observer 補量
+    if (!span || el.clientWidth === 0) return;
     // 先拿掉 tiny 再量：tiny 時標籤在條外（絕對定位），量到的位置不是條內狀態，
     // 不先移除的話視窗變寬也退不回條內白字。
     // 判定用標籤實際寬度＋左內距 10px＋右側留白 6px，不用 scrollWidth
@@ -156,6 +157,13 @@ function renderPoolList() {
       }).join('')}`;
   // 白字放不放得進條子，依這次渲染的實際寬度重算一次
   fixTinyText();
+  // content-visibility 的列捲進視口才有實際寬度，進來時補量一次短條標籤
+  if (window.IntersectionObserver) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { fixTinyText(); io.disconnect(); }
+    }, { rootMargin: '200px' });
+    document.querySelectorAll('#poolList .srow').forEach((el) => io.observe(el));
+  }
 }
 
 /** 只重繪池子區塊：切池時不重建統計與頭像牆 */
