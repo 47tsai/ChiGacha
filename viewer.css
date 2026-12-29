@@ -204,7 +204,7 @@
   .pool-tools input[type="search"]:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
   .cls-filter { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-md); background: var(--chi-color-surface-sunken); }
   .cls-filter button {
-    min-height: 32px; padding: 4px 14px; font-size: 13px;
+    min-height: 36px; padding: 4px 14px; font-size: 13px;
     border: 1px solid transparent; border-radius: var(--chi-radius-sm);
     background: transparent; color: var(--chi-color-text-secondary); cursor: pointer;
   }
@@ -362,7 +362,7 @@
   .side-nav { flex: 1; overflow-y: auto; padding: 8px; }
   .side-label { font-size: 11px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-muted); padding: 10px 10px 4px; }
   .side-link {
-    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+    display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 7px 10px; border-radius: 8px;
     color: var(--chi-color-text-secondary); text-decoration: none;
     font-size: 14px; font-weight: var(--chi-font-weight-label); line-height: 20px;
   }
@@ -373,7 +373,7 @@
   .side-persist { flex: none; padding: 8px; border-top: 1px solid var(--chi-color-border-subtle); }
   /* 共用頁遊戲切換器：分段控制帶 App 圖標 */
   .game-switch { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; padding: 4px; border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-md); background: var(--chi-color-surface-sunken); }
-  .game-switch .gs-item { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; color: var(--chi-color-text-secondary); text-decoration: none; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap; }
+  .game-switch .gs-item { flex: 1 1 auto; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; color: var(--chi-color-text-secondary); text-decoration: none; font-size: 13px; font-weight: var(--chi-font-weight-label); white-space: nowrap; }
   .game-switch .gs-item img { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
   .game-switch .gs-short { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: var(--chi-color-surface); font-size: 11px; font-weight: 700; }
   .game-switch .gs-item.on { border-color: var(--chi-color-border-strong); color: var(--chi-color-accent); background: var(--chi-color-surface); box-shadow: 0 1px 2px rgb(23 32 42 / .08); font-weight: 700; }
@@ -453,6 +453,23 @@
     html.side-open .scrim { opacity: 1; pointer-events: auto; }
     .side-collapse { display: none; }
   }
+
+
+  /* v1.0.8 優化：窄寬遊戲切換改 2×2（舊版 flex-wrap 變 3+1，鳴潮落單）；
+   * 深色選中態加強（info-bg 在深底對比偏弱）；鍵盤 focus 可見 */
+  @media (max-width: 559.5px) {
+    .game-switch { display: grid; grid-template-columns: 1fr 1fr; }
+  }
+  [data-chi-theme="dark"] .side-link.on { background: #22314D; }
+  [data-chi-theme="dark"] .game-switch .gs-item.on,
+  [data-chi-theme="dark"] .cls-filter button.on { background: #22314D; border-color: var(--chi-color-accent); }
+  .side-link:focus-visible, .game-switch .gs-item:focus-visible,
+  .cls-filter button:focus-visible, .menu-btn:focus-visible, .side-collapse:focus-visible {
+    outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: -2px;
+  }
+  /* 短條標籤：數字在條外右邊時不要被條子裁掉或貼太近 */
+  .srow .pbar i.tiny { overflow: visible; }
+  .srow .pbar i.tiny span { padding-left: 2px; }
 
   /* chi-system v2：減少動效偏好全關 */
   @media (prefers-reduced-motion: reduce) {

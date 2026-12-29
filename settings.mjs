@@ -1,9 +1,9 @@
 // ChiGacha 設定頁（各遊戲獨立頁共用）：主題、轉發 Proxy、資料管理。
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
-import { GAMES, summarize } from './core.mjs?v=1.0.7';
-import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.0.7';
-import { renderSidebar } from './sidebar.mjs?v=1.0.7';
-import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.0.7';
+import { GAMES } from './games-meta.mjs?v=1.0.8';
+import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.0.8';
+import { renderSidebar } from './sidebar.mjs?v=1.0.8';
+import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.0.8';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -66,8 +66,9 @@ function initProxy() {
 }
 
 // ---- 資料管理 ----
-function renderDataInfo() {
+async function renderDataInfo() {
   const d = state.bundle;
+  const { summarize } = await import('./core.mjs?v=1.0.8');
   const sum = summarize(d.records, GAME);
   $('#dataInfo').innerHTML = `
     <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${d.imported ? '已匯入（本地保存）' : '預設資料'}</span></div>
@@ -84,19 +85,19 @@ function sayData(msg, ok = true) {
 }
 $('#resetBtn').addEventListener('click', async () => {
   clearLocal(GAME);
-  state.bundle = await loadGameBundle(GAME);
+  state.bundle = await loadGameBundle(GAME, { banners: false });
   renderDataInfo();
   sayData('已恢復預設資料。');
 });
 $('#clearBtn').addEventListener('click', async () => {
   if (!window.confirm('確定要清除這款遊戲匯入到瀏覽器的紀錄嗎？之後會回到預設資料。')) return;
   clearLocal(GAME);
-  state.bundle = await loadGameBundle(GAME);
+  state.bundle = await loadGameBundle(GAME, { banners: false });
   renderDataInfo();
   sayData('已清除本地紀錄，回到預設資料。');
 });
 
-Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'settings')])
+Promise.all([loadGameBundle(GAME, { banners: false }), renderSidebar(GAME, 'settings')])
   .then(([bundle]) => {
     state.bundle = bundle;
     initThemeRadios();

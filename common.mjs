@@ -1,6 +1,10 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { parseImportFile, mergeRecords, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './core.mjs?v=1.0.7';
+import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.0.8';
+// core.mjs（124KB）只在真的要解析／合併紀錄時才動態載入：
+// 首頁與側欄只用 esc／fetchJson／loadManifest，不必先吞整個 core。
+let corePromise = null;
+const loadCore = () => (corePromise ??= import('./core.mjs?v=1.0.8'));
 
 // Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
 // updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。
@@ -10,14 +14,31 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
+    // 防迴圈用時間戳：同一次接管只重載一次，但同 session 之後再部署新版
+    // 還能再重載（舊版用布林旗標，第二次更新就被擋、要手動重整）。
     try {
-      if (sessionStorage.getItem('chigacha-sw-reloaded')) return;
-      sessionStorage.setItem('chigacha-sw-reloaded', '1');
+      const last = Number(sessionStorage.getItem('chigacha-sw-reloaded') || 0);
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem('chigacha-sw-reloaded', String(Date.now()));
     } catch { /* sessionStorage 不可用就直接重載 */ }
     location.reload();
   });
   navigator.serviceWorker
     .register(new URL('./sw.js', import.meta.url), { updateViaCache: 'none' })
+    .then((reg) => {
+      // 主動檢查新版：瀏覽器預設更新檢查可能隔很久，部署後下一次進站
+      // 就該發現。回到前景時再查一次（節流 60 秒），不用手動重整。
+      let lastCheck = 0;
+      const check = () => {
+        if (Date.now() - lastCheck < 60000) return;
+        lastCheck = Date.now();
+        reg.update().catch(() => {});
+      };
+      check();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+    })
     .catch(() => { /* SW 註冊失敗不擋站台功能，退回一般 HTTP 快取 */ });
 }
 
@@ -57,6 +78,16 @@ export function loadManifest() {
   }
   return manifestPromise;
 }
+// summary.json（側欄膠囊＋首頁卡片共用）：只抓一次，避免首頁抓兩次
+let summaryPromise = null;
+export function loadSummary() {
+  if (!summaryPromise) {
+    summaryPromise = fetchJson('./summary.json', '首頁摘要')
+      .then((d) => d?.games || null)
+      .catch(() => { summaryPromise = null; return null; });
+  }
+  return summaryPromise;
+}
 export function gameEntry(manifest, gameId) {
   return (manifest?.games || []).find((g) => g.id === gameId) || null;
 }
@@ -91,17 +122,20 @@ export function clearLocal(gameId) {
  * repo 的新紀錄不會被這台的舊本地資料擋住，這台讀到的新抽也不會消失。
  * 回傳 { entry, banners, meta, uid, records, imported, updatedAt }。
  */
-export async function loadGameBundle(gameId, { fresh = false } = {}) {
+export async function loadGameBundle(gameId, { fresh = false, banners: needBanners = true } = {}) {
   const manifest = await loadManifest();
   const entry = gameEntry(manifest, gameId);
   if (!entry) throw new Error(`games.json 沒有 ${gameId} 這款遊戲`);
-  const [banners, meta] = await Promise.all([
-    fetchJson('./banners.json', '卡池表'),
-    fetchJson(entry.meta, '名稱表'),
-  ]);
   // fresh：立刻同步後重抓紀錄，繞過 GitHub Pages／CDN 快取
   const dataUrl = fresh ? `${entry.data}?t=${Date.now()}` : entry.data;
-  const data = await fetchJson(dataUrl, '抽卡紀錄');
+  // 三份一起抓（舊版紀錄檔等卡池表＋名稱表回來才開始抓，多一趟來回）；
+  // 匯入／設定頁用不到卡池表（123KB），needBanners=false 就不抓
+  const [{ parseImportFile, mergeRecords }, banners, meta, data] = await Promise.all([
+    loadCore(),
+    needBanners ? fetchJson('./banners.json', '卡池表') : Promise.resolve(null),
+    fetchJson(entry.meta, '名稱表'),
+    fetchJson(dataUrl, '抽卡紀錄'),
+  ]);
   const parsed = parseImportFile(JSON.stringify(data), entry.data, gameId, { metadata: meta });
   const updatedAt = data?.info?.export_timestamp || null;
   const local = loadLocal(gameId);

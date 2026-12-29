@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './core.mjs?v=1.0.7';
-import { loadManifest, esc, fetchJson } from './common.mjs?v=1.0.7';
-import { initTheme } from './theme.mjs?v=1.0.7';
-import { GAME_ICONS } from './game-icons.mjs?v=1.0.7';
+import { GAMES } from './games-meta.mjs?v=1.0.8';
+import { loadManifest, esc, loadSummary } from './common.mjs?v=1.0.8';
+import { initTheme } from './theme.mjs?v=1.0.8';
+import { GAME_ICONS } from './game-icons.mjs?v=1.0.8';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -27,10 +27,8 @@ export async function renderSidebar(currentGame, currentPage) {
     const manifest = await loadManifest();
     games = (manifest.games || []).filter((g) => GAMES[g.id]);
   } catch { /* games.json 讀不到時退回 GAMES 內建清單 */ }
-  try {
-    // 側欄抽數膠囊：summary.json 的實際總抽數（CI 依紀錄檔產生），抓不到就不顯示、不編數字
-    totals = (await fetchJson('./summary.json', '首頁摘要'))?.games || {};
-  } catch { totals = {}; }
+  // 側欄抽數膠囊：summary.json 的實際總抽數（CI 依紀錄檔產生），抓不到就不顯示、不編數字
+  totals = (await loadSummary()) || {};
   if (!games.length) {
     games = Object.keys(GAMES).map((id) => ({ id, pages: pagesOf({ id }) }));
   }
@@ -75,7 +73,7 @@ export async function renderSidebar(currentGame, currentPage) {
   el.innerHTML = `
     <div class="side-head">
       <span class="side-brand">ChiGacha</span>
-      <button class="side-collapse" id="sideCollapse" type="button" aria-label="收合側邊欄">«</button>
+      <button class="side-collapse" id="sideCollapse" type="button" aria-label="收合側邊欄" aria-expanded="true">«</button>
     </div>
     <nav class="side-nav">${links.join('')}</nav>
     <nav class="side-persist" aria-label="共用功能">${persist.join('')}</nav>
@@ -113,7 +111,11 @@ export async function renderSidebar(currentGame, currentPage) {
   const applyCollapse = (collapsed) => {
     root.classList.toggle('side-collapsed', collapsed);
     const btn = document.querySelector('#sideCollapse');
-    if (btn) btn.textContent = collapsed ? '»' : '«';
+    if (btn) {
+      btn.textContent = collapsed ? '»' : '«';
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      btn.setAttribute('aria-label', collapsed ? '展開側邊欄' : '收合側邊欄');
+    }
   };
   try { applyCollapse(localStorage.getItem(COLLAPSE_KEY) === '1'); } catch { applyCollapse(false); }
   document.querySelector('#sideCollapse').addEventListener('click', () => {
@@ -123,10 +125,20 @@ export async function renderSidebar(currentGame, currentPage) {
   });
 
   // 手機版抽屜：標頭 ☰ 開、遮罩或點連結關
-  document.querySelector('#menuBtn')?.addEventListener('click', () => root.classList.add('side-open'));
-  document.querySelector('#scrim')?.addEventListener('click', () => root.classList.remove('side-open'));
+  const menuBtn = document.querySelector('#menuBtn');
+  const setDrawer = (open) => {
+    root.classList.toggle('side-open', open);
+    menuBtn?.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn?.setAttribute('aria-expanded', 'false');
+  menuBtn?.setAttribute('aria-controls', 'sidebar');
+  menuBtn?.addEventListener('click', () => setDrawer(!root.classList.contains('side-open')));
+  document.querySelector('#scrim')?.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && root.classList.contains('side-open')) setDrawer(false);
+  });
   el.addEventListener('click', (e) => {
-    if (e.target.closest('a')) root.classList.remove('side-open');
+    if (e.target.closest('a')) setDrawer(false);
   });
 
   initTheme();

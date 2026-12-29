@@ -4,9 +4,9 @@ import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   poolLabel, pushSync,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
-} from './core.mjs?v=1.0.7';
-import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.0.7';
-import { renderSidebar } from './sidebar.mjs?v=1.0.7';
+} from './core.mjs?v=1.0.8';
+import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.0.8';
+import { renderSidebar } from './sidebar.mjs?v=1.0.8';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -170,7 +170,7 @@ $('#syncOverwriteBtn')?.addEventListener('click', async () => {
   const msg = await autoSync('overwrite');
   say(msg.replace(/^；/, ''), !msg.includes('同步失敗'));
 });
-Promise.all([loadGameBundle(GAME), renderSidebar(GAME, 'import')])
+Promise.all([loadGameBundle(GAME, { banners: false }), renderSidebar(GAME, 'import')])
   .then(([bundle]) => {
     state.bundle = bundle;
     renderProxyState();

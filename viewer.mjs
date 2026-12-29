@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats,
-} from './core.mjs?v=1.0.7';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.7';
-import { renderSidebar } from './sidebar.mjs?v=1.0.7';
+} from './core.mjs?v=1.0.8';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.8';
+import { renderSidebar } from './sidebar.mjs?v=1.0.8';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -98,7 +98,7 @@ function barClass(info, pity) {
  * 不是寫死的百分比——手機版軌道比較窄，同樣的墊數也可能放不進；白字可以超出條子外面，
  * 但條子本身不能超出卡片 */
 function fixTinyText() {
-  document.querySelectorAll('#poolSec .pbar i').forEach((el) => {
+  document.querySelectorAll('#poolList .pbar i').forEach((el) => {
     el.classList.toggle('tiny', el.scrollWidth > el.clientWidth + 1);
   });
 }
