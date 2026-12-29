@@ -21,10 +21,10 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=20261229-deai">
+<link rel="stylesheet" href="./viewer.css?v=20261229-sidebar">
 <link rel="modulepreload" href="./core.mjs">
 <link rel="modulepreload" href="./common.mjs?v=20261216-2">
-<link rel="modulepreload" href="./sidebar.mjs?v=20261229-deai">
+<link rel="modulepreload" href="./sidebar.mjs?v=20261229-sidebar">
 </head>
 <body>
 <div class="layout">
@@ -45,7 +45,7 @@
 <script type="module">
 import { GAMES, summarizeGame } from './core.mjs';
 import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, fetchJson, fmtUpdatedAt } from './common.mjs?v=20261216-2';
-import { renderSidebar } from './sidebar.mjs?v=20261229-deai';
+import { renderSidebar } from './sidebar.mjs?v=20261229-sidebar';
 
 renderSidebar(null, 'home');
 
