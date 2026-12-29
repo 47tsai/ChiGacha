@@ -1,6 +1,6 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { parseImportFile, mergeRecords, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './core.mjs?v=1.0.5';
+import { parseImportFile, mergeRecords, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './core.mjs?v=1.0.6';
 
 // Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
 // updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。

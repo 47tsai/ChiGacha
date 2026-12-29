@@ -2,7 +2,7 @@
 // 在第一次進站時被快取餵舊版側欄、要手動重整才變新版的問題。
 // 策略：同源 GET 一律 network-first（先抓新版，失敗才用快取），
 // 新版 SW 一安裝就 skipWaiting，啟用時清掉所有舊版快取並接管頁面。
-const CACHE = 'chigacha-v1.0.5';
+const CACHE = 'chigacha-v1.0.6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

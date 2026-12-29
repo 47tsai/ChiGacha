@@ -21,7 +21,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=1.0.5">
+<link rel="stylesheet" href="./viewer.css?v=1.0.6">
 </head>
 <body>
 <div class="layout">
@@ -30,10 +30,10 @@
   <main class="main">
     <div class="wrap">
       <header class="site-head">
-        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽">☰</button>
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽"><span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <div class="brand"><span class="brand-mark">ChiGacha</span><span class="brand-sub">設定</span></div>
       </header>
-      <nav class="game-switch" id="gameSwitch" aria-label="切換遊戲"></nav>
+      <div class="game-select" id="gameSwitch" aria-label="切換遊戲"></div>
       <div id="app">
         <div class="card io">
           <h3>外觀</h3>
@@ -100,6 +100,6 @@
   if (g === 'ww') document.querySelector('#keyName').textContent = 'record_id';
 })();
 </script>
-<script type="module" src="./settings.mjs?v=1.0.5"></script>
+<script type="module" src="./settings.mjs?v=1.0.6"></script>
 </body>
 </html>

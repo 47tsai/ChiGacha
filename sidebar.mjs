@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './core.mjs?v=1.0.5';
-import { loadManifest, esc, fetchJson } from './common.mjs?v=1.0.5';
-import { initTheme } from './theme.mjs?v=1.0.5';
-import { GAME_ICONS } from './game-icons.mjs?v=1.0.5';
+import { GAMES } from './core.mjs?v=1.0.6';
+import { loadManifest, esc, fetchJson } from './common.mjs?v=1.0.6';
+import { initTheme } from './theme.mjs?v=1.0.6';
+import { GAME_ICONS } from './game-icons.mjs?v=1.0.6';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -86,7 +86,18 @@ export async function renderSidebar(currentGame, currentPage) {
   // 共用頁的遊戲切換器（分段控制帶 App 圖標）：切換就是到同一頁帶 game 參數，
   // 資料與邏輯照該遊戲載入；網址可分享、重整不跳掉
   const switchEl = document.querySelector('#gameSwitch');
-  if (switchEl && PAGES[currentPage]) {
+  if (switchEl && currentPage === 'settings') {
+    // 設定頁改下拉選單（齊 2026-12-29 定案）：選了切 game 參數，行為同分段控制
+    const cur = games.find((g) => g.id === currentGame) || games[0];
+    const ico = cur && GAME_ICONS[cur.id]
+      ? `<img src="${GAME_ICONS[cur.id]}" alt="" width="24" height="24">` : '';
+    switchEl.innerHTML = `<label for="gameSelect">遊戲</label>${ico}<select id="gameSelect" aria-label="切換遊戲">`
+      + games.map((g) => `<option value="${esc(g.id)}"${g.id === currentGame ? ' selected' : ''}>${esc(GAMES[g.id].name)}</option>`).join('')
+      + '</select>';
+    switchEl.querySelector('#gameSelect')?.addEventListener('change', (e) => {
+      location.href = `./settings.html?game=${encodeURIComponent(e.target.value)}`;
+    });
+  } else if (switchEl && PAGES[currentPage]) {
     switchEl.innerHTML = games.map((g) => {
       const name = GAMES[g.id].name;
       const ico = GAME_ICONS[g.id]

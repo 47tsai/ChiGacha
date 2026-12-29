@@ -140,8 +140,8 @@
 
   /* Header：手機版 ☰ 開抽屜＋品牌標記（chi 藍）；主題切換在側邊欄底部與設定頁 */
   .site-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 4px 0 2px; }
-  .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .brand-mark { font-size: 20px; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 1; }
+  .brand-mark { font-size: 20px; line-height: 1.1; font-weight: 800; color: var(--chi-color-brand); letter-spacing: .2px; white-space: nowrap; }
   .brand-sub { font-size: var(--chi-font-size-body-small); font-weight: var(--chi-font-weight-section-title); color: var(--chi-color-text-primary); white-space: nowrap; }
   .theme-btn {
     flex: none; min-height: var(--chi-size-control-compact); padding: 0 14px;
@@ -409,11 +409,27 @@
   .side-foot { padding: 12px; border-top: 1px solid var(--chi-color-border-subtle); }
   .side-foot .theme-btn { width: 100%; }
   .scrim { display: none; }
+  /* 漢堡：無外框、三根等長細線、間距夠寬、中間一根站色（齊定案）。
+   * padding 必須歸零：全域 button 的 6px 16px 沒覆蓋時，40px 容器內容只剩 8px，圖示被擠偏。 */
   .menu-btn {
-    flex: none; width: 40px; height: 40px; border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-sm);
-    background: var(--chi-button-ghost-background); color: var(--chi-button-ghost-text);
-    font-size: 18px; cursor: pointer; line-height: 1;
+    flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: var(--chi-radius-sm);
+    background: transparent; color: var(--chi-color-text-primary);
+    display: grid; place-items: center; cursor: pointer; line-height: 1;
   }
+  .menu-lines { display: flex; flex-direction: column; gap: 5px; }
+  .menu-lines i { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+  .menu-lines i:nth-child(2) { background: var(--chi-color-brand); }
+  /* 設定頁遊戲切換：下拉選單（齊 2026-12-29 定案，只改設定頁） */
+  .game-select { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .game-select label { font-size: 13px; font-weight: var(--chi-font-weight-label); color: var(--chi-color-text-secondary); white-space: nowrap; }
+  .game-select img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex: none; }
+  .game-select select {
+    min-height: var(--chi-size-control); padding: 6px 32px 6px 10px;
+    border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+    background: var(--chi-color-surface); color: var(--chi-color-text-primary);
+    font: inherit; font-size: 14px; font-weight: var(--chi-font-weight-label); cursor: pointer;
+  }
+  .game-select select:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
   @media (min-width: 1024px) {
     .main { margin-left: 232px; }
     .menu-btn { display: none; }
