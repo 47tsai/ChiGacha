@@ -396,6 +396,9 @@
     border-radius: 7px; background: var(--chi-color-surface-sunken);
     font-size: 14px; font-weight: 700; color: var(--chi-color-text-secondary);
   }
+  /* 遊戲圖標（官方 App 圖標，game-icons.mjs）：填滿圖示磚，圓角跟磚走 */
+  .side-link .short.ico, .game-tile { overflow: hidden; }
+  .side-link .short.ico img, .game-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .side-foot { padding: 12px; border-top: 1px solid var(--chi-color-border-subtle); }
   .side-foot .theme-btn { width: 100%; }
   .scrim { display: none; }

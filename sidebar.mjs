@@ -5,6 +5,7 @@
 import { GAMES } from './core.mjs';
 import { loadManifest, esc, fetchJson } from './common.mjs?v=20261216-2';
 import { initTheme } from './theme.mjs';
+import { GAME_ICONS } from './game-icons.mjs?v=20261229-icons';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -53,7 +54,10 @@ export async function renderSidebar(currentGame, currentPage) {
     const total = totals[g.id]?.total;
     const cnt = Number.isFinite(total) ? `<span class="cnt" title="總抽數">${total}抽</span>` : '';
     // 目前遊戲只用 ctx 標記（圖示磚外圈），選中態留給共用區的目前頁面，同一時間只有一列選中
-    links.push(`<a class="side-link${g.id === currentGame ? ' ctx' : ''}" data-game="${esc(g.id)}" href="${esc(pages.records)}"><span class="short">${esc(name.slice(0, 1))}</span><span class="lbl">${esc(name)}</span>${cnt}</a>`);
+    const ico = GAME_ICONS[g.id]
+      ? `<span class="short ico"><img src="${GAME_ICONS[g.id]}" alt="" width="26" height="26"></span>`
+      : `<span class="short">${esc(name.slice(0, 1))}</span>`;
+    links.push(`<a class="side-link${g.id === currentGame ? ' ctx' : ''}" data-game="${esc(g.id)}" href="${esc(pages.records)}">${ico}<span class="lbl">${esc(name)}</span>${cnt}</a>`);
   }
   if (contextGame) {
     const pages = pagesOf(contextGame);
