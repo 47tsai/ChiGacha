@@ -21,10 +21,10 @@
 //
 // 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用）。
 
-import { compressToUTF16 } from './lz-string.mjs?v=1.0.10';
+import { compressToUTF16 } from './lz-string.mjs?v=1.1.0';
 
-export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.0.10';
-import { GAMES } from './games-meta.mjs?v=1.0.10';
+export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.0';
+import { GAMES } from './games-meta.mjs?v=1.1.0';
 
 // 站內 rank_type 慣例＝站上資料檔（HoyoBuddy 匯出）慣例：
 // 絕區零存官方 API rank 2/3/4（B/A/S），原神／崩鐵存星級 3/4/5。
@@ -2212,10 +2212,19 @@ export function summarize(records, gameId = null) {
  * 解析一包遊戲紀錄 JSON 並算出摘要（首頁卡片／設定頁的資料概況用）：
  * { uid, total, s, avgPity }。只回摘要，不回全部紀錄。
  */
-export function summarizeGame(jsonText, filename, gameId) {
-  const parsed = parseImportFile(jsonText, filename, gameId);
+export function summarizeGame(jsonText, filename, gameId, opts = {}) {
+  const parsed = parseImportFile(jsonText, filename, gameId, { metadata: opts.metadata });
   const sum = summarize(parsed.records, gameId);
-  return { uid: parsed.uid, total: sum.total, s: sum.s, avgPity: sum.avgPity };
+  const out = { uid: parsed.uid, total: sum.total, s: sum.s, avgPity: sum.avgPity };
+  // 首頁儀表板欄位（墊抽／大小保底／最近出金）：有給 banners 才判大小保底，
+  // 沒給時 guaranteed 為 null、recent 的 cls 為 null，其餘照算。
+  if (opts.dashboard) {
+    out.dashboard = dashboardSummary(
+      parsed.records, gameId,
+      opts.banners ? buildBannerIndex(opts.banners) : null,
+    );
+  }
+  return out;
 }
 
 // ---- 顯示用：S 判定、墊數、池名、保底、UP/歪 ----
@@ -2491,4 +2500,150 @@ export function luckTitle(upAvg, gameId) {
   if (upAvg <= exp + 10) return '歐氣平平';
   if (upAvg <= exp + 25) return '小非酋';
   return '大非酋';
+}
+
+// ---- 改版 v1.1.0 衍生統計（只呈現，不改既有統計定義）----
+
+/** 每抽貨幣換算（四款皆 160／抽）：原石／星瓊／菲林／星聲。 */
+export const PULL_CURRENCY = {
+  hk4e: { name: '原石', per: 160 },
+  hkrpg: { name: '星瓊', per: 160 },
+  nap: { name: '菲林', per: 160 },
+  ww: { name: '星聲', per: 160 },
+};
+
+/**
+ * 某限定池目前大小保底狀態：true＝大保底（上一金歪了，下一金必 UP）、
+ * false＝小保底、null＝判定不了（沒卡池表或最後一金未判定）。
+ * 狀態機與 limitedStats 相同：歪→大保底，大保底抽 UP→消耗完畢。
+ */
+export function guaranteeState(records, gameId, bannerIndex, pool) {
+  if (!bannerIndex) return null;
+  const sList = sPulls((records || []).filter((r) => String(r.gacha_type) === String(pool)), gameId);
+  let guaranteed = false;
+  let seen = false;
+  for (const r of sList) {
+    const c = classifyLimitedPull(bannerIndex, gameId, pool, r.item_id, r.time);
+    if (c === 'unknown') return null;
+    seen = true;
+    guaranteed = c === 'off' ? true : false;
+  }
+  return seen ? guaranteed : false;
+}
+
+/**
+ * 最近出金清單（新到舊，跨池）：每筆附該池墊數、池名、台北日期、
+ * 限定池的 UP／歪判定（cls：'up'／'off'／'unknown'，非限定池為 null）。
+ * name 可能為空（HoYo 資料靠 metadata 補名），顯示端自行 fallback。
+ */
+export function recentSList(records, gameId, bannerIndex, limit = 10) {
+  const limited = new Set([...(LIMITED_CHAR_POOLS[gameId] || []), ...(LIMITED_WEAPON_POOLS[gameId] || [])]);
+  const pools = [...new Set((records || []).map((r) => String(r.gacha_type)))];
+  const all = [];
+  for (const pool of pools) {
+    for (const r of sPulls((records || []).filter((x) => String(x.gacha_type) === pool), gameId)) {
+      all.push(r);
+    }
+  }
+  all.sort((a, b) => (a.time !== b.time ? (a.time < b.time ? 1 : -1) : compareIdDesc(a.id, b.id)));
+  return all.slice(0, limit).map((r) => ({
+    name: r.name || '',
+    item_id: r.item_id,
+    pool: String(r.gacha_type),
+    poolLabel: poolLabel(gameId, r.gacha_type),
+    pity: r.pity,
+    date: toTaipeiTime(r.time).slice(0, 10),
+    cls: limited.has(String(r.gacha_type)) && bannerIndex
+      ? classifyLimitedPull(bannerIndex, gameId, r.gacha_type, r.item_id, r.time)
+      : null,
+  }));
+}
+
+/**
+ * 首頁總覽儀表板摘要：角色／武器主池目前墊抽＋保底上限＋大小保底＋最近出金。
+ * 只讀 summarize／pityInfo／guaranteeState／recentSList，不另算統計。
+ */
+export function dashboardSummary(records, gameId, bannerIndex = null) {
+  const sum = summarize(records, gameId);
+  const poolInfo = (pool) => {
+    if (!pool) return null;
+    const ps = poolStats(sum.byPool, pool);
+    const info = pityInfo(gameId, pool);
+    return {
+      pool: String(pool),
+      label: poolLabel(gameId, pool),
+      pity: ps.pity,
+      hard: info?.hard ?? null,
+      soft: info?.soft ?? null,
+      guaranteed: guaranteeState(records, gameId, bannerIndex, pool),
+    };
+  };
+  return {
+    char: poolInfo((LIMITED_CHAR_POOLS[gameId] || [])[0]),
+    weapon: poolInfo((LIMITED_WEAPON_POOLS[gameId] || [])[0]),
+    recent: recentSList(records, gameId, bannerIndex, 1)[0] || null,
+  };
+}
+
+/**
+ * 出貨抽數分布（分析頁長條圖）：S 墊數依 bucket 分桶（預設 10 抽一桶，
+ * 1–10／11–20／…／81–90，超過 90 進最後一桶），附平均出金抽數標平均線。
+ */
+export function pityDistribution(records, gameId, bucket = 10) {
+  const pools = [...new Set((records || []).map((r) => String(r.gacha_type)))];
+  const pities = [];
+  for (const pool of pools) {
+    for (const r of sPulls((records || []).filter((x) => String(x.gacha_type) === pool), gameId)) {
+      pities.push(r.pity);
+    }
+  }
+  const maxBin = Math.ceil(90 / bucket);
+  const bins = Array.from({ length: maxBin }, (_, i) => ({
+    from: i * bucket + 1,
+    to: (i + 1) * bucket,
+    count: 0,
+  }));
+  for (const p of pities) {
+    const idx = Math.min(maxBin - 1, Math.floor((p - 1) / bucket));
+    bins[idx].count += 1;
+  }
+  return {
+    bins,
+    total: pities.length,
+    avg: pities.length ? pities.reduce((a, b) => a + b, 0) / pities.length : null,
+  };
+}
+
+/**
+ * 每月抽數（分析頁時間長條）：以台北時間月份分桶，首末月之間缺月補 0，
+ * 讓時間軸連續。回傳 [{ month: 'YYYY-MM', count }] 舊到新。
+ */
+export function monthlyPulls(records) {
+  const byMonth = new Map();
+  for (const r of records || []) {
+    const m = toTaipeiTime(r.time).slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(m)) continue;
+    byMonth.set(m, (byMonth.get(m) || 0) + 1);
+  }
+  if (byMonth.size === 0) return [];
+  const months = [...byMonth.keys()].sort();
+  const [sy, sm] = months[0].split('-').map(Number);
+  const [ey, em] = months[months.length - 1].split('-').map(Number);
+  const out = [];
+  for (let y = sy, m = sm; y < ey || (y === ey && m <= em);) {
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    out.push({ month: key, count: byMonth.get(key) || 0 });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out;
+}
+
+/** 最歐一金（墊數最少）／最非一金（墊數最多），同墊數取最早一筆。 */
+export function extremeS(records, gameId, bannerIndex = null) {
+  const list = recentSList(records, gameId, bannerIndex, Number.MAX_SAFE_INTEGER);
+  if (list.length === 0) return { luckiest: null, unluckiest: null };
+  const byPityAsc = [...list].sort((a, b) => a.pity - b.pity || (a.date < b.date ? -1 : 1));
+  const byPityDesc = [...list].sort((a, b) => b.pity - a.pity || (a.date < b.date ? -1 : 1));
+  return { luckiest: byPityAsc[0], unluckiest: byPityDesc[0] };
 }

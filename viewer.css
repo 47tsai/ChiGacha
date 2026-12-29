@@ -482,3 +482,66 @@
   @media (prefers-reduced-motion: reduce) {
     .sidebar, .scrim { transition: none; }
   }
+
+  /* v1.1.0 改版：首頁儀表板／紀錄頁墊抽總覽＋最近出金牆／分析頁圖表。
+   * 照 chi-system §6B：密度收緊、卡片圓角 10px、計數即時算、不用大圖。 */
+  .guar { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: var(--chi-radius-full);
+    background: var(--chi-color-surface-sunken); color: var(--chi-color-text-secondary);
+    font-size: 11px; font-weight: var(--chi-font-weight-label); line-height: 18px; vertical-align: 1px; }
+  .guar.is-guar { background: var(--chi-color-warning-bg); color: var(--chi-color-warning-strong); }
+  .off-mark { color: var(--chi-color-danger-strong); font-weight: 700; font-size: 11px; }
+  .dash-bar { height: 8px; border-radius: 4px; background: var(--chi-color-surface-sunken);
+    border: 1px solid var(--chi-color-border-subtle); overflow: hidden; }
+  .dash-bar i { display: block; height: 100%; border-radius: 4px; background: var(--chi-color-success); }
+  .dash-bar i.warm { background: var(--chi-color-warning); }
+  .dash-bar i.hot { background: var(--chi-color-danger); }
+  .dash-pity { display: flex; gap: 14px; align-items: center; margin: 6px 0 10px; }
+  .dash-num { font-size: 36px; line-height: 1; font-weight: 800; color: var(--chi-color-gold); white-space: nowrap; }
+  .dash-num small { font-size: 15px; font-weight: 600; color: var(--chi-color-text-muted); }
+  .dash-meta { flex: 1; min-width: 0; }
+  .dash-lbl { font-size: 12px; color: var(--chi-color-text-muted); margin-bottom: 5px; }
+  .dash-sub { font-size: 12px; color: var(--chi-color-text-secondary); margin-top: 5px; }
+  .dash-recent { font-size: 13px; color: var(--chi-color-text-secondary);
+    border-top: 1px solid var(--chi-color-border-subtle); padding: 8px 0 2px; margin-bottom: 6px; }
+  .dash-recent b { color: var(--chi-color-text-primary); }
+  .pity-ov h3, .chart-card h3 { font-size: var(--chi-font-size-body-small); margin: 0 0 8px;
+    color: var(--chi-color-text-primary); font-weight: var(--chi-font-weight-card-title); }
+  .pity-ov h3 b, .chart-card h3 b { display: inline-block; margin-left: 4px; padding: 0 7px;
+    border-radius: var(--chi-radius-full); background: var(--chi-color-surface-sunken);
+    color: var(--chi-color-text-secondary); font-size: 11px; line-height: 18px; vertical-align: 1px; }
+  .pity-ov-row { padding: 7px 0; border-bottom: 1px solid var(--chi-color-border-subtle); }
+  .pity-ov-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pity-ov-head { display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: var(--chi-color-text-secondary); margin-bottom: 5px; }
+  .pity-ov-head b { font-size: 18px; color: var(--chi-color-gold); }
+  .pity-ov-head b small { font-size: 12px; color: var(--chi-color-text-muted); font-weight: 600; }
+  .pity-ov-sub { font-size: 11px; color: var(--chi-color-text-muted); margin-top: 4px; }
+  .recent-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 4px; }
+  .recent-item { text-align: center; min-width: 0; }
+  .recent-tile { position: relative; width: 44px; height: 44px; margin: 0 auto; border-radius: 8px;
+    background: var(--chi-color-warning-bg); border: 2px solid var(--chi-color-warning-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 700; color: var(--chi-color-warning-strong); }
+  .recent-tile .cnt { position: absolute; right: -5px; top: -7px; background: rgb(0 0 0 / .78); color: #fff;
+    font-size: 11px; padding: 0 5px; border-radius: 8px; line-height: 16px; font-weight: 700; }
+  .recent-tile .off-mark { position: absolute; left: -5px; bottom: -7px; background: var(--chi-color-surface);
+    border: 1px solid var(--chi-color-danger); border-radius: 50%; width: 17px; height: 17px;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .recent-name { font-size: 11px; color: var(--chi-color-text-secondary); margin-top: 5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .currency-note { font-size: 12px; color: var(--chi-color-text-muted); text-align: center; margin-top: 2px; }
+  .chart-note { font-size: 12px; color: var(--chi-color-text-muted); margin-top: 8px; }
+  .dist-chart { display: flex; gap: 4px; align-items: stretch; }
+  .dist-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  .dist-count { font-size: 11px; font-weight: 700; color: var(--chi-color-text-secondary); height: 16px; }
+  .dist-bar-wrap { width: 100%; height: 110px; display: flex; align-items: flex-end;
+    border-bottom: 1px solid var(--chi-color-border-strong); }
+  .dist-bar-wrap i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--chi-color-accent); }
+  .dist-lbl { font-size: 10px; color: var(--chi-color-text-muted); margin-top: 4px; white-space: nowrap; }
+  .month-chart { display: flex; flex-direction: column; gap: 3px; }
+  .month-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .month-lbl { flex: none; width: 58px; color: var(--chi-color-text-muted); font-variant-numeric: tabular-nums; }
+  .month-bar { flex: 1; height: 14px; border-radius: 4px; background: var(--chi-color-surface-sunken); overflow: hidden; }
+  .month-bar i { display: block; height: 100%; border-radius: 4px; background: var(--chi-color-accent); }
+  .month-row b { flex: none; width: 44px; text-align: right; color: var(--chi-color-text-primary);
+    font-variant-numeric: tabular-nums; }

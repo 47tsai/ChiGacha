@@ -17,6 +17,7 @@ import {
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats, sortRecordsDesc,
+  guaranteeState, recentSList, dashboardSummary, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
 } from './core.mjs';
 import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
 
@@ -1882,4 +1883,73 @@ test('守門：chi-system v2.1 釘版 9658866、tool+data 密度、金統計、�
   }
   // 深淺跟隨契約不動：主題 key 與 data-chi-theme 仍在（Android／Windows 殼靠它同步）
   assert.ok(readWeb('index.html').includes("localStorage.getItem('chi-theme-mode')"));
+});
+
+test('改版衍生統計：dashboard／最近出金／分布／月抽數／歐非（假資料）', () => {
+  // 原神 301：UP(10抽) → 歪(80抽) → 墊 5 抽；常駐 200 出一金 30 抽
+  const rec = (id, gt, rank, time, item = '1', name = '') =>
+    ({ id: String(id), gacha_type: gt, rank_type: rank, time, item_id: item, name });
+  const rows = [];
+  let id = 0;
+  const push = (gt, n, rankLast, day, item, name) => {
+    for (let i = 0; i < n; i++) {
+      id += 1;
+      // 時間隨 id 單調遞增（每抽 +1 分鐘），排序才與抽序一致
+      const t = new Date(Date.UTC(2026, 0, day) + id * 60000).toISOString().slice(0, 19).replace('T', ' ');
+      rows.push(rec(id, gt, i === n - 1 ? rankLast : '3', t, item, name));
+    }
+  };
+  push('301', 10, '5', 1, '100', '甲');   // UP
+  push('301', 80, '5', 2, '999', '乙');   // 歪
+  push('301', 5, '3', 3, '1');            // 現墊 5
+  push('200', 30, '5', 4, '200', '丙');   // 常駐金（時間最新）
+  const banners = { hk4e: [{ type: 301, start: '2025-01-01 00:00:00', up: ['100'] }] };
+  const idx = buildBannerIndex(banners);
+  assert.equal(guaranteeState(rows, 'hk4e', idx, '301'), true, '上一金歪 → 大保底');
+  assert.equal(guaranteeState(rows, 'hk4e', null, '301'), null, '沒卡池表判定不了');
+  const dash = dashboardSummary(rows, 'hk4e', idx);
+  assert.equal(dash.char.pity, 5);
+  assert.equal(dash.char.hard, 90);
+  assert.equal(dash.char.guaranteed, true);
+  assert.equal(dash.weapon.pity, 0);
+  assert.equal(dash.recent.name, '丙');
+  assert.equal(dash.recent.pity, 30);
+  const recent = recentSList(rows, 'hk4e', idx, 10);
+  assert.deepEqual(recent.map((r) => [r.name, r.pity, r.cls]),
+    [['丙', 30, null], ['乙', 80, 'off'], ['甲', 10, 'up']]);
+  const dist = pityDistribution(rows, 'hk4e');
+  assert.equal(dist.total, 3);
+  assert.equal(dist.bins[0].count, 1, '1–10 桶');
+  assert.equal(dist.bins[2].count, 1, '21–30 桶');
+  assert.equal(dist.bins[7].count, 1, '71–80 桶');
+  assert.equal(dist.avg, 40);
+  const monthly = monthlyPulls(rows);
+  assert.equal(monthly.length, 1);
+  assert.equal(monthly[0].count, rows.length);
+  const ex = extremeS(rows, 'hk4e', idx);
+  assert.equal(ex.luckiest.name, '甲');
+  assert.equal(ex.unluckiest.name, '乙');
+  assert.equal(PULL_CURRENCY.hk4e.per, 160);
+  assert.equal(PULL_CURRENCY.ww.name, '星聲');
+});
+
+test('改版衍生統計：真實四遊戲 dashboard 與 summarize 交叉一致', () => {
+  const banners = JSON.parse(readWeb('banners.json'));
+  const idx = buildBannerIndex(banners);
+  for (const [file, game, charPool] of [
+    ['data-genshin.json', 'hk4e', '301'], ['data-hsr.json', 'hkrpg', '11'],
+    ['data-zzz.json', 'nap', '2001'], ['data-ww.json', 'ww', '1'],
+  ]) {
+    const parsed = parseImportFile(readWeb(file), file, game);
+    const sum = summarize(parsed.records, game);
+    const dash = dashboardSummary(parsed.records, game, idx);
+    assert.equal(dash.char.pool, charPool, `${game} 角色主池`);
+    assert.equal(dash.char.pity, poolStats(sum.byPool, charPool).pity, `${game} 現墊與 summarize 一致`);
+    assert.ok(dash.recent && dash.recent.pity >= 1, `${game} 最近出金存在`);
+    const dist = pityDistribution(parsed.records, game);
+    assert.equal(dist.total, sum.s, `${game} 分布總數＝S 總數`);
+    assert.equal(dist.bins.reduce((a, b) => a + b.count, 0), sum.s);
+    const monthly = monthlyPulls(parsed.records);
+    assert.equal(monthly.reduce((a, m) => a + m.count, 0), sum.total, `${game} 月抽數合計＝總抽數`);
+  }
 });

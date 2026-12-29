@@ -5,10 +5,10 @@ import {
   GAMES, summarize, sPulls, poolLabel, pityInfo, barPct,
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
-  orderedPools, poolStats,
-} from './core.mjs?v=1.0.10';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.0.10';
-import { renderSidebar } from './sidebar.mjs?v=1.0.10';
+  orderedPools, poolStats, recentSList, guaranteeState,
+} from './core.mjs?v=1.1.0';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.0';
+import { renderSidebar } from './sidebar.mjs?v=1.1.0';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -269,9 +269,40 @@ function renderAll() {
   const wallLimited = wallSection(d.records, '限定 S', [...LIMITED_SET]);
   const wallPerm = wallSection(d.records, '常駐 S', pools.filter((p) => !LIMITED_SET.has(p)));
 
+  // 頂部墊抽總覽（v1.1.0）：有紀錄的池逐列進度條（墊抽／保底上限），
+  // 距保底與軟保底小字；限定主池標大小保底。池子長條圖在右欄往下，不動。
+  const pityRows = pools
+    .filter((p) => poolStats(sum.byPool, p).count > 0)
+    .map((p) => {
+      const ps = poolStats(sum.byPool, p);
+      const info = pityInfo(GAME, p);
+      const pct = info ? Math.min(100, (ps.pity / info.hard) * 100) : 0;
+      const guar = LIMITED_SET.has(p) ? guaranteeState(d.records, GAME, state.bannerIndex, p) : null;
+      const softNote = !info ? ''
+        : ps.pity >= info.soft ? '已進軟保底區'
+        : `距軟保底約 ${info.soft - ps.pity} 抽`;
+      return `<div class="pity-ov-row">
+        <div class="pity-ov-head"><span>${esc(poolLabel(GAME, p))}${guar == null ? '' : ` <span class="guar ${guar ? 'is-guar' : ''}">${guar ? '大保底' : '小保底'}</span>`}</span><b>${ps.pity}<small>/${info?.hard ?? '—'}</small></b></div>
+        <div class="dash-bar" role="img" aria-label="${esc(poolLabel(GAME, p))}已墊 ${ps.pity} 抽，保底 ${info?.hard ?? '—'} 抽"><i class="${barClass(info, ps.pity)}" style="width:${pct}%"></i></div>
+        <div class="pity-ov-sub">${info ? `距保底 ${Math.max(0, info.hard - ps.pity)} 抽 · ${softNote}` : ''}</div>
+      </div>`;
+    }).join('');
+
+  // 最近出金牆（v1.1.0）：最近 10 次 S，文字磚＋抽數角標，歪的加小標記；
+  // 角色圖示先不做（外部依賴），名稱靠 metadata 補。
+  const recentWall = recentSList(d.records, GAME, state.bannerIndex, 10).map((r) => {
+    const name = r.name || metaOf(r.item_id)?.name || `#${r.item_id}`;
+    return `<div class="recent-item" title="${esc(name)} · ${r.pity}抽 · ${esc(r.poolLabel)} · ${esc(r.date)}">
+      <div class="recent-tile">${esc(name.slice(0, 1))}<span class="cnt">${r.pity}</span>${r.cls === 'off' ? '<span class="off-mark">歪</span>' : ''}</div>
+      <div class="recent-name">${esc(name)}</div>
+    </div>`;
+  }).join('');
+
   app.innerHTML = `
   <div class="viewer-cols">
     <div class="viewer-side">
+      <div class="card pity-ov"><h3>目前墊抽</h3>${pityRows}</div>
+      <div class="card wall"><h3>最近出金</h3><div class="recent-grid">${recentWall}</div></div>
       <div class="card">
         <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${esc(luckTitle(lim.char.upAvg, GAME))}</span>${(GAME === 'hk4e' || GAME === 'nap') ? '<button class="primary sync-btn" id="syncNowBtn" type="button">立刻同步</button>' : ''}</div>
         ${d.updatedAt ? `<div class="updated-at">資料更新 ${fmtUpdatedAt(d.updatedAt)}</div>` : ''}

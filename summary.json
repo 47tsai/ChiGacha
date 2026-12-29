@@ -1,33 +1,141 @@
 {
-  "generatedAt": 1798529469,
+  "generatedAt": 1798533181,
   "games": {
     "hk4e": {
       "uidMasked": "888****815",
       "total": 1949,
       "s": 29,
       "avgPity": 67.20689655172414,
-      "updatedAt": 1797962408
+      "updatedAt": 1797962408,
+      "dashboard": {
+        "char": {
+          "pool": "301",
+          "label": "角色活動",
+          "pity": 53,
+          "hard": 90,
+          "soft": 74,
+          "guaranteed": false
+        },
+        "weapon": {
+          "pool": "302",
+          "label": "武器活動",
+          "pity": 0,
+          "hard": 80,
+          "soft": 64,
+          "guaranteed": false
+        },
+        "recent": {
+          "name": "安娜絲塔夏",
+          "item_id": "10000149",
+          "pool": "301",
+          "poolLabel": "角色活動",
+          "pity": 79,
+          "date": "2026-12-16",
+          "cls": "up"
+        }
+      }
     },
     "hkrpg": {
       "uidMasked": "828****901",
       "total": 3477,
       "s": 55,
       "avgPity": 63.21818181818182,
-      "updatedAt": 1797307455
+      "updatedAt": 1797307455,
+      "dashboard": {
+        "char": {
+          "pool": "11",
+          "label": "角色活動",
+          "pity": 0,
+          "hard": 90,
+          "soft": 74,
+          "guaranteed": false
+        },
+        "weapon": {
+          "pool": "12",
+          "label": "光錐活動",
+          "pity": 60,
+          "hard": 80,
+          "soft": 64,
+          "guaranteed": true
+        },
+        "recent": {
+          "name": "星神★阿哈",
+          "item_id": "1511",
+          "pool": "11",
+          "poolLabel": "角色活動",
+          "pity": 80,
+          "date": "2026-11-11",
+          "cls": "up"
+        }
+      }
     },
     "nap": {
       "uidMasked": "130****179",
       "total": 3495,
       "s": 59,
       "avgPity": 59.23728813559322,
-      "updatedAt": 1798286411
+      "updatedAt": 1798286411,
+      "dashboard": {
+        "char": {
+          "pool": "2001",
+          "label": "獨家",
+          "pity": 6,
+          "hard": 90,
+          "soft": 74,
+          "guaranteed": false
+        },
+        "weapon": {
+          "pool": "2002",
+          "label": "音擎",
+          "pity": 7,
+          "hard": 80,
+          "soft": 64,
+          "guaranteed": false
+        },
+        "recent": {
+          "name": "超極傑克",
+          "item_id": "54022",
+          "pool": "3001",
+          "poolLabel": "邦布",
+          "pity": 69,
+          "date": "2026-12-02",
+          "cls": null
+        }
+      }
     },
     "ww": {
       "uidMasked": "700****763",
       "total": 1442,
       "s": 23,
       "avgPity": 62.69565217391305,
-      "updatedAt": 1796534415
+      "updatedAt": 1796534415,
+      "dashboard": {
+        "char": {
+          "pool": "1",
+          "label": "限定共鳴者",
+          "pity": 27,
+          "hard": 80,
+          "soft": 64,
+          "guaranteed": false
+        },
+        "weapon": {
+          "pool": "2",
+          "label": "限定武器",
+          "pity": 19,
+          "hard": 80,
+          "soft": 64,
+          "guaranteed": false
+        },
+        "recent": {
+          "name": "露西",
+          "item_id": "1511",
+          "pool": "10",
+          "poolLabel": "聯動角色",
+          "pity": 72,
+          "date": "2026-06-21",
+          "cls": "unknown"
+        }
+      }
     }
   }
 }
