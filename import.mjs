@@ -4,9 +4,9 @@ import {
   GAMES, parseGachaUrl, fetchAllPools, mergeRecords, parseImportFile,
   poolLabel, pushSync,
   parseWwConveneUrl, fetchWwPools, assignWwRecordIds,
-} from './core.mjs?v=1.0.6';
-import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.0.6';
-import { renderSidebar } from './sidebar.mjs?v=1.0.6';
+} from './core.mjs?v=1.0.7';
+import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.0.7';
+import { renderSidebar } from './sidebar.mjs?v=1.0.7';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
