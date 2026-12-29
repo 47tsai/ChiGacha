@@ -1,4 +1,4 @@
-// ChiGacha core-shared — core 拆分（v1.1.6）後的共用小工具：id 比較與紀錄排序。
+// ChiGacha core-shared — core 拆分（v1.1.7）後的共用小工具：id 比較與紀錄排序。
 // 統計／紀錄／抓取／匯出模組共用，避免各複製一份。行為與原 core.mjs 完全一致。
 
 export function compareIdDesc(a, b) {

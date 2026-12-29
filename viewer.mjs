@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core-stats.mjs?v=1.1.6';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.6';
-import { renderSidebar } from './sidebar.mjs?v=1.1.6';
+} from './core-stats.mjs?v=1.1.7';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt } from './common.mjs?v=1.1.7';
+import { renderSidebar } from './sidebar.mjs?v=1.1.7';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -280,6 +280,8 @@ function renderAll() {
   // 墊抽總覽（v1.1.2，v1.1.4 起排在統計大面板之後）：有紀錄的池逐列進度條（墊抽／保底上限），
   // 距保底與軟保底小字；限定主池標大小保底。池子長條圖在右欄往下，不動。
   const pityRows = pools
+    // 原神千星奇遇（1000）不列入目前墊抽（齊定案）；紀錄與長條圖分頁仍保留
+    .filter((p) => !(GAME === 'hk4e' && p === '1000'))
     .filter((p) => poolStats(sum.byPool, p).count > 0)
     .map((p) => {
       const ps = poolStats(sum.byPool, p);

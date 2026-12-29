@@ -1,5 +1,5 @@
 // ChiGacha core — 三端共用核心邏輯（純 JS、無 DOM、無依賴）
-// v1.1.6 拆分：實作依用途拆到 core-shared／core-stats／core-records／
+// v1.1.7 拆分：實作依用途拆到 core-shared／core-stats／core-records／
 // core-fetch／core-export，站內各頁只載需要的模組；本檔保留為 facade，
 // re-export 全部公開 API，舊 import 路徑（測試、Android／Windows 殼、
 // summary 產生工具）不變。函式行為與拆分前逐字一致，未改統計定義、
@@ -28,9 +28,9 @@
 // 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用，
 // 只在 core-export 載入）。
 
-export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.6';
-export { sortRecordsDesc } from './core-shared.mjs?v=1.1.6';
-export * from './core-stats.mjs?v=1.1.6';
-export * from './core-records.mjs?v=1.1.6';
-export * from './core-fetch.mjs?v=1.1.6';
-export * from './core-export.mjs?v=1.1.6';
+export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.7';
+export { sortRecordsDesc } from './core-shared.mjs?v=1.1.7';
+export * from './core-stats.mjs?v=1.1.7';
+export * from './core-records.mjs?v=1.1.7';
+export * from './core-fetch.mjs?v=1.1.7';
+export * from './core-export.mjs?v=1.1.7';

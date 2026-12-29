@@ -1,11 +1,11 @@
-// ChiGacha core-stats — 統計與顯示判定（v1.1.6 從 core.mjs 拆出）。
+// ChiGacha core-stats — 統計與顯示判定（v1.1.7 從 core.mjs 拆出）。
 // 紀錄頁／分析頁／設定頁只載這支＋core-records，不再吞匯出格式表（paimon／
 // WuWaTracker／rng.moe／Star Rail Station）與連結抓取邏輯。
 // 統計定義與原 core.mjs 逐字一致，未改任何算法。
-import { GAMES } from './games-meta.mjs?v=1.1.6';
-import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.6';
-import { parseImportFile } from './core-records.mjs?v=1.1.6';
-export { GAMES } from './games-meta.mjs?v=1.1.6';
+import { GAMES } from './games-meta.mjs?v=1.1.7';
+import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.7';
+import { parseImportFile } from './core-records.mjs?v=1.1.7';
+export { GAMES } from './games-meta.mjs?v=1.1.7';
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */
 export function summarize(records, gameId = null) {

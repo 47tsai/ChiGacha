@@ -21,12 +21,12 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=1.1.6">
-<link rel="modulepreload" href="./common.mjs?v=1.1.6">
-<link rel="modulepreload" href="./sidebar.mjs?v=1.1.6">
-<link rel="modulepreload" href="./games-meta.mjs?v=1.1.6">
-<link rel="modulepreload" href="./game-icons.mjs?v=1.1.6">
-<link rel="modulepreload" href="./theme.mjs?v=1.1.6">
+<link rel="stylesheet" href="./viewer.css?v=1.1.7">
+<link rel="modulepreload" href="./common.mjs?v=1.1.7">
+<link rel="modulepreload" href="./sidebar.mjs?v=1.1.7">
+<link rel="modulepreload" href="./games-meta.mjs?v=1.1.7">
+<link rel="modulepreload" href="./game-icons.mjs?v=1.1.7">
+<link rel="modulepreload" href="./theme.mjs?v=1.1.7">
 </head>
 <body>
 <div class="layout">
@@ -45,10 +45,10 @@
   </main>
 </div>
 <script type="module">
-import { GAMES } from './games-meta.mjs?v=1.1.6';
-import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt } from './common.mjs?v=1.1.6';
-import { renderSidebar } from './sidebar.mjs?v=1.1.6';
-import { GAME_ICONS } from './game-icons.mjs?v=1.1.6';
+import { GAMES } from './games-meta.mjs?v=1.1.7';
+import { loadManifest, esc, fmt, maskUid, syncKey, syncUrl, NO_CACHE, loadSummary, fmtUpdatedAt } from './common.mjs?v=1.1.7';
+import { renderSidebar } from './sidebar.mjs?v=1.1.7';
+import { GAME_ICONS } from './game-icons.mjs?v=1.1.7';
 
 renderSidebar(null, 'home');
 
@@ -76,7 +76,7 @@ async function load(fresh = false) {
         const text = await res.text();
         // summary 缺失／剛同步才需要 core-stats 算摘要，平常首頁不載；
         // dashboard 要 banners 判大小保底、metadata 補最近出金名稱，一併抓
-        const { summarizeGame } = await import('./core-stats.mjs?v=1.1.6');
+        const { summarizeGame } = await import('./core-stats.mjs?v=1.1.7');
         const [banners, metadata] = await Promise.all([
           fetch('./banners.json', NO_CACHE).then((r) => (r.ok ? r.json() : null)).catch(() => null),
           g.meta ? fetch(g.meta, NO_CACHE).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
