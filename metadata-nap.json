@@ -391,6 +391,12 @@
       "type": "agent",
       "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1661.png"
     },
+    "1671": {
+      "name": "塞西莉亞",
+      "rank": 5,
+      "type": "agent",
+      "icon": "https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_square_avatar/role_square_avatar_1671.png"
+    },
     "2011": {
       "name": "哲",
       "rank": 3,
@@ -1038,6 +1044,12 @@
       "rank": 5,
       "type": "wengine",
       "icon": "https://enka.network/ui/zzz/Weapon_S_1661.png"
+    },
+    "14167": {
+      "name": null,
+      "rank": 5,
+      "type": "wengine",
+      "icon": "https://fastcdn.hoyoverse.com/static-resource-v2/2026/12/23/c944f0e003079f5a8abf8266d7f09696_7128483704330216165.png"
     },
     "50001": {
       "name": "伊埃斯",
