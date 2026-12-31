@@ -20,6 +20,7 @@ import {
   guaranteeState, recentSList, dashboardSummary, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
 } from './core.mjs';
 import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
+import { effectiveTheme, THEME_SYSTEM_EFFECTIVE_KEY } from './theme.mjs';
 
 const readWeb = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 
@@ -1874,7 +1875,7 @@ test('守門：chi-system v2.2 釘版 7d7b85f、tool+data 密度、金統計、�
   assert.ok(css.includes('button:active:not(:disabled) { transform: scale(.97); }'), '按鈕回彈須在');
   assert.ok(readWeb('chi-system/motion.js').includes('ChiNumber'), 'vendored motion.js 須在');
   for (const page of ['index.html', 'hk4e.html', 'analysis.html']) {
-    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.8'), `${page} 須載 motion.js`);
+    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.9'), `${page} 須載 motion.js`);
   }
   assert.ok(!css.includes('clip-path'), '按鈕小圓角 6px，不留切角 clip-path（齊 2026-12-27 定案 E）');
   assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
@@ -1960,4 +1961,42 @@ test('改版衍生統計：真實四遊戲 dashboard 與 summarize 交叉一致'
     const monthly = monthlyPulls(parsed.records);
     assert.equal(monthly.reduce((a, m) => a + m.count, 0), sum.total, `${game} 月抽數合計＝總抽數`);
   }
+});
+
+test('主題覆寫契約：殼有效亮度優先於 matchMedia，手動淺／深不受覆寫影響', () => {
+  assert.equal(THEME_SYSTEM_EFFECTIVE_KEY, 'chi-theme-system-effective');
+  // WebView 情境：matchMedia 恆 dark，殼說系統淺色 → 淺色（2026-12-31 齊實測 bug）
+  assert.equal(effectiveTheme('system', { override: 'light', prefersDark: true }), 'light');
+  assert.equal(effectiveTheme('system', { override: 'dark', prefersDark: false }), 'dark');
+  // 一般瀏覽器沒有覆寫值：照 matchMedia
+  assert.equal(effectiveTheme('system', { override: null, prefersDark: true }), 'dark');
+  assert.equal(effectiveTheme('system', { override: null, prefersDark: false }), 'light');
+  assert.equal(effectiveTheme('system', {}), 'light');
+  // 覆寫值不合法視同沒有
+  assert.equal(effectiveTheme('system', { override: 'bogus', prefersDark: true }), 'dark');
+  // 手動模式不被覆寫值左右
+  assert.equal(effectiveTheme('light', { override: 'dark', prefersDark: true }), 'light');
+  assert.equal(effectiveTheme('dark', { override: 'light', prefersDark: false }), 'dark');
+  // 各頁 head 同步腳本與 theme.mjs 都要吃覆寫值（注入與 initTheme 誰先誰後都一致）
+  for (const page of ['index.html', 'hk4e.html', 'hkrpg.html', 'nap.html', 'ww.html',
+    'analysis.html', 'import.html', 'export.html', 'settings.html']) {
+    assert.ok(readWeb(page).includes("localStorage.getItem('chi-theme-system-effective')"),
+      `${page} head 須讀殼覆寫值`);
+  }
+  assert.ok(readWeb('theme.mjs').includes('THEME_SYSTEM_EFFECTIVE_KEY'));
+});
+
+test('autoSync 無金鑰明講未同步；確認彈窗不用原生 window.confirm', () => {
+  const imp = readWeb('import.mjs');
+  assert.ok(imp.includes('未同步：還沒填同步金鑰'), 'autoSync 無金鑰須明講未同步');
+  assert.ok(!imp.includes("if (!syncKey()) return '';"), 'autoSync 不能再靜默跳過');
+  // 手動按同步按鈕的既有警告保留
+  assert.ok(imp.includes('還沒填同步金鑰：請先到設定頁填，填完讀取／匯入會自動同步。'));
+  for (const f of ['import.mjs', 'settings.mjs']) {
+    assert.ok(!readWeb(f).includes('window.confirm('), `${f} 不用原生 confirm`);
+    assert.ok(readWeb(f).includes('confirmDialog'), `${f} 用自製確認彈窗`);
+  }
+  const confirm = readWeb('confirm.mjs');
+  assert.ok(confirm.includes("role', 'alertdialog'") || confirm.includes('alertdialog'));
+  assert.ok(readWeb('viewer.css').includes('.confirm-backdrop'), '彈窗樣式須在 viewer.css');
 });

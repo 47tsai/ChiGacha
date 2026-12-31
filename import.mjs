@@ -1,11 +1,12 @@
 // ChiGacha 匯入頁（四遊戲共用一頁，頁內切換遊戲）：匯入檔案、貼連結讀取、同步到 GitHub。
 // 分析在 analysis 頁、匯出／恢復在 export 頁、設定在 settings 頁，分工見 README。
-import { GAMES } from './games-meta.mjs?v=1.1.8';
-import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.8';
-import { mergeRecords, parseImportFile, pushSync } from './core-records.mjs?v=1.1.8';
-import { poolLabel } from './core-stats.mjs?v=1.1.8';
-import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.8';
-import { renderSidebar } from './sidebar.mjs?v=1.1.8';
+import { GAMES } from './games-meta.mjs?v=1.1.9';
+import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.9';
+import { mergeRecords, parseImportFile, pushSync } from './core-records.mjs?v=1.1.9';
+import { poolLabel } from './core-stats.mjs?v=1.1.9';
+import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.9';
+import { renderSidebar } from './sidebar.mjs?v=1.1.9';
+import { confirmDialog } from './confirm.mjs?v=1.1.9';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -21,7 +22,8 @@ function say(msg, ok = true) { ioMsg.textContent = msg; ioMsg.className = 'msg '
 
 /** 有填同步金鑰就把目前紀錄推上 GitHub（merge 只增不刪）；回傳給使用者看的一句話。 */
 async function autoSync(mode = 'merge') {
-  if (!syncKey()) return '';
+  // 沒填金鑰要明講未同步，不能靜默跳過讓使用者以為已同步（2026-12-31 齊實測踩到）
+  if (!syncKey()) return '；未同步：還沒填同步金鑰（到設定頁填，填完讀取／匯入會自動同步）';
   try {
     const r = await pushSync((u, o) => fetch(u, o), {
       syncUrl: syncUrl(), key: syncKey(), gameId: GAME,
@@ -43,7 +45,8 @@ async function importText(text, filename) {
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
     const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
-    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}${await autoSync()}`);
+    const syncMsg = await autoSync();
+    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
   } catch (e) {
     say(`匯入失敗：${e.message}`, false);
   }
@@ -108,7 +111,8 @@ $('#fetchBtn')?.addEventListener('click', async () => {
     const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${await autoSync()}`);
+    const syncMsg = await autoSync();
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }
@@ -150,7 +154,8 @@ async function fetchWwLink(rawUrl, proxy) {
     const { merged, added, skipped, uid } = mergeRecords(cur.records, withIds, cur.uid);
     state.bundle = { ...cur, uid, records: merged, imported: true };
     saveLocal(GAME, state.bundle);
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${await autoSync()}`);
+    const syncMsg = await autoSync();
+    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }
@@ -160,14 +165,14 @@ $('#syncBtn')?.addEventListener('click', async () => {
   if (!syncKey()) { say('還沒填同步金鑰：請先到設定頁填，填完讀取／匯入會自動同步。', false); return; }
   say('同步中…');
   const msg = await autoSync();
-  say(msg.replace(/^；/, ''), !msg.includes('同步失敗'));
+  say(msg.replace(/^；/, ''), !/未同步|同步失敗/.test(msg));
 });
 $('#syncOverwriteBtn')?.addEventListener('click', async () => {
   if (!syncKey()) { say('還沒填同步金鑰：請先到設定頁填。', false); return; }
-  if (!window.confirm('以這台裝置的紀錄覆蓋 GitHub 上的資料？手動修正／刪除紀錄時才用，平常同步請按「同步到 GitHub」。')) return;
+  if (!await confirmDialog('以這台裝置的紀錄覆蓋 GitHub 上的資料？手動修正／刪除紀錄時才用，平常同步請按「同步到 GitHub」。')) return;
   say('覆蓋同步中…');
   const msg = await autoSync('overwrite');
-  say(msg.replace(/^；/, ''), !msg.includes('同步失敗'));
+  say(msg.replace(/^；/, ''), !/未同步|同步失敗/.test(msg));
 });
 Promise.all([loadGameBundle(GAME, { banners: false }), renderSidebar(GAME, 'import')])
   .then(([bundle]) => {

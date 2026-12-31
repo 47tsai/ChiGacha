@@ -1,9 +1,9 @@
 // ChiGacha core-export — 第三方格式匯出（v1.1.7 從 core.mjs 拆出）。
 // UIGF／CSV／paimon.moe／WuWaTracker／rng.moe／Star Rail Station 格式表都在這裡，
 // 只有匯出頁載入。格式與檔名與原 core.mjs 逐字一致。
-import { compressToUTF16 } from './lz-string.mjs?v=1.1.8';
-import { sortRecordsDesc } from './core-shared.mjs?v=1.1.8';
-import { toTaipeiTime, classifyLimitedPull } from './core-stats.mjs?v=1.1.8';
+import { compressToUTF16 } from './lz-string.mjs?v=1.1.9';
+import { sortRecordsDesc } from './core-shared.mjs?v=1.1.9';
+import { toTaipeiTime, classifyLimitedPull } from './core-stats.mjs?v=1.1.9';
 
 /** 匯出 UIGF v4.0（多帳號合併格式的單帳號版，與齊的實檔同結構）。 */
 export function exportUigfV4(records, uid, lang = 'zh-tw') {

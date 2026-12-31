@@ -577,3 +577,13 @@
   .month-bar i { display: block; height: 100%; border-radius: 4px; background: var(--chi-color-accent); }
   .month-row b { flex: none; width: 44px; text-align: right; color: var(--chi-color-text-primary);
     font-variant-numeric: tabular-nums; }
+
+/* 自製確認彈窗（confirm.mjs）：取代原生 window.confirm，色票走 token、深淺色自動 */
+.confirm-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .45);
+  display: flex; align-items: center; justify-content: center; padding: 20px; }
+.confirm-box { background: var(--chi-color-surface); color: var(--chi-color-text-primary);
+  border: 1px solid var(--chi-color-border-strong); border-radius: var(--chi-radius-md);
+  box-shadow: 0 8px 32px rgb(0 0 0 / .28); width: 100%; max-width: 400px; padding: 20px; }
+.confirm-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; }
+.confirm-row { display: flex; gap: 10px; justify-content: flex-end; }
+.confirm-row button { min-width: 88px; }

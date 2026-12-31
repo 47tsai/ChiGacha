@@ -10,8 +10,12 @@
   (function () {
     try {
       var mode = localStorage.getItem('chi-theme-mode') || 'system';
+      // 殼（Android App）算好的系統有效亮度覆寫值優先：WebView 的 matchMedia 不跟系統（恆 dark），
+      // 一般瀏覽器沒有這個值，照舊用 matchMedia。
+      var shellEff = localStorage.getItem('chi-theme-system-effective');
       var eff = mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        : (shellEff === 'dark' || shellEff === 'light' ? shellEff
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
       document.documentElement.setAttribute('data-chi-theme', eff);
       if (localStorage.getItem('chigacha-sidebar-collapsed') === '1') {
         document.documentElement.classList.add('side-collapsed');
@@ -21,20 +25,20 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="./viewer.css?v=1.1.8">
-<script src="./chi-system/motion.js?v=1.1.8"></script>
+<link rel="stylesheet" href="./viewer.css?v=1.1.9">
+<script src="./chi-system/motion.js?v=1.1.9"></script>
 <link rel="preconnect" href="https://act-webstatic.hoyoverse.com" crossorigin>
 <link rel="preconnect" href="https://enka.network" crossorigin>
 <link rel="preconnect" href="https://static.nanoka.cc" crossorigin>
-<link rel="modulepreload" href="./viewer.mjs?v=1.1.8">
-<link rel="modulepreload" href="./core-stats.mjs?v=1.1.8">
-<link rel="modulepreload" href="./core-records.mjs?v=1.1.8">
-<link rel="modulepreload" href="./core-shared.mjs?v=1.1.8">
-<link rel="modulepreload" href="./common.mjs?v=1.1.8">
-<link rel="modulepreload" href="./sidebar.mjs?v=1.1.8">
-<link rel="modulepreload" href="./games-meta.mjs?v=1.1.8">
-<link rel="modulepreload" href="./game-icons.mjs?v=1.1.8">
-<link rel="modulepreload" href="./theme.mjs?v=1.1.8">
+<link rel="modulepreload" href="./viewer.mjs?v=1.1.9">
+<link rel="modulepreload" href="./core-stats.mjs?v=1.1.9">
+<link rel="modulepreload" href="./core-records.mjs?v=1.1.9">
+<link rel="modulepreload" href="./core-shared.mjs?v=1.1.9">
+<link rel="modulepreload" href="./common.mjs?v=1.1.9">
+<link rel="modulepreload" href="./sidebar.mjs?v=1.1.9">
+<link rel="modulepreload" href="./games-meta.mjs?v=1.1.9">
+<link rel="modulepreload" href="./game-icons.mjs?v=1.1.9">
+<link rel="modulepreload" href="./theme.mjs?v=1.1.9">
 </head>
 <body>
 <div class="layout">
@@ -53,6 +57,6 @@
   </main>
 </div>
 <script>window.CHIGACHA_GAME = 'nap';</script>
-<script type="module" src="./viewer.mjs?v=1.1.8"></script>
+<script type="module" src="./viewer.mjs?v=1.1.9"></script>
 </body>
 </html>
