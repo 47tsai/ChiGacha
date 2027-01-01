@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798761628,
+  "generatedAt": 1798783222,
   "games": {
     "hk4e": {
       "uidMasked": "888****815",
@@ -71,10 +71,10 @@
     },
     "nap": {
       "uidMasked": "130****179",
-      "total": 3495,
-      "s": 59,
-      "avgPity": 59.23728813559322,
-      "updatedAt": 1798286411,
+      "total": 3501,
+      "s": 60,
+      "avgPity": 58.35,
+      "updatedAt": 1798783212,
       "dashboard": {
         "char": {
           "pool": "2001",
@@ -93,12 +93,12 @@
           "guaranteed": false
         },
         "recent": {
-          "name": "超極傑克",
-          "item_id": "54022",
-          "pool": "3001",
-          "poolLabel": "邦布",
+          "name": "啜泣搖籃",
+          "item_id": "14121",
+          "pool": "2003",
+          "poolLabel": "常駐",
           "pity": 69,
-          "date": "2026-12-02",
+          "date": "2027-01-01",
           "cls": null
         }
       }
