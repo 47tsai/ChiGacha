@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798783222,
+  "generatedAt": 1798826424,
   "games": {
     "hk4e": {
       "uidMasked": "888****815",
@@ -71,18 +71,18 @@
     },
     "nap": {
       "uidMasked": "130****179",
-      "total": 3501,
-      "s": 60,
-      "avgPity": 58.35,
-      "updatedAt": 1798783212,
+      "total": 3574,
+      "s": 61,
+      "avgPity": 58.59016393442623,
+      "updatedAt": 1798826413,
       "dashboard": {
         "char": {
           "pool": "2001",
           "label": "獨家",
-          "pity": 6,
+          "pity": 0,
           "hard": 90,
           "soft": 74,
-          "guaranteed": false
+          "guaranteed": true
         },
         "weapon": {
           "pool": "2002",
@@ -93,13 +93,13 @@
           "guaranteed": false
         },
         "recent": {
-          "name": "啜泣搖籃",
-          "item_id": "14121",
-          "pool": "2003",
-          "poolLabel": "常駐",
-          "pity": 69,
-          "date": "2027-01-01",
-          "cls": null
+          "name": "朱鳶",
+          "item_id": "1241",
+          "pool": "2001",
+          "poolLabel": "獨家",
+          "pity": 78,
+          "date": "2027-01-02",
+          "cls": "off"
         }
       }
     },
