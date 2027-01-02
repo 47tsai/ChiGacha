@@ -28,9 +28,9 @@
 // 唯一依賴是同目錄內嵌的 lz-string.mjs（Star Rail Station .dat 的壓縮格式用，
 // 只在 core-export 載入）。
 
-export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.9';
-export { sortRecordsDesc } from './core-shared.mjs?v=1.1.9';
-export * from './core-stats.mjs?v=1.1.9';
-export * from './core-records.mjs?v=1.1.9';
-export * from './core-fetch.mjs?v=1.1.9';
-export * from './core-export.mjs?v=1.1.9';
+export { GAMES, DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.10';
+export { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
+export * from './core-stats.mjs?v=1.1.10';
+export * from './core-records.mjs?v=1.1.10';
+export * from './core-fetch.mjs?v=1.1.10';
+export * from './core-export.mjs?v=1.1.10';

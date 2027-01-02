@@ -2,10 +2,10 @@
 // 紀錄頁／分析頁／設定頁只載這支＋core-records，不再吞匯出格式表（paimon／
 // WuWaTracker／rng.moe／Star Rail Station）與連結抓取邏輯。
 // 統計定義與原 core.mjs 逐字一致，未改任何算法。
-import { GAMES } from './games-meta.mjs?v=1.1.9';
-import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.9';
-import { parseImportFile } from './core-records.mjs?v=1.1.9';
-export { GAMES } from './games-meta.mjs?v=1.1.9';
+import { GAMES } from './games-meta.mjs?v=1.1.10';
+import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
+import { parseImportFile } from './core-records.mjs?v=1.1.10';
+export { GAMES } from './games-meta.mjs?v=1.1.10';
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */
 export function summarize(records, gameId = null) {
@@ -120,6 +120,58 @@ export const BAR_FULL_PULLS = 90;
 /** 條長百分比：墊數／90；超過滿條不超出 100%。 */
 export function barPct(pity) {
   return Math.min(100, (pity / BAR_FULL_PULLS) * 100);
+}
+
+// 總花費顯示（齊 2027-01-02 定案）：只是顯示切換，不改紀錄與統計。
+// 歪＋大保底合併成一條時總抽數可達兩倍保底，滿條改 180 抽（2×90），
+// 同池所有列同刻度才比得出貴便宜；一般模式刻度不變。
+export const TOTAL_COST_BAR_FULL_PULLS = BAR_FULL_PULLS * 2;
+
+/** 總花費模式條長百分比：總抽數／180；超過滿條不超出 100%。 */
+export function totalCostBarPct(total) {
+  return Math.min(100, (total / TOTAL_COST_BAR_FULL_PULLS) * 100);
+}
+
+/**
+ * 總花費合併（純顯示）：輸入舊到新的 S 列 [{ r, cls }]（r.pity 為該金墊數，
+ * cls 為 'up'／'off'／'unknown'／null），輸出舊到新的顯示列
+ * [{ r, cls, total, parts, hasOff }]。
+ * 連續的歪累積到下一個 UP 合併成一列（原神武器定軌連歪兩次也全加）：
+ * r／cls 用 UP 那隻，total＝各歪 pity＋UP pity，parts 為合併明細（舊到新），
+ * hasOff 表示含歪（顯示端保留歪印章）。沒有歪的 UP 單列。
+ * 最後還沒等到 UP 的 pending 歪保持單列（不跟已墊合併）；
+ * unknown／null 單列且中斷累積，它之前的 pending 歪先單列輸出。
+ */
+export function mergeTotalCostRows(rows) {
+  const out = [];
+  let pending = [];
+  const standalone = (row) => ({
+    r: row.r, cls: row.cls, total: row.r.pity, parts: [row], hasOff: row.cls === 'off',
+  });
+  const flushPending = () => {
+    for (const row of pending) out.push(standalone(row));
+    pending = [];
+  };
+  for (const row of rows || []) {
+    if (row.cls === 'off') {
+      pending.push(row);
+    } else if (row.cls === 'up') {
+      const parts = [...pending, row];
+      pending = [];
+      out.push({
+        r: row.r,
+        cls: 'up',
+        total: parts.reduce((sum, p) => sum + p.r.pity, 0),
+        parts,
+        hasOff: parts.some((p) => p.cls === 'off'),
+      });
+    } else {
+      flushPending();
+      out.push(standalone(row));
+    }
+  }
+  flushPending();
+  return out;
 }
 
 // 條子三段色分段不寫死，從每池保底去算：黃從保底×2/3 起、紅從保底×3/4 起。

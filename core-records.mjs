@@ -2,10 +2,10 @@
 // 每頁載入資料都要 parseImportFile＋mergeRecords（common.loadGameBundle），
 // 所以這支保持精簡：不含連結抓取、不含第三方匯出格式表。
 // HoyoBuddy 匯出與 pushSync 在這裡，因為同步（匯入頁）與匯出頁都要用。
-import { GAMES } from './games-meta.mjs?v=1.1.9';
-import { sortRecordsDesc } from './core-shared.mjs?v=1.1.9';
-export { GAMES } from './games-meta.mjs?v=1.1.9';
-export { sortRecordsDesc } from './core-shared.mjs?v=1.1.9';
+import { GAMES } from './games-meta.mjs?v=1.1.10';
+import { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
+export { GAMES } from './games-meta.mjs?v=1.1.10';
+export { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
 
 /** 找出缺 name 或 rank_type 的不完整紀錄（API 回空欄位且 metadata 也補不到）。 */
 export function findIncomplete(records) {

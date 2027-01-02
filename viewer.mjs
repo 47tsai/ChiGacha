@@ -2,13 +2,13 @@
 // 匯入／連結讀取／匯出在 import 頁，設定在 settings 頁，分工見 README。
 // 版面與邏輯三遊戲共用；遊戲由所在頁面在載入前設定 window.CHIGACHA_GAME。
 import {
-  GAMES, summarize, sPulls, poolLabel, pityInfo, barPct,
+  GAMES, summarize, sPulls, poolLabel, pityInfo, barPct, totalCostBarPct, mergeTotalCostRows,
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core-stats.mjs?v=1.1.9';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.9';
-import { renderSidebar } from './sidebar.mjs?v=1.1.9';
+} from './core-stats.mjs?v=1.1.10';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.10';
+import { renderSidebar } from './sidebar.mjs?v=1.1.10';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -18,12 +18,21 @@ if (!GAME || !GAMES[GAME]) {
 }
 const LIMITED_SET = new Set([...(LIMITED_CHAR_POOLS[GAME] || []), ...(LIMITED_WEAPON_POOLS[GAME] || [])]);
 
+// 總花費顯示切換（齊 2027-01-02 定案，取代原本全部／UP／歪篩選）：
+// 開＝歪＋大保底合併成一條總花費，關＝一金一條原顯示。只是顯示，
+// 不改紀錄與統計；預設關，狀態存 localStorage 跨遊戲／重整保留。
+const TOTAL_COST_KEY = 'chigacha-total-cost';
+function loadTotalCost() {
+  try { return localStorage.getItem(TOTAL_COST_KEY) === '1'; } catch { return false; }
+}
+
 const state = {
   pool: null,
   bundle: null,   // { entry, banners, meta, uid, records, imported }
   bannerIndex: {},
   sum: null,      // summarize 結果快取；切池／重繪不重算，紀錄換了才清掉
-  filter: { q: '', cls: 'all' }, // S 列篩選：名稱關鍵字＋全部／不歪／歪
+  filter: { q: '' }, // S 列搜尋：名稱關鍵字（總花費模式合併列任一隻都搜得到）
+  totalCost: loadTotalCost(),
   sCache: new Map(), // 池 → S 清單（舊到新，附墊數）；紀錄不變時不重算
 };
 
@@ -111,11 +120,12 @@ function fixTinyText() {
   });
 }
 
-/** 已墊行：與 S 列共用同一條軌道（.pbar），條長＝墊數／90（滿條＝90 抽）；
+/** 已墊行：與 S 列共用同一條軌道（.pbar），條長＝墊數／90（滿條＝90 抽；
+ * 總花費模式同池同刻度，滿條 180 抽，數字照舊不跟 pending 歪合併）；
  * 獨立一列，不影響任何 S 列條子的長度；白字不影響條長（inline width＋flex:none）；
  * 行尾留空佔位，不顯示空圈圈 */
-function pityRowHtml(poolSum, info) {
-  const pct = barPct(poolSum.pity);
+function pityRowHtml(poolSum, info, totalMode = false) {
+  const pct = totalMode ? totalCostBarPct(poolSum.pity) : barPct(poolSum.pity);
   const bar = barClass(info, poolSum.pity);
   const tiny = pct < 12;
   return `<div class="srow pity-row">
@@ -125,7 +135,9 @@ function pityRowHtml(poolSum, info) {
   </div>`;
 }
 
-/** S 列清單（已墊行＋篩選後的 S 列）：打字篩選時只重繪這塊，搜尋框不失焦 */
+/** S 列清單（已墊行＋搜尋後的 S 列）：打字搜尋時只重繪這塊，搜尋框不失焦。
+ * 總花費模式（限定池）：歪＋大保底合併一列，滿條 180 抽，含歪保留歪印章，
+ * title 寫明細；搜尋合併列裡任一隻（含歪的那隻）都找得到。 */
 function renderPoolList() {
   const d = state.bundle;
   const sum = state.sum;
@@ -133,26 +145,36 @@ function renderPoolList() {
   const poolSum = poolStats(sum.byPool, pool);
   const info = pityInfo(GAME, pool);
   const isLimited = LIMITED_SET.has(pool);
+  const totalMode = isLimited && state.totalCost;
   const q = state.filter.q.trim();
-  const rows = [...sListOf(pool)].reverse()
-    .map((r) => ({ r, cls: isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null }))
-    .filter(({ r, cls }) =>
-      (!q || nameOf(r).includes(q)) &&
-      (state.filter.cls === 'all' || !isLimited || cls === state.filter.cls));
+  const classified = sListOf(pool)
+    .map((r) => ({ r, cls: isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null }));
+  const display = totalMode
+    ? mergeTotalCostRows(classified)
+    : classified.map(({ r, cls }) => ({ r, cls, total: r.pity, parts: [{ r, cls }], hasOff: cls === 'off' }));
+  const rows = display
+    .filter(({ parts }) => !q || parts.some((p) => nameOf(p.r).includes(q)))
+    .reverse();
   $('#poolList').innerHTML = `
-    ${pityRowHtml(poolSum, info)}
+    ${pityRowHtml(poolSum, info, totalMode)}
     ${rows.length === 0
       ? (poolSum.count === 0 ? '<div class="empty">這個池還沒有抽卡紀錄</div>'
-        : (q || state.filter.cls !== 'all') ? '<div class="empty">沒有符合篩選的 S</div>'
+        : q ? '<div class="empty">沒有符合搜尋的 S</div>'
         : '<div class="empty">這個池還沒出 S</div>')
-      : rows.map(({ r, cls }) => {
-        // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；歪的在行尾蓋紅色圓章
-        const pct = barPct(r.pity);
-        const bar = barClass(info, r.pity);
+      : rows.map(({ r, total, parts, hasOff }) => {
+        // 微信式 S 列：只留頭像＋墊數條，墊數寫在條子裡面；含歪的在行尾蓋紅色圓章
+        const pct = totalMode ? totalCostBarPct(total) : barPct(total);
+        const bar = barClass(info, total);
         const tiny = pct < 12;
-        return `<div class="srow" title="${esc(nameOf(r))} · ${r.pity}抽 · ${taipeiTime(r)}">${picHtml(r)}
-          <div class="pbar"><i class="${bar}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${r.pity}抽</span></i></div>
-          ${cls === 'off' ? '<span class="seal" title="歪（非 UP）" aria-label="歪（非 UP）">歪</span>' : '<span class="seal-ph" aria-hidden="true"></span>'}
+        const title = parts.length > 1
+          ? `${nameOf(r)} · 總花費${total}抽（${parts.map((p) => `${p.cls === 'off' ? '歪' : 'UP'}${p.r.pity}`).join('＋')}）· ${taipeiTime(r)}`
+          : `${nameOf(r)} · ${total}抽 · ${taipeiTime(r)}`;
+        const seal = hasOff
+          ? `<span class="seal" title="${parts.length > 1 ? '含歪（總花費含歪的抽數）' : '歪（非 UP）'}" aria-label="${parts.length > 1 ? '含歪' : '歪（非 UP）'}">歪</span>`
+          : '<span class="seal-ph" aria-hidden="true"></span>';
+        return `<div class="srow" title="${esc(title)}">${picHtml(r)}
+          <div class="pbar"><i class="${bar}${tiny ? ' tiny' : ''}" style="width:${pct}%"><span>${total}抽</span></i></div>
+          ${seal}
         </div>`;
       }).join('')}`;
   // 白字放不放得進條子，依這次渲染的實際寬度重算一次
@@ -176,8 +198,6 @@ function renderPool() {
   if (!state.pool || !pools.includes(state.pool)) state.pool = pools[0];
   const pool = state.pool;
   const isLimited = LIMITED_SET.has(pool);
-  const clsBtn = (v, label) =>
-    `<button type="button" data-cls="${v}" aria-pressed="${state.filter.cls === v}" class="${state.filter.cls === v ? 'on' : ''}">${label}</button>`;
 
   $('#poolSec').innerHTML = `
     <div class="pools">${pools.map((p) => {
@@ -186,7 +206,7 @@ function renderPool() {
     }).join('')}</div>
     <div class="pool-tools">
       <input type="search" id="sSearch" placeholder="搜尋 S 名稱" aria-label="搜尋 S 名稱" value="${esc(state.filter.q)}">
-      ${isLimited ? `<div class="cls-filter">${clsBtn('all', '全部')}${clsBtn('up', 'UP')}${clsBtn('off', '歪')}</div>` : ''}
+      ${isLimited ? `<div class="total-toggle"><button type="button" data-total-cost aria-pressed="${state.totalCost}" class="${state.totalCost ? 'on' : ''}" title="歪＋大保底合併成一條總花費">總花費</button></div>` : ''}
     </div>
     <div id="poolList"></div>`;
   $('#sSearch').addEventListener('input', (e) => {
@@ -349,10 +369,14 @@ function renderAll() {
 
   // 池子切換用事件委派（綁一次就好，不用每次重繪重綁）
   $('#poolSec').addEventListener('click', (e) => {
-    const clsBtn = e.target.closest('button[data-cls]');
-    if (clsBtn) {
-      state.filter.cls = clsBtn.dataset.cls;
-      renderPool();
+    const totalBtn = e.target.closest('button[data-total-cost]');
+    if (totalBtn) {
+      state.totalCost = !state.totalCost;
+      try { localStorage.setItem(TOTAL_COST_KEY, state.totalCost ? '1' : '0'); } catch {}
+      // 只更新按鈕狀態＋重繪清單，不重建工具列（搜尋框內容與焦點不跳）
+      totalBtn.setAttribute('aria-pressed', String(state.totalCost));
+      totalBtn.classList.toggle('on', state.totalCost);
+      renderPoolList();
       return;
     }
     const btn = e.target.closest('button[data-pool]');

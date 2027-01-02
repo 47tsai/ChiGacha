@@ -209,7 +209,7 @@
   .radio-row label:has(input:checked)::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--chi-color-accent-tech); }
   .pools button.on small { color: var(--chi-color-accent); }
   /* 分段控制回彈（chi-system v2.2.0）：卡池／篩選／遊戲切換按下微縮 */
-  .pools button:active, .cls-filter button:active { transform: scale(.98); }
+  .pools button:active, .total-toggle button:active { transform: scale(.98); }
   .game-switch .gs-item { transition: transform var(--chi-motion-duration-fast) var(--chi-motion-ease-spring); }
   .game-switch .gs-item:active { transform: scale(.98); }
   .side-collapse:active, .menu-btn:active { transform: scale(.94); }
@@ -221,13 +221,13 @@
     background: var(--chi-color-surface); color: var(--chi-color-text-primary); font-size: 13px;
   }
   .pool-tools input[type="search"]:focus { border-color: var(--chi-color-accent); outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: 0; }
-  .cls-filter { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-md); background: var(--chi-color-surface-sunken); }
-  .cls-filter button {
+  .total-toggle { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--chi-color-border-subtle); border-radius: var(--chi-radius-md); background: var(--chi-color-surface-sunken); }
+  .total-toggle button {
     min-height: 40px; padding: 4px 14px; font-size: 13px;
     border: 1px solid transparent; border-radius: var(--chi-radius-sm);
     background: transparent; color: var(--chi-color-text-secondary); cursor: pointer;
   }
-  .cls-filter button.on { position: relative; border-color: var(--chi-color-border-strong); color: var(--chi-color-accent); background: var(--chi-color-surface); box-shadow: 0 1px 2px rgb(23 32 42 / .08); font-weight: 700; }
+  .total-toggle button.on { position: relative; border-color: var(--chi-color-border-strong); color: var(--chi-color-accent); background: var(--chi-color-surface); box-shadow: 0 1px 2px rgb(23 32 42 / .08); font-weight: 700; }
   .updated-at { font-size: 12px; color: var(--chi-color-text-muted); margin-top: 4px; }
   .uid-row .sync-btn { margin-left: auto; }
   .srow { display: flex; align-items: center; gap: 10px; padding: 6px 0; content-visibility: auto; contain-intrinsic-size: auto 56px; }
@@ -483,9 +483,9 @@
   }
   [data-chi-theme="dark"] .side-link.on { background: #22314D; }
   [data-chi-theme="dark"] .game-switch .gs-item.on,
-  [data-chi-theme="dark"] .cls-filter button.on { background: #22314D; border-color: var(--chi-color-accent); }
+  [data-chi-theme="dark"] .total-toggle button.on { background: #22314D; border-color: var(--chi-color-accent); }
   .side-link:focus-visible, .game-switch .gs-item:focus-visible,
-  .cls-filter button:focus-visible, .menu-btn:focus-visible, .side-collapse:focus-visible {
+  .total-toggle button:focus-visible, .menu-btn:focus-visible, .side-collapse:focus-visible {
     outline: var(--chi-focus-width) solid var(--chi-color-focus-ring); outline-offset: -2px;
   }
   /* 短條標籤：數字整段移到條外右邊，不壓條邊。用絕對定位（left:100%＝條右緣）
@@ -509,7 +509,7 @@
   @media (prefers-reduced-motion: reduce) {
     .sidebar, .scrim, .main, button, .game-switch .gs-item,
     .side-collapse, .menu-btn, .chi-number__strip { transition: none; }
-    button:active:not(:disabled), .pools button:active, .cls-filter button:active,
+    button:active:not(:disabled), .pools button:active, .total-toggle button:active,
     .game-switch .gs-item:active, .side-collapse:active, .menu-btn:active { transform: none; }
   }
 

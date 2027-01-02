@@ -15,7 +15,8 @@ import {
   exportRngMoe, exportRngMoeText, rngMoeFilename, rngMoeBannerId, triggerDownload,
   exportStarRailStation, exportStarRailStationText, starRailStationFilename,
   parseWwConveneUrl, wwApiRecordToUigf, fetchWwPool, fetchWwPools, assignWwRecordIds,
-  isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, toTaipeiTime, buildBannerIndex,
+  isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, totalCostBarPct,
+  TOTAL_COST_BAR_FULL_PULLS, mergeTotalCostRows, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats, sortRecordsDesc,
   guaranteeState, recentSList, dashboardSummary, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
 } from './core.mjs';
@@ -1044,6 +1045,62 @@ test('barPct：條長＝墊數／90（滿條＝90 抽），與池保底無關；
   assert.equal(barPct(120), 100); // 超過滿條不超出 100%
 });
 
+test('mergeTotalCostRows：歪＋大保底合併一條總花費（純顯示，不改統計）', () => {
+  const row = (name, pity, cls) => ({ r: { name, pity }, cls });
+  // 單 UP：照舊單列
+  let out = mergeTotalCostRows([row('甲', 79, 'up')]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total, x.hasOff]), [['甲', 79, false]]);
+  // 歪76＋UP78＝154，頭像/名稱用 UP，含歪、明細舊到新
+  out = mergeTotalCostRows([row('乙', 76, 'off'), row('甲', 78, 'up')]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].r.name, '甲');
+  assert.equal(out[0].total, 154);
+  assert.equal(out[0].hasOff, true);
+  assert.deepEqual(out[0].parts.map((p) => [p.r.name, p.r.pity, p.cls]),
+    [['乙', 76, 'off'], ['甲', 78, 'up']]);
+  // 雙歪＋UP（原神武器定軌）：全加
+  out = mergeTotalCostRows([row('乙', 70, 'off'), row('丙', 60, 'off'), row('甲', 50, 'up')]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total]), [['甲', 180]]);
+  // pending 歪在最後：保持單列，不消失也不合併
+  out = mergeTotalCostRows([row('甲', 10, 'up'), row('乙', 80, 'off')]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total, x.hasOff]),
+    [['甲', 10, false], ['乙', 80, true]]);
+  // unknown 中斷累積：它之前的 pending 歪先單列，之後的 UP 不吃前面的歪
+  out = mergeTotalCostRows([row('乙', 80, 'off'), row('丁', 30, 'unknown'), row('甲', 20, 'up')]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total]),
+    [['乙', 80], ['丁', 30], ['甲', 20]]);
+  // null（非限定池判定）同 unknown：單列中斷
+  out = mergeTotalCostRows([row('乙', 80, 'off'), row('丁', 30, null)]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total]), [['乙', 80], ['丁', 30]]);
+  // 順序：輸出舊到新（viewer 再 reverse 成新到舊），連續 UP 不互吃
+  out = mergeTotalCostRows([
+    row('甲', 79, 'up'), row('乙', 78, 'off'), row('丙', 16, 'up'), row('丁', 6, 'up'),
+  ]);
+  assert.deepEqual(out.map((x) => [x.r.name, x.total]),
+    [['甲', 79], ['丙', 94], ['丁', 6]]);
+  assert.deepEqual(mergeTotalCostRows([]), []);
+  // 總花費滿條 180（2×90），超過截 100%
+  assert.equal(TOTAL_COST_BAR_FULL_PULLS, 180);
+  assert.equal(totalCostBarPct(90), 50);
+  assert.equal(totalCostBarPct(180), 100);
+  assert.equal(totalCostBarPct(200), 100);
+});
+
+test('總花費切換接線：取代全部／UP／歪篩選，狀態存 localStorage', () => {
+  const viewer = readWeb('viewer.mjs');
+  assert.ok(viewer.includes('data-total-cost'), '總花費切換按鈕須在');
+  assert.ok(viewer.includes('總花費'), '切換標籤須為總花費');
+  assert.ok(viewer.includes("localStorage.getItem(TOTAL_COST_KEY)"), '狀態須讀 localStorage');
+  assert.ok(viewer.includes("'chigacha-total-cost'"), 'localStorage key 須固定');
+  assert.ok(viewer.includes('mergeTotalCostRows'), 'viewer 須用合併純函式');
+  assert.ok(!viewer.includes('data-cls'), '舊全部／UP／歪篩選須拿掉');
+  assert.ok(!viewer.includes('cls-filter'), '舊篩選 class 須拿掉');
+  assert.ok(!viewer.includes('filter.cls'), '舊篩選 state 須拿掉');
+  const css = readWeb('viewer.css');
+  assert.ok(css.includes('.total-toggle button.on'), '切換開狀態樣式須在');
+  assert.ok(!css.includes('.cls-filter'), '舊篩選樣式須拿掉');
+});
+
 test('luckTitle：每 UP 平均對應的歐氣稱號（期望絕對偏移、浮動分段）', () => {
   // 原鐵絕期望 93.4：≤83.4 小歐皇、≤103.4 平平、≤118.4 小非酋、>118.4 大非酋
   assert.equal(luckTitle(80, 'hk4e'), '小歐皇');
@@ -1875,7 +1932,7 @@ test('守門：chi-system v2.2 釘版 7d7b85f、tool+data 密度、金統計、�
   assert.ok(css.includes('button:active:not(:disabled) { transform: scale(.97); }'), '按鈕回彈須在');
   assert.ok(readWeb('chi-system/motion.js').includes('ChiNumber'), 'vendored motion.js 須在');
   for (const page of ['index.html', 'hk4e.html', 'analysis.html']) {
-    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.9'), `${page} 須載 motion.js`);
+    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.10'), `${page} 須載 motion.js`);
   }
   assert.ok(!css.includes('clip-path'), '按鈕小圓角 6px，不留切角 clip-path（齊 2026-12-27 定案 E）');
   assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
