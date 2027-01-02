@@ -18,7 +18,7 @@ import {
   isSRecord, sPulls, poolLabel, pityInfo, barPct, BAR_FULL_PULLS, totalCostBarPct,
   TOTAL_COST_BAR_FULL_PULLS, mergeTotalCostRows, toTaipeiTime, buildBannerIndex,
   classifyLimitedPull, limitedStats, luckTitle, orderedPools, poolStats, summarizeGame, multiGoldStats, sortRecordsDesc,
-  guaranteeState, recentSList, dashboardSummary, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY,
+  guaranteeState, recentSList, dashboardSummary, pityDistribution, monthlyPulls, extremeS, PULL_CURRENCY, importDiff,
 } from './core.mjs';
 import { compressToUTF16, decompressFromUTF16 } from './lz-string.mjs';
 import { effectiveTheme, THEME_SYSTEM_EFFECTIVE_KEY } from './theme.mjs';
@@ -1932,7 +1932,7 @@ test('守門：chi-system v2.2 釘版 7d7b85f、tool+data 密度、金統計、�
   assert.ok(css.includes('button:active:not(:disabled) { transform: scale(.97); }'), '按鈕回彈須在');
   assert.ok(readWeb('chi-system/motion.js').includes('ChiNumber'), 'vendored motion.js 須在');
   for (const page of ['index.html', 'hk4e.html', 'analysis.html']) {
-    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.11'), `${page} 須載 motion.js`);
+    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.12'), `${page} 須載 motion.js`);
   }
   assert.ok(!css.includes('clip-path'), '按鈕小圓角 6px，不留切角 clip-path（齊 2026-12-27 定案 E）');
   assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
@@ -2088,4 +2088,86 @@ test('v1.1.11 優化：小檔 preload、motion.js defer', () => {
   const index = readWeb('index.html');
   assert.ok(index.includes('最壞還差'), '首頁卡須有最壞還差');
   assert.ok(index.includes('c.guaranteed ? c.hard - c.pity : (c.hard - c.pity) + c.hard'), '最壞算法：大保底距保底、小保底再加一滿保底');
+});
+
+test('v1.1.12 匯入預覽 diff：新增/重複/各池/時間範圍/新增 S 墊數（合併後脈絡）', () => {
+  const rec = (id, pool, rank, time, name = '三星', item = '1') => ({
+    id, uid: '800000001', gacha_type: pool, rank_type: rank, time, name,
+    item_id: item, count: '1', gacha_id: '0', lang: 'zh-tw', item_type: '角色',
+  });
+  const existing = [
+    rec('1', '301', '5', '2026-12-01 00:00:00', '舊S', '10'),
+    rec('2', '301', '3', '2026-12-01 00:01:00'),
+    rec('3', '301', '3', '2026-12-01 00:02:00'),
+    rec('9', '302', '3', '2026-12-01 00:03:00'),
+  ];
+  const incoming = [
+    rec('3', '301', '3', '2026-12-01 00:02:00'), // 重複
+    rec('4', '301', '3', '2026-12-02 00:00:00'),
+    rec('5', '301', '4', '2026-12-02 00:01:00', '四星'),
+    rec('6', '301', '5', '2026-12-02 00:02:00', '', '999'), // 名稱靠 metadata 補
+    rec('7', '302', '5', '2026-12-02 00:03:00', '武器S', '20'),
+    rec('8', '302', '3', '2026-12-02 00:04:00'),
+  ];
+  const metadata = { items: { 999: { name: '補名S' } } };
+  const d = importDiff(existing, incoming, {
+    gameId: 'hk4e', expectedUid: '800000001', metadata, incomplete: [{}, {}],
+  });
+  assert.equal(d.added, 5);
+  assert.equal(d.skipped, 1);
+  assert.equal(d.beforeTotal, 4);
+  assert.equal(d.afterTotal, 9);
+  assert.equal(d.addedRecords.length, 5);
+  assert.deepEqual(d.byPool, [
+    { pool: '301', label: '角色活動', count: 3 },
+    { pool: '302', label: '武器活動', count: 2 },
+  ]);
+  // 台北時間 = 檔案時間 +16h
+  assert.deepEqual(d.timeRange, { from: '2026-12-02 16:00', to: '2026-12-02 16:04' });
+  assert.equal(d.incompleteCount, 2);
+  // 301 新 S 墊數含既有墊的 2 抽：2+3=5；302 新 S：既有 1+1=2
+  assert.deepEqual(d.newS.map((r) => [r.name, r.label, r.pity, r.time]), [
+    ['補名S', '角色活動', 5, '2026-12-02 16:02'],
+    ['武器S', '武器活動', 2, '2026-12-02 16:03'],
+  ]);
+  // mergeRecords 向後相容＋addedRecords
+  const m = mergeRecords(existing, incoming, '800000001');
+  assert.deepEqual(m.addedRecords.map((r) => r.id), ['4', '5', '6', '7', '8']);
+});
+
+test('v1.1.12 匯入預覽 diff：added=0 與 UID 不一致', () => {
+  const rec = (id, uid) => ({
+    id, uid, gacha_type: '301', rank_type: '3', time: '2026-12-01 00:00:00',
+    name: '三星', item_id: '1', count: '1', gacha_id: '0', lang: 'zh-tw', item_type: '角色',
+  });
+  const existing = [rec('1', '800000001')];
+  const d = importDiff(existing, [rec('1', '800000001')], { gameId: 'hk4e', expectedUid: '800000001' });
+  assert.equal(d.added, 0);
+  assert.equal(d.skipped, 1);
+  assert.equal(d.timeRange, null);
+  assert.deepEqual(d.newS, []);
+  assert.throws(
+    () => importDiff(existing, [rec('2', '900000002')], { gameId: 'hk4e', expectedUid: '800000001' }),
+    /UID 不一致/,
+  );
+});
+
+test('v1.1.12 匯入預覽接線：三入口先預覽才 saveLocal，取消不存不同步', () => {
+  const imp = readWeb('import.mjs');
+  // 三個入口（檔案/HoYo 連結/鳴潮連結）都走 previewAndImport
+  assert.equal((imp.match(/await previewAndImport\(/g) || []).length, 3, '三入口統一預覽');
+  // saveLocal 只出現在 previewAndImport 內（確認後），入口不再直接存
+  assert.equal((imp.match(/saveLocal\(GAME/g) || []).length, 1, 'saveLocal 只有確認後一處');
+  assert.ok(imp.indexOf('confirmDialog') < imp.indexOf('saveLocal(GAME'), '先跳預覽才存本地');
+  assert.ok(imp.includes("say('已取消，紀錄未變')"), '取消明講紀錄未變');
+  assert.ok(imp.includes('沒有新紀錄（跳過重複'), 'added=0 不跳窗直接講');
+  assert.ok(imp.includes('confirmLabel: `匯入 ${diff.added} 抽`'), '確認鈕寫新增抽數');
+  assert.ok(imp.includes('diffBodyHtml(diff)'), '預覽內文由 diff 組裝');
+  // confirm.mjs 富內容模式：標題＋可捲動內文，取消預設焦點不變
+  const confirm = readWeb('confirm.mjs');
+  assert.ok(confirm.includes('bodyHtml') && confirm.includes('confirm-rich'), 'confirm 支援富內容');
+  assert.ok(confirm.includes('cancelBtn.focus()'), '取消預設焦點防誤按');
+  const css = readWeb('viewer.css');
+  assert.ok(css.includes('.confirm-body') && css.includes('overflow-y: auto'), '預覽內文可捲動');
+  assert.ok(css.includes('max-height: calc(100dvh - 40px)'), '彈窗手機不溢出');
 });

@@ -1,10 +1,10 @@
 // ChiGacha 設定頁（各遊戲獨立頁共用）：主題、轉發 Proxy、資料管理。
 // 展示只在紀錄頁，匯入／讀取在匯入頁，分工見 README。
-import { GAMES } from './games-meta.mjs?v=1.1.11';
-import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.1.11';
-import { renderSidebar } from './sidebar.mjs?v=1.1.11';
-import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.1.11';
-import { confirmDialog } from './confirm.mjs?v=1.1.11';
+import { GAMES } from './games-meta.mjs?v=1.1.12';
+import { loadGameBundle, clearLocal, esc, fmt, maskUid, proxyUrl as storedProxyUrl, syncKey } from './common.mjs?v=1.1.12';
+import { renderSidebar } from './sidebar.mjs?v=1.1.12';
+import { currentThemeMode, applyTheme, THEME_KEY } from './theme.mjs?v=1.1.12';
+import { confirmDialog } from './confirm.mjs?v=1.1.12';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -69,7 +69,7 @@ function initProxy() {
 // ---- 資料管理 ----
 async function renderDataInfo() {
   const d = state.bundle;
-  const { summarize } = await import('./core-stats.mjs?v=1.1.11');
+  const { summarize } = await import('./core-stats.mjs?v=1.1.12');
   const sum = summarize(d.records, GAME);
   $('#dataInfo').innerHTML = `
     <div class="uid-row"><span class="uid">UID ${esc(maskUid(d.uid))}</span><span class="title-badge">${d.imported ? '已匯入（本地保存）' : '預設資料'}</span></div>

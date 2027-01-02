@@ -2,10 +2,10 @@
 // 每頁載入資料都要 parseImportFile＋mergeRecords（common.loadGameBundle），
 // 所以這支保持精簡：不含連結抓取、不含第三方匯出格式表。
 // HoyoBuddy 匯出與 pushSync 在這裡，因為同步（匯入頁）與匯出頁都要用。
-import { GAMES } from './games-meta.mjs?v=1.1.11';
-import { sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
-export { GAMES } from './games-meta.mjs?v=1.1.11';
-export { sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
+import { GAMES } from './games-meta.mjs?v=1.1.12';
+import { sortRecordsDesc } from './core-shared.mjs?v=1.1.12';
+export { GAMES } from './games-meta.mjs?v=1.1.12';
+export { sortRecordsDesc } from './core-shared.mjs?v=1.1.12';
 
 /** 找出缺 name 或 rank_type 的不完整紀錄（API 回空欄位且 metadata 也補不到）。 */
 export function findIncomplete(records) {
@@ -23,7 +23,7 @@ export function validateUid(uid, gameId) {
 /**
  * 合併：現有紀錄 + 新抓／匯入的紀錄，按 id 去重，舊紀錄優先保留（絕不被蓋掉）。
  * 兩邊 UID 必須一致（有 UID 的那邊為準；兩邊都有且不同 → 拒絕）。
- * 回傳 { merged, added, skipped, uid }。
+ * 回傳 { merged, added, skipped, uid, addedRecords }（addedRecords 為實際新增的紀錄，匯入預覽 diff 用）。
  */
 export function mergeRecords(existing, incoming, expectedUid = null) {
   const byId = new Map();
@@ -38,6 +38,7 @@ export function mergeRecords(existing, incoming, expectedUid = null) {
   }
   let added = 0;
   let skipped = 0;
+  const addedRecords = [];
   for (const r of incoming || []) {
     const id = String(r.id);
     if (r.uid) {
@@ -46,9 +47,10 @@ export function mergeRecords(existing, incoming, expectedUid = null) {
     }
     if (byId.has(id)) { skipped += 1; continue; } // 已有 → 跳過，舊的不被蓋掉
     byId.set(id, r);
+    addedRecords.push(r);
     added += 1;
   }
-  return { merged: sortRecordsDesc([...byId.values()]), added, skipped, uid };
+  return { merged: sortRecordsDesc([...byId.values()]), added, skipped, uid, addedRecords };
 }
 
 // ---- 匯入解析 ----

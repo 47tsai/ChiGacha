@@ -1,12 +1,12 @@
 // ChiGacha 匯入頁（四遊戲共用一頁，頁內切換遊戲）：匯入檔案、貼連結讀取、同步到 GitHub。
 // 分析在 analysis 頁、匯出／恢復在 export 頁、設定在 settings 頁，分工見 README。
-import { GAMES } from './games-meta.mjs?v=1.1.11';
-import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.11';
-import { mergeRecords, parseImportFile, pushSync } from './core-records.mjs?v=1.1.11';
-import { poolLabel } from './core-stats.mjs?v=1.1.11';
-import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.11';
-import { renderSidebar } from './sidebar.mjs?v=1.1.11';
-import { confirmDialog } from './confirm.mjs?v=1.1.11';
+import { GAMES } from './games-meta.mjs?v=1.1.12';
+import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.12';
+import { parseImportFile, pushSync } from './core-records.mjs?v=1.1.12';
+import { poolLabel, importDiff } from './core-stats.mjs?v=1.1.12';
+import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.12';
+import { renderSidebar } from './sidebar.mjs?v=1.1.12';
+import { confirmDialog } from './confirm.mjs?v=1.1.12';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -37,16 +37,77 @@ async function autoSync(mode = 'merge') {
   }
 }
 
+/** 匯入預覽 diff 的彈窗內文（所有外部字串都 esc）。 */
+function diffBodyHtml(diff) {
+  const stat = (num, label) => `<div class="diff-stat"><b>${num}</b><span>${label}</span></div>`;
+  const pools = diff.byPool.map((p) =>
+    `<div class="diff-row"><span>${esc(p.label)}</span><span class="diff-num">+${p.count} 抽</span></div>`).join('');
+  const range = diff.timeRange
+    ? (diff.timeRange.from === diff.timeRange.to
+      ? esc(diff.timeRange.from)
+      : `${esc(diff.timeRange.from)} ～ ${esc(diff.timeRange.to)}`)
+    : '—';
+  const sList = diff.newS.length
+    ? diff.newS.map((r) =>
+      `<div class="diff-row"><span><span class="diff-s-name">${esc(r.name)}</span> ` +
+      `<span class="diff-s-meta">${esc(r.label)} · ${esc(r.time)}</span></span>` +
+      `<span class="diff-num">${r.pity} 抽</span></div>`).join('')
+    : '<div class="diff-note">這批沒有新增 S</div>';
+  const warn = diff.incompleteCount
+    ? `<div class="diff-warn">⚠ ${diff.incompleteCount} 筆缺名稱／類型（種子表沒有的新物品），匯入後統計可能不完整</div>`
+    : '';
+  return `<div class="diff-summary">` +
+    stat(`+${diff.added} 抽`, '新增') +
+    stat(`${diff.skipped} 抽`, '跳過重複') +
+    stat(`${diff.beforeTotal} 抽`, '匯入前總數') +
+    stat(`${diff.afterTotal} 抽`, '匯入後總數') +
+    `</div>` +
+    `<div class="diff-sec">各池新增</div>${pools}` +
+    `<div class="diff-sec">新增時間範圍（台北時間）</div><div>${range}</div>` +
+    `<div class="diff-sec">新增 S（${diff.newS.length}）</div>${sList}` +
+    warn +
+    `<div class="diff-note">按「匯入」才會存到這台並自動同步；取消什麼都不會變。</div>`;
+}
+
+/**
+ * 三個匯入入口統一走預覽（v1.1.12，齊定案：先列差異、確認才匯入）：
+ * 算 diff → 跳預覽 → 按匯入才 saveLocal＋autoSync；
+ * 取消／Esc／點遮罩＝不存不同步；added=0 不跳窗直接講沒有新紀錄。
+ * UID 不一致在 importDiff 內 throw，維持現行錯誤訊息、不進預覽。
+ */
+async function previewAndImport(incoming, { donePrefix, incomplete = null } = {}) {
+  const cur = state.bundle;
+  const diff = importDiff(cur.records, incoming, {
+    gameId: GAME, expectedUid: cur.uid, metadata: cur.meta, incomplete,
+  });
+  if (diff.added === 0) {
+    say(`沒有新紀錄（跳過重複 ${diff.skipped} 抽）`);
+    return false;
+  }
+  const ok = await confirmDialog('匯入預覽', {
+    title: '匯入預覽',
+    confirmLabel: `匯入 ${diff.added} 抽`,
+    bodyHtml: diffBodyHtml(diff),
+  });
+  if (!ok) {
+    say('已取消，紀錄未變');
+    return false;
+  }
+  state.bundle = { ...cur, uid: diff.uid, records: diff.merged, imported: true };
+  saveLocal(GAME, state.bundle);
+  const inc = diff.incompleteCount ? `；${diff.incompleteCount} 筆缺名稱／類型（種子表沒有的新物品）` : '';
+  const syncMsg = await autoSync();
+  say(`${donePrefix}：新增 ${diff.added} 抽，跳過重複 ${diff.skipped} 抽，現在共 ${diff.merged.length} 抽${inc}${syncMsg}`,
+    !/未同步|同步失敗/.test(syncMsg));
+  return true;
+}
+
 async function importText(text, filename) {
   try {
     const parsed = parseImportFile(text, filename, GAME, { metadata: state.bundle.meta });
-    const cur = state.bundle;
-    const { merged, added, skipped, uid } = mergeRecords(cur.records, parsed.records, cur.uid);
-    state.bundle = { ...cur, uid, records: merged, imported: true };
-    saveLocal(GAME, state.bundle);
-    const inc = parsed.incomplete.length ? `；${parsed.incomplete.length} 筆缺名稱／類型（種子表沒有的新物品）` : '';
-    const syncMsg = await autoSync();
-    say(`已匯入 ${parsed.format}：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${inc}${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
+    await previewAndImport(parsed.records, {
+      donePrefix: `已匯入 ${parsed.format}`, incomplete: parsed.incomplete,
+    });
   } catch (e) {
     say(`匯入失敗：${e.message}`, false);
   }
@@ -107,12 +168,7 @@ $('#fetchBtn')?.addEventListener('click', async () => {
         if (phase === 'fetching') say(`讀取 ${poolLabel(GAME, pool.uigf)}：第 ${page} 頁，已抓 ${fetched} 抽…`);
       },
     });
-    const cur = state.bundle;
-    const { merged, added, skipped, uid } = mergeRecords(cur.records, rows, cur.uid);
-    state.bundle = { ...cur, uid, records: merged, imported: true };
-    saveLocal(GAME, state.bundle);
-    const syncMsg = await autoSync();
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
+    await previewAndImport(rows, { donePrefix: '讀取完成' });
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }
@@ -151,11 +207,7 @@ async function fetchWwLink(rawUrl, proxy) {
     const cur = state.bundle;
     // Kuro API 不回 id：先按站內約定合成（同池、同時間、同 item_id 沿用既有 id 去重）
     const withIds = assignWwRecordIds(cur.records, rows);
-    const { merged, added, skipped, uid } = mergeRecords(cur.records, withIds, cur.uid);
-    state.bundle = { ...cur, uid, records: merged, imported: true };
-    saveLocal(GAME, state.bundle);
-    const syncMsg = await autoSync();
-    say(`讀取完成：新增 ${added} 抽，跳過重複 ${skipped} 抽，現在共 ${merged.length} 抽${syncMsg}`, !/未同步|同步失敗/.test(syncMsg));
+    await previewAndImport(withIds, { donePrefix: '讀取完成' });
   } catch (e) {
     say(`讀取失敗：${e.message}`, false);
   }

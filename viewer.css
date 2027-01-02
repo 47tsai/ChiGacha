@@ -587,3 +587,27 @@
 .confirm-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; }
 .confirm-row { display: flex; gap: 10px; justify-content: flex-end; }
 .confirm-row button { min-width: 88px; }
+
+/* 匯入預覽 diff 彈窗（v1.1.12，confirm.mjs 富內容模式）：手機不溢出、
+   S 清單長時內文捲動、按鈕列固定在底部 */
+.confirm-rich { max-width: 520px; max-height: calc(100dvh - 40px);
+  display: flex; flex-direction: column; }
+.confirm-title { margin: 0 0 12px; font-size: 17px; }
+.confirm-body { overflow-y: auto; min-height: 0; margin-bottom: 16px;
+  font-size: 14px; line-height: 1.6; }
+.confirm-body:focus-visible { outline: var(--chi-focus-width, 2px) solid var(--chi-color-focus-ring); outline-offset: 2px; }
+.diff-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.diff-stat { background: var(--chi-color-surface-sunken); border: 1px solid var(--chi-color-border-subtle);
+  border-radius: 6px; padding: 8px 10px; }
+.diff-stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.diff-stat span { color: var(--chi-color-text-muted); font-size: 12px; }
+.diff-sec { margin: 12px 0 4px; font-weight: 700; }
+.diff-row { display: flex; justify-content: space-between; gap: 12px;
+  padding: 3px 0; border-bottom: 1px solid var(--chi-color-border-subtle); }
+.diff-row:last-child { border-bottom: 0; }
+.diff-row .diff-num { flex: none; font-variant-numeric: tabular-nums; }
+.diff-s-name { color: var(--chi-color-gold); font-weight: 700; }
+.diff-s-meta { color: var(--chi-color-text-muted); font-size: 12px; }
+.diff-warn { margin-top: 12px; padding: 8px 10px; border-radius: 6px;
+  background: var(--chi-color-warning-bg); color: var(--chi-color-warning-strong); }
+.diff-note { color: var(--chi-color-text-muted); font-size: 13px; margin-top: 8px; }

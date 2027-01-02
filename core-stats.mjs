@@ -2,10 +2,10 @@
 // 紀錄頁／分析頁／設定頁只載這支＋core-records，不再吞匯出格式表（paimon／
 // WuWaTracker／rng.moe／Star Rail Station）與連結抓取邏輯。
 // 統計定義與原 core.mjs 逐字一致，未改任何算法。
-import { GAMES } from './games-meta.mjs?v=1.1.11';
-import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
-import { parseImportFile } from './core-records.mjs?v=1.1.11';
-export { GAMES } from './games-meta.mjs?v=1.1.11';
+import { GAMES } from './games-meta.mjs?v=1.1.12';
+import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.12';
+import { parseImportFile, mergeRecords } from './core-records.mjs?v=1.1.12';
+export { GAMES } from './games-meta.mjs?v=1.1.12';
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */
 export function summarize(records, gameId = null) {
@@ -390,6 +390,54 @@ export const PULL_CURRENCY = {
   nap: { name: '菲林', per: 160 },
   ww: { name: '星聲', per: 160 },
 };
+
+/**
+ * 匯入前預覽 diff（v1.1.12，齊定案：紀錄增刪先列差異、確認才匯入）。
+ * 只算不存：內部走 mergeRecords（UID 不一致照樣 throw，不進預覽），
+ * 回傳合併結果＋給預覽彈窗的差異摘要：
+ * { merged, added, skipped, uid, addedRecords, beforeTotal, afterTotal,
+ *   byPool: [{ pool, label, count }], timeRange: { from, to } | null,
+ *   newS: [{ id, name, pool, label, time, pity }], incompleteCount }
+ * newS 墊數在合併後脈絡按池算（sPulls 對 merged 算、再以 id 對回新增），
+ * 時間一律台北時間；名稱用紀錄 name、缺了用 metadata 補、再缺用 #item_id。
+ */
+export function importDiff(existing, incoming, { gameId = null, expectedUid = null, metadata = null, incomplete = null } = {}) {
+  const { merged, added, skipped, uid, addedRecords } = mergeRecords(existing, incoming, expectedUid);
+  const byPoolMap = new Map();
+  for (const r of addedRecords) {
+    const pool = String(r.gacha_type);
+    byPoolMap.set(pool, (byPoolMap.get(pool) || 0) + 1);
+  }
+  const byPool = [...byPoolMap.entries()].map(([pool, count]) => ({
+    pool, label: poolLabel(gameId, pool), count,
+  }));
+  let timeRange = null;
+  if (addedRecords.length) {
+    const times = addedRecords.map((r) => String(r.time)).sort();
+    timeRange = {
+      from: toTaipeiTime(times[0]).slice(0, 16),
+      to: toTaipeiTime(times[times.length - 1]).slice(0, 16),
+    };
+  }
+  const addedIds = new Set(addedRecords.map((r) => String(r.id)));
+  const newS = sPulls(merged, gameId)
+    .filter((r) => addedIds.has(String(r.id)))
+    .map((r) => ({
+      id: String(r.id),
+      name: r.name || metadata?.items?.[String(r.item_id)]?.name || `#${r.item_id}`,
+      pool: String(r.gacha_type),
+      label: poolLabel(gameId, r.gacha_type),
+      time: toTaipeiTime(r.time).slice(0, 16),
+      pity: r.pity,
+    }));
+  return {
+    merged, added, skipped, uid, addedRecords,
+    beforeTotal: (existing || []).length,
+    afterTotal: merged.length,
+    byPool, timeRange, newS,
+    incompleteCount: Array.isArray(incomplete) ? incomplete.length : (incomplete || 0),
+  };
+}
 
 /**
  * 某限定池目前大小保底狀態：true＝大保底（上一金歪了，下一金必 UP）、

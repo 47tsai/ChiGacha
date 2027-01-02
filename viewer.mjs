@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core-stats.mjs?v=1.1.11';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.11';
-import { renderSidebar } from './sidebar.mjs?v=1.1.11';
+} from './core-stats.mjs?v=1.1.12';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.12';
+import { renderSidebar } from './sidebar.mjs?v=1.1.12';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
