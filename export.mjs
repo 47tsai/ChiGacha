@@ -1,18 +1,18 @@
 // ChiGacha 匯出頁（四遊戲共用一頁，頁內切換遊戲）：匯出／恢復。
 // 匯出邏輯原在 import.mjs，2026-12-29 拆頁時原段搬過來，格式與檔名不變；
 // 各遊戲專屬按鈕在 export.html 用 data-games 標記顯示，其餘隱藏。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
 import {
   exportUigfV4, exportCsv,
   exportWuWaTrackerText, wuwaTrackerFilename, exportPaimonMoeText, paimonMoeFilename,
   exportWuWaTrackerProfileText, wuwaTrackerProfileFilename,
   exportRngMoeText, rngMoeFilename,
   exportStarRailStationText, starRailStationFilename, triggerDownload,
-} from './core-export.mjs?v=1.1.10';
-import { exportHoyoBuddyText, hoyoBuddyFilename } from './core-records.mjs?v=1.1.10';
-import { buildBannerIndex } from './core-stats.mjs?v=1.1.10';
-import { loadGameBundle, clearLocal, esc } from './common.mjs?v=1.1.10';
-import { renderSidebar } from './sidebar.mjs?v=1.1.10';
+} from './core-export.mjs?v=1.1.11';
+import { exportHoyoBuddyText, hoyoBuddyFilename } from './core-records.mjs?v=1.1.11';
+import { buildBannerIndex } from './core-stats.mjs?v=1.1.11';
+import { loadGameBundle, clearLocal, esc } from './common.mjs?v=1.1.11';
+import { renderSidebar } from './sidebar.mjs?v=1.1.11';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {

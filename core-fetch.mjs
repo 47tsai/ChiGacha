@@ -1,9 +1,9 @@
 // ChiGacha core-fetch — 連結解析與官方 API 抓取（v1.1.7 從 core.mjs 拆出）。
 // 只有匯入頁（貼連結讀取）需要；紀錄／分析／匯出／設定頁不載。
 // 設計對照與安全規則見 core.mjs 檔頭（authkey 只存在記憶體與使用者裝置）。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
-import { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
-export { GAMES } from './games-meta.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
+import { sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
+export { GAMES } from './games-meta.mjs?v=1.1.11';
 
 
 // 站內 rank_type 慣例＝站上資料檔（HoyoBuddy 匯出）慣例：

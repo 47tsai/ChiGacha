@@ -2,10 +2,10 @@
 // 每頁載入資料都要 parseImportFile＋mergeRecords（common.loadGameBundle），
 // 所以這支保持精簡：不含連結抓取、不含第三方匯出格式表。
 // HoyoBuddy 匯出與 pushSync 在這裡，因為同步（匯入頁）與匯出頁都要用。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
-import { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
-export { GAMES } from './games-meta.mjs?v=1.1.10';
-export { sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
+import { sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
+export { GAMES } from './games-meta.mjs?v=1.1.11';
+export { sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
 
 /** 找出缺 name 或 rank_type 的不完整紀錄（API 回空欄位且 metadata 也補不到）。 */
 export function findIncomplete(records) {
@@ -243,11 +243,15 @@ export function parseImportFile(text, filename, gameId, opts = {}) {
   if (name.endsWith('.csv')) {
     parsed = parseCsv(text, gameId);
   } else {
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      throw new Error('檔案不是合法的 JSON 或 CSV');
+    // text 也可以是已解析的 JSON 物件（站內資料檔 fetch 回來就是物件，
+    // 不必 stringify 再 parse 一次；v1.1.11 量測：原神檔往返約 17ms、手機節流下更明顯）
+    let data = text;
+    if (typeof text === 'string') {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('檔案不是合法的 JSON 或 CSV');
+      }
     }
     if (data?.info?.srgf_version) {
       parsed = parseSrgfJson(data, gameId);

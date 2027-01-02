@@ -6,9 +6,9 @@ import {
   buildBannerIndex, classifyLimitedPull, limitedStats, luckTitle, multiGoldStats,
   PERMANENT_POOLS, LIMITED_CHAR_POOLS, LIMITED_WEAPON_POOLS,
   orderedPools, poolStats, recentSList, guaranteeState,
-} from './core-stats.mjs?v=1.1.10';
-import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.10';
-import { renderSidebar } from './sidebar.mjs?v=1.1.10';
+} from './core-stats.mjs?v=1.1.11';
+import { loadGameBundle, esc, fmt, maskUid, syncKey, syncUrl, fmtUpdatedAt, chiNum } from './common.mjs?v=1.1.11';
+import { renderSidebar } from './sidebar.mjs?v=1.1.11';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {
@@ -107,17 +107,21 @@ function barClass(info, pity) {
  * 不是寫死的百分比——手機版軌道比較窄，同樣的墊數也可能放不進；白字可以超出條子外面，
  * 但條子本身不能超出卡片 */
 function fixTinyText() {
-  document.querySelectorAll('#poolList .pbar i').forEach((el) => {
+  const bars = [...document.querySelectorAll('#poolList .pbar i')];
+  // 先全拿掉 tiny 再量：tiny 時標籤在條外（絕對定位），量到的位置不是條內狀態，
+  // 不先移除的話視窗變寬也退不回條內白字。
+  // 寫入與讀取分開批次（v1.1.11）：舊版逐列 remove→讀寬度，每列都強制一次 reflow，
+  // 切池／切換總花費／搜尋打字都付這個成本；批次後只剩一次版面計算。
+  for (const el of bars) el.classList.remove('tiny');
+  const verdicts = bars.map((el) => {
     const span = el.querySelector('span');
     // content-visibility 跳過渲染的列量到 0，跳過不判定；列進視口時由 observer 補量
-    if (!span || el.clientWidth === 0) return;
-    // 先拿掉 tiny 再量：tiny 時標籤在條外（絕對定位），量到的位置不是條內狀態，
-    // 不先移除的話視窗變寬也退不回條內白字。
+    if (!span || el.clientWidth === 0) return null;
     // 判定用標籤實際寬度＋左內距 10px＋右側留白 6px，不用 scrollWidth
     // （flex 子元素會被壓縮，scrollWidth 在不同瀏覽器/字體下不可靠）。
-    el.classList.remove('tiny');
-    el.classList.toggle('tiny', el.clientWidth < span.offsetWidth + 16);
+    return el.clientWidth < span.offsetWidth + 16;
   });
+  bars.forEach((el, i) => { if (verdicts[i] != null) el.classList.toggle('tiny', verdicts[i]); });
 }
 
 /** 已墊行：與 S 列共用同一條軌道（.pbar），條長＝墊數／90（滿條＝90 抽；
@@ -147,8 +151,15 @@ function renderPoolList() {
   const isLimited = LIMITED_SET.has(pool);
   const totalMode = isLimited && state.totalCost;
   const q = state.filter.q.trim();
-  const classified = sListOf(pool)
-    .map((r) => ({ r, cls: isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null }));
+  // 分類結果跟著 sCache 一起快取（v1.1.11）：紀錄與卡池表不變時，
+  // 搜尋打字／總花費切換／切回同池都不必逐列重跑 classifyLimitedPull。
+  // sCache 在載入與同步後會 clear，bannerIndex 換新時不會用到舊分類。
+  if (!state.clsCache) state.clsCache = new Map();
+  if (!state.clsCache.has(pool)) {
+    state.clsCache.set(pool, sListOf(pool)
+      .map((r) => ({ r, cls: isLimited ? classifyLimitedPull(state.bannerIndex, GAME, pool, r.item_id, r.time) : null })));
+  }
+  const classified = state.clsCache.get(pool);
   const display = totalMode
     ? mergeTotalCostRows(classified)
     : classified.map(({ r, cls }) => ({ r, cls, total: r.pity, parts: [{ r, cls }], hasOff: cls === 'off' }));
@@ -179,11 +190,14 @@ function renderPoolList() {
       }).join('')}`;
   // 白字放不放得進條子，依這次渲染的實際寬度重算一次
   fixTinyText();
-  // content-visibility 的列捲進視口才有實際寬度，進來時補量一次短條標籤
+  // content-visibility 的列捲進視口才有實際寬度，進來時補量一次短條標籤。
+  // observer 只留一個（v1.1.11）：舊版每次重繪都新建一個、舊的還掛在已移除的列上。
   if (window.IntersectionObserver) {
+    state.tinyIo?.disconnect();
     const io = new IntersectionObserver((es) => {
       if (es.some((e) => e.isIntersecting)) { fixTinyText(); io.disconnect(); }
     }, { rootMargin: '200px' });
+    state.tinyIo = io;
     document.querySelectorAll('#poolList .srow').forEach((el) => io.observe(el));
   }
 }
@@ -249,6 +263,7 @@ async function syncNow() {
     state.bannerIndex = buildBannerIndex(state.bundle.banners);
     state.sum = null;
     state.sCache.clear();
+    state.clsCache?.clear();
     renderAll();
     const msg2 = $('#syncNowMsg');
     if (msg2) msg2.textContent = text;
@@ -400,6 +415,7 @@ async function load() {
     state.bannerIndex = buildBannerIndex(bundle.banners);
     state.sum = null;
     state.sCache.clear();
+    state.clsCache?.clear();
     renderAll();
   } catch (e) {
     $('#app').innerHTML = `<div class="card"><div class="empty">載入失敗：${esc(e.message)}（請用 http(s) 開，不要用 file://）</div>

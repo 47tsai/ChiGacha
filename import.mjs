@@ -1,12 +1,12 @@
 // ChiGacha 匯入頁（四遊戲共用一頁，頁內切換遊戲）：匯入檔案、貼連結讀取、同步到 GitHub。
 // 分析在 analysis 頁、匯出／恢復在 export 頁、設定在 settings 頁，分工見 README。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
-import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.10';
-import { mergeRecords, parseImportFile, pushSync } from './core-records.mjs?v=1.1.10';
-import { poolLabel } from './core-stats.mjs?v=1.1.10';
-import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.10';
-import { renderSidebar } from './sidebar.mjs?v=1.1.10';
-import { confirmDialog } from './confirm.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
+import { parseGachaUrl, fetchAllPools, parseWwConveneUrl, fetchWwPools, assignWwRecordIds } from './core-fetch.mjs?v=1.1.11';
+import { mergeRecords, parseImportFile, pushSync } from './core-records.mjs?v=1.1.11';
+import { poolLabel } from './core-stats.mjs?v=1.1.11';
+import { loadGameBundle, saveLocal, esc, proxyUrl, syncKey, syncUrl } from './common.mjs?v=1.1.11';
+import { renderSidebar } from './sidebar.mjs?v=1.1.11';
+import { confirmDialog } from './confirm.mjs?v=1.1.11';
 
 const GAME = window.CHIGACHA_GAME;
 if (!GAME || !GAMES[GAME]) {

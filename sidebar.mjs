@@ -2,10 +2,10 @@
 // 樣式參考 merch 等 chi-system 站：收合開關在側邊欄頂列右側，收合態頂列改直列
 // （logo 在上、開關在下）；手機版用標頭的 ☰ 開抽屜。
 // 遊戲清單來自 games.json（新增遊戲自動出現）；收合狀態存 localStorage。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
-import { loadManifest, esc, loadSummary, chiNum } from './common.mjs?v=1.1.10';
-import { initTheme } from './theme.mjs?v=1.1.10';
-import { GAME_ICONS } from './game-icons.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
+import { loadManifest, esc, loadSummary, chiNum } from './common.mjs?v=1.1.11';
+import { initTheme } from './theme.mjs?v=1.1.11';
+import { GAME_ICONS } from './game-icons.mjs?v=1.1.11';
 
 const COLLAPSE_KEY = 'chigacha-sidebar-collapsed';
 const LAST_GAME_KEY = 'chigacha-last-game';
@@ -23,12 +23,14 @@ function pagesOf(g) {
 export async function renderSidebar(currentGame, currentPage) {
   let games = [];
   let totals = {};
-  try {
-    const manifest = await loadManifest();
-    games = (manifest.games || []).filter((g) => GAMES[g.id]);
-  } catch { /* games.json 讀不到時退回 GAMES 內建清單 */ }
+  // manifest 與 summary 平行抓（v1.1.11：舊版等 games.json 回來才抓 summary，多一趟來回）
+  const [manifest, summary] = await Promise.all([
+    loadManifest().catch(() => null),
+    loadSummary(),
+  ]);
+  if (manifest) games = (manifest.games || []).filter((g) => GAMES[g.id]);
   // 側欄抽數膠囊：summary.json 的實際總抽數（CI 依紀錄檔產生），抓不到就不顯示、不編數字
-  totals = (await loadSummary()) || {};
+  totals = summary || {};
   if (!games.length) {
     games = Object.keys(GAMES).map((id) => ({ id, pages: pagesOf({ id }) }));
   }

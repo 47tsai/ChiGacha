@@ -1,11 +1,11 @@
 // ChiGacha 共用工具：首頁／紀錄頁／匯入頁／設定頁共用。
 // 純邏輯＋fetch，不碰各頁的版面；遊戲清單與檔案位置來自 games.json。
-import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.10';
+import { DEFAULT_PROXY_URL, DEFAULT_SYNC_URL } from './games-meta.mjs?v=1.1.11';
 // core-records 只在真的要解析／合併紀錄時才動態載入（v1.1.7 拆 core 後，
 // 解析／合併獨立成精簡模組，不再拖抓取與匯出格式表）：
 // 首頁與側欄只用 esc／fetchJson／loadManifest，不必先吞它。
 let corePromise = null;
-const loadCore = () => (corePromise ??= import('./core-records.mjs?v=1.1.10'));
+const loadCore = () => (corePromise ??= import('./core-records.mjs?v=1.1.11'));
 
 // Service worker：network-first，讓改版後第一次進站就是新版，不用手動重整。
 // updateViaCache:'none' 避免 sw.js 本身被 HTTP 快取卡住舊版。
@@ -131,20 +131,26 @@ export function clearLocal(gameId) {
  * 回傳 { entry, banners, meta, uid, records, imported, updatedAt }。
  */
 export async function loadGameBundle(gameId, { fresh = false, banners: needBanners = true } = {}) {
+  // 卡池表路徑固定、core 模組也不依賴 games.json：與 manifest 平行抓，
+  // 不等 games.json 回來才開始（v1.1.11 量測：瀑布少一趟來回）。
+  // 匯入／設定頁用不到卡池表（123KB），needBanners=false 就不抓。
+  const corePromise = loadCore();
+  const bannersPromise = needBanners ? fetchJson('./banners.json', '卡池表') : Promise.resolve(null);
+  // manifest 先失敗時這兩個 promise 沒人接，避免 unhandled rejection（錯誤仍由 Promise.all 拋出）
+  corePromise.catch(() => {});
+  bannersPromise.catch(() => {});
   const manifest = await loadManifest();
   const entry = gameEntry(manifest, gameId);
   if (!entry) throw new Error(`games.json 沒有 ${gameId} 這款遊戲`);
   // fresh：立刻同步後重抓紀錄，繞過 GitHub Pages／CDN 快取
   const dataUrl = fresh ? `${entry.data}?t=${Date.now()}` : entry.data;
-  // 三份一起抓（舊版紀錄檔等卡池表＋名稱表回來才開始抓，多一趟來回）；
-  // 匯入／設定頁用不到卡池表（123KB），needBanners=false 就不抓
   const [{ parseImportFile, mergeRecords }, banners, meta, data] = await Promise.all([
-    loadCore(),
-    needBanners ? fetchJson('./banners.json', '卡池表') : Promise.resolve(null),
+    corePromise,
+    bannersPromise,
     fetchJson(entry.meta, '名稱表'),
     fetchJson(dataUrl, '抽卡紀錄'),
   ]);
-  const parsed = parseImportFile(JSON.stringify(data), entry.data, gameId, { metadata: meta });
+  const parsed = parseImportFile(data, entry.data, gameId, { metadata: meta });
   const updatedAt = data?.info?.export_timestamp || null;
   const local = loadLocal(gameId);
   if (!local) return { entry, banners, meta, uid: parsed.uid, records: parsed.records, imported: false, updatedAt };

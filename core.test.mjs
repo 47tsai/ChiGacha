@@ -1932,7 +1932,7 @@ test('守門：chi-system v2.2 釘版 7d7b85f、tool+data 密度、金統計、�
   assert.ok(css.includes('button:active:not(:disabled) { transform: scale(.97); }'), '按鈕回彈須在');
   assert.ok(readWeb('chi-system/motion.js').includes('ChiNumber'), 'vendored motion.js 須在');
   for (const page of ['index.html', 'hk4e.html', 'analysis.html']) {
-    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.10'), `${page} 須載 motion.js`);
+    assert.ok(readWeb(page).includes('./chi-system/motion.js?v=1.1.11'), `${page} 須載 motion.js`);
   }
   assert.ok(!css.includes('clip-path'), '按鈕小圓角 6px，不留切角 clip-path（齊 2026-12-27 定案 E）');
   assert.ok(css.includes('--chi-color-canvas: #F6F8FA;'), '淺色 canvas 須為 v2 值');
@@ -2056,4 +2056,36 @@ test('autoSync 無金鑰明講未同步；確認彈窗不用原生 window.confir
   const confirm = readWeb('confirm.mjs');
   assert.ok(confirm.includes("role', 'alertdialog'") || confirm.includes('alertdialog'));
   assert.ok(readWeb('viewer.css').includes('.confirm-backdrop'), '彈窗樣式須在 viewer.css');
+});
+
+test('v1.1.11 優化：parseImportFile 接受已解析物件，與文字輸入結果一致', () => {
+  const text = readWeb('data-genshin.json');
+  const fromText = parseImportFile(text, 'data-genshin.json', 'hk4e');
+  const fromObj = parseImportFile(JSON.parse(text), 'data-genshin.json', 'hk4e');
+  assert.equal(fromObj.uid, fromText.uid);
+  assert.equal(fromObj.records.length, fromText.records.length);
+  assert.deepEqual(fromObj.records[0], fromText.records[0]);
+  assert.deepEqual(fromObj.records.at(-1), fromText.records.at(-1));
+  // 站內載入不再 stringify 往返
+  assert.ok(!readWeb('common.mjs').includes('JSON.stringify(data)'), 'loadGameBundle 不再 stringify 資料檔');
+});
+
+test('v1.1.11 優化：小檔 preload、motion.js defer', () => {
+  // 只 preload 小檔 games/summary；大檔 data/meta/banners 量測顯示會跟 CSS/JS
+  // 搶頻寬反而拖慢冷載入，不 preload（v1.1.11 量測結論）
+  for (const page of ['index.html', 'hk4e.html', 'hkrpg.html', 'nap.html', 'ww.html',
+    'analysis.html', 'import.html', 'export.html', 'settings.html']) {
+    const html = readWeb(page);
+    assert.ok(html.includes('rel="preload" as="fetch" fetchpriority="low" href="./games.json"'), `${page} preload games`);
+    assert.ok(html.includes('rel="preload" as="fetch" fetchpriority="low" href="./summary.json"'), `${page} preload summary`);
+    assert.ok(!/rel="preload"[^>]*href="\.\/(?:banners|data-|metadata-)/.test(html), `${page} 不 preload 大檔`);
+  }
+  // motion.js defer 不擋解析（版號在 bump 後一併檢查存在即可）
+  for (const page of ['index.html', 'hk4e.html', 'analysis.html']) {
+    assert.ok(/<script defer src="\.\/chi-system\/motion\.js\?v=/.test(readWeb(page)), `${page} motion defer`);
+  }
+  // 首頁最壞還差幾抽（大小保底已知才顯示）
+  const index = readWeb('index.html');
+  assert.ok(index.includes('最壞還差'), '首頁卡須有最壞還差');
+  assert.ok(index.includes('c.guaranteed ? c.hard - c.pity : (c.hard - c.pity) + c.hard'), '最壞算法：大保底距保底、小保底再加一滿保底');
 });

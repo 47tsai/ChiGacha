@@ -2,10 +2,10 @@
 // 紀錄頁／分析頁／設定頁只載這支＋core-records，不再吞匯出格式表（paimon／
 // WuWaTracker／rng.moe／Star Rail Station）與連結抓取邏輯。
 // 統計定義與原 core.mjs 逐字一致，未改任何算法。
-import { GAMES } from './games-meta.mjs?v=1.1.10';
-import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.10';
-import { parseImportFile } from './core-records.mjs?v=1.1.10';
-export { GAMES } from './games-meta.mjs?v=1.1.10';
+import { GAMES } from './games-meta.mjs?v=1.1.11';
+import { compareIdDesc, sortRecordsDesc } from './core-shared.mjs?v=1.1.11';
+import { parseImportFile } from './core-records.mjs?v=1.1.11';
+export { GAMES } from './games-meta.mjs?v=1.1.11';
 
 /** 統計：總數、各池數量、S 數、各池墊（距上次 S 的抽數）、最早／最晚。 */
 export function summarize(records, gameId = null) {

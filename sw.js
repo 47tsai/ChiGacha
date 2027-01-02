@@ -8,7 +8,7 @@
 // - 大型資料檔（紀錄／卡池表／名稱表）不寫入 SW 快取：每次都 network-first
 //   本來就用不到快取副本，只白寫幾百 KB 磁碟；離線時紀錄頁會顯示載入失敗，
 //   首頁與側欄（summary/games 有快取）仍打得開。
-const CACHE = 'chigacha-v1.1.10';
+const CACHE = 'chigacha-v1.1.11';
 // 外部角色圖示 runtime 快取（v1.1.5）：圖示 URL 內容不變（hash/ID 路徑），
 // cache-first 跨版本保留，重訪紀錄頁不用再向外部主機抓 20–40 張頭像。
 // 只快取 metadata 實際用到的主機、且只快取 image 請求；opaque 回應也存
